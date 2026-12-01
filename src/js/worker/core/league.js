@@ -2282,6 +2282,7 @@ async function loadGameAttributes() {
         }
     });
 
+    if(!gameAttributes.some(a=>a.key==='studioRegionalPolicyEras'))g.studioRegionalPolicyEras=[];
     g.clubPresentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
 
     // Backfill existing saved editions once, without replaying financial rewards.

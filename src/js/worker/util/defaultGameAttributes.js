@@ -10,6 +10,7 @@ const defaultGameAttributes: GameAttributes = {
     studioTournamentHistory: [],
     studioCompetitionArchive: [],
     studioCareerLedger: [],
+    studioRegionalPolicyEras: [],
     phase: 0,
     nextPhase: null, // Used only for fantasy draft
     daysLeft: 0, // Used only for free agency

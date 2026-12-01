@@ -31,6 +31,7 @@ async function updateGodMode(
             importRestriction: g.importRestriction,
             residencyRequirement: g.residencyRequirement,
             languageLearningRequirement: g.languageLearningRequirement ?? 2,
+            studioRegionalPolicyEras: g.studioRegionalPolicyEras ?? [],
             countryConcentration: g.countryConcentration,
 
 			prospectSupply: g.prospectSupply,

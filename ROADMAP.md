@@ -4,6 +4,12 @@ Release: **Reborn 0.22.2 / Studio 0.17.2**
 
 This is the shared release-to-release handoff for contributors. Update it whenever a game, Studio-only, or hotfix release is packaged. Status describes implementation and verification, not a promised delivery date. Preserve previous careers unless the user explicitly opts into a new calendar.
 
+## 0.23.x development — Rules & Economy, first increment
+
+- Regional residency and language policy eras: optional `studioRegionalPolicyEras` array in career game attributes. Each entry sets both thresholds for one recognized region beginning in a specified season. Most recent applicable era wins; missing eras retain existing global defaults. God Mode advanced JSON editor validates the same structure as the worker (maximum 256 eras, unique region/year, whole-number thresholds 0–50). Zero disables automatic grants, not existing eligibility or learned languages. Existing accrued playing seasons are retained, including before an era change; no historical replay. Invalid imported era data falls back to global rules at annual processing. No new save-store schema or default rule changes.
+- Clarify global local starter minimum and reject invalid values outside 0–5 at UI and worker boundaries. No per-region import quotas, recruitment changes, finance changes or Studio calendar integration in this increment.
+- Five focused automated tests added; CI and live browser validation pending. Release version remains 0.22.2 until the next validated package.
+
 ## 0.22.2 / Studio 0.17.2 — Fresh-career database compilation and template library
 
 - `src/editor/database-compiler.js` introduces independent `mobagm-compiled-start` v1 specs: draft identities + calendar schema 19 + start year + reserve fill + regional free-agent minimum + identity seed. No history or arbitrary game attributes accepted. The same compiler runs in standalone Studio, New Career and the worker. Worker recompiles untrusted specs and ignores supplied derived records. Existing careers are not migrated. Suite schema 3 and calendar schema 19 unchanged.

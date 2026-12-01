@@ -1159,9 +1159,15 @@ const updateTeamCoachSelections = async (changes) => {
 };
 
 const updateGameAttributes = async (gameAttributes: GameAttributes) => {
-    for(const key of ['residencyRequirement','languageLearningRequirement'])if(Object.hasOwn(gameAttributes,key)){
+    if(Object.hasOwn(gameAttributes,'studioRegionalPolicyEras')){
+        if(!g.godMode)throw Error('Enable God Mode to change regional policy eras.');
+        if(lock.get('gameSim'))throw Error('Stop simulation before changing regional policy eras.');
+        gameAttributes.studioRegionalPolicyEras=Identity.validateRegionalPolicyEras(gameAttributes.studioRegionalPolicyEras);
+    }
+    for(const key of ['residencyRequirement','languageLearningRequirement','importRestriction'])if(Object.hasOwn(gameAttributes,key)){
         if(!g.godMode)throw Error('Enable God Mode to change eligibility rules.');
-        if(!Number.isInteger(gameAttributes[key])||gameAttributes[key]<0||gameAttributes[key]>50)throw Error('Use a whole number from 0 to 50 for '+key+'.');
+        const max=key==='importRestriction'?5:50;
+        if(!Number.isInteger(gameAttributes[key])||gameAttributes[key]<0||gameAttributes[key]>max)throw Error('Use a whole number from 0 to '+max+' for '+key+'.');
     }
     if (Object.prototype.hasOwnProperty.call(gameAttributes,'clubPresentation')) gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,g.numTeams);
     await league.setGameAttributes(gameAttributes);
