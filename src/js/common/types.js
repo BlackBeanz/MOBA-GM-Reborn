@@ -435,6 +435,10 @@ export type LogEventShowOptions = {
 
 export type MessageWithoutMid = {
     from: string,
+    subject?: string,
+    category?: string,
+    reportKey?: string,
+    requiresRead?: boolean,
     read: boolean,
     text: string,
     year: number,

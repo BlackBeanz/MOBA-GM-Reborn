@@ -1,6 +1,7 @@
 // @flow
 
 import {idb} from '../db';
+import Inbox from '../../common/inboxPresentation.cjs';
 import {toUI} from '../util';
 import type {Locks} from '../../common/types';
 
@@ -112,13 +113,7 @@ async function canStartNegotiation(): Promise<boolean> {
  * @return {Promise.boolean}
  */
 async function unreadMessage(): Promise<boolean> {
-    const messages = await idb.getCopies.messages({limit: 10});
-    for (let i = 0; i < messages.length; i++) {
-        if (!messages[i].read) {
-            return true;
-        }
-    }
-    return false;
+    return Boolean(await Inbox.latestRequired(options=>idb.getCopies.messages(options)));
 }
 
 export default {

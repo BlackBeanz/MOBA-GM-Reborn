@@ -10,8 +10,8 @@ async function updateInbox(
     inputs: GetOutput,
     updateEvents: UpdateEvents,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('firstRun')) {
-        const messages = await idb.getCopies.messages({limit: 2});
+    if (updateEvents.includes('firstRun')||updateEvents.includes('newPhase')) {
+        const messages = await idb.getCopies.messages({limit: 4});
         messages.reverse();
 
         for (let i = 0; i < messages.length; i++) {

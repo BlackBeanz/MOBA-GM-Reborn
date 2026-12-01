@@ -9,6 +9,7 @@ import studio from '../../../editor/engine.js';
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team} from '../core';
 import {idb} from '../db';
@@ -34,6 +35,8 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
         phase,
     });
 
+    // Informational reports must not obstruct phase progression if an old save lacks data.
+    try {await sendStaffReport(phase);} catch(err) {console.warn('[Reborn] Staff report skipped:',err.message);}
     // Fill only in preseason, because not much changes before then
     await idb.cache.flush();
     if (phase === g.PHASE.PRESEASON) {
