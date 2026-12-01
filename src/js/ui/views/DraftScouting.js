@@ -1,103 +1,15 @@
 import React from 'react';
-import {helpers} from '../../common';
-import {DataTable, NewWindowLink, PlayerNameLabels} from '../components';
-import {getCols, realtimeUpdate, setTitle, toWorker} from '../util';
-
-class DraftScouting extends React.Component {
-    constructor(props) {
-        super(props);
-        this.state = {
-            customize: undefined,
-        };
-    }
-
-    handleCustomize(i) {
-        this.setState({
-            customize: i,
-        });
-    }
-
-    handleDraftClass(seasonOffset, e) {
-        const file = e.target.files[0];
-
-        const reader = new window.FileReader();
-        reader.readAsText(file);
-        reader.onload = async event => {
-            const uploadedFile = JSON.parse(event.target.result);
-
-            await toWorker('handleUploadedDraftClass', uploadedFile, seasonOffset);
-
-            this.setState({
-                customize: undefined,
-            });
-
-            await realtimeUpdate(['playerMovement']);
-        };
-    }
-
-    render() {
-        const {seasons} = this.props;
-
-        setTitle('Draft Scouting');
-
-        const cols = getCols('#', 'Name', 'Pos', 'Age', 'Ovr', 'Pot');
-
-        return <div>
-            <h1>Future Prospects<NewWindowLink /></h1>
-
-            <p>More: <a href={helpers.leagueUrl(['draft_summary'])}>Past Prospects</a></p>
-
-            <p>The ratings shown are your analysts' projections for what the players' ratings will be when they enter the league. The further in the future, the more uncertainty there is in their estimates.</p>
-
-            <div className="row">
-                {seasons.map((s, i) => {
-                    const rows = s.players.map(p => {
-                        return {
-                            key: p.pid,
-                            data: [
-                                p.rank,
-                                <PlayerNameLabels
-                                    pid={p.pid}
-                                    skills={p.skills}
-                                    watch={p.watch}
-                                >{p.name}</PlayerNameLabels>,
-                                p.pos,
-                                p.age,
-                                p.ovr,
-                                p.pot,
-                            ],
-                        };
-                    });
-
-                    return <div key={s.season} className="col-md-4 col-sm-6">
-                        <h2>{s.season}</h2>
-
-                        {this.state.customize === i ? <div>
-                            <p>To replace this prospect class, select a compatible custom class JSON file. Back up your career before importing.</p>
-                            <p><input type="file" className="custom-draft-class" onChange={e => this.handleDraftClass(i, e)} /></p>
-                        </div> : <p>
-                            <button className="btn btn-default btn-xs" onClick={() => this.handleCustomize(i)}>
-                            Customize</button>
-                        </p>}
-
-                        <DataTable
-                            cols={cols}
-                            defaultSort={[0, 'asc']}
-                            name={`DraftScouting:${i}`}
-                            rows={rows}
-                        />
-                    </div>;
-                })}
-            </div>
-        </div>;
-    }
-}
-
-DraftScouting.propTypes = {
-    seasons: React.PropTypes.arrayOf(React.PropTypes.shape({
-        players: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
-        season: React.PropTypes.number.isRequired,
-    })).isRequired,
-};
-
+import {g,helpers} from '../../common';
+import {DataTable} from '../components';
+import {getCols,realtimeUpdate,setTitle,toWorker} from '../util';
+import {WorkspaceHeader,MarketNav,Metric,playerIdentityCell} from '../components/ManagementWorkspace';
+const roles=['TOP','JGL','MID','ADC','SUP'];
+class DraftScouting extends React.Component{
+ constructor(p){super(p);this.state={year:null,role:'all',query:'',customize:false,error:'',busy:false};}
+ async importClass(i,e){const file=e.target.files?.[0];e.target.value='';if(!file||this.state.busy)return;this.setState({busy:true,error:''});try{if(file.size>16*1024*1024)throw Error('Class file exceeds 16 MB.');const input=JSON.parse(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).replace(/^\uFEFF/,''));r.onerror=reject;r.readAsText(file);}));await toWorker('handleUploadedDraftClass',input,i);this.setState({customize:false});await realtimeUpdate(['playerMovement']);}catch(e){this.setState({error:String(e.message||e)});}finally{this.setState({busy:false});}}
+ render(){setTitle('Prospect scouting');const {seasons=[]}=this.props,{year,role,query,busy,customize,error}=this.state,index=Math.max(0,seasons.findIndex(s=>s.season===year)),selected=seasons[index],players=selected?.players||[],q=query.trim().toLowerCase(),visible=players.filter(p=>(role==='all'||p.pos===role)&&(!q||[p.name,p.born?.country,p.born?.loc,...(Array.isArray(p.languages)?p.languages:[])].join(' ').toLowerCase().includes(q))),watched=players.filter(p=>p.watch).length;
+ const cols=getCols('#','Name','Pos','Age','Region','Ovr','Pot');cols[1]={...cols[1],title:'Prospect'};
+ const rows=visible.map(p=>({key:p.pid,data:[p.rank,playerIdentityCell({p:{...p,ratings:{skills:p.skills}}}),p.pos,p.age,p.born?.loc||'—',p.ovr,p.pot]}));
+ return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · DEVELOPMENT" title="Prospect scouting" description="Compare projected ability and potential across future player classes."/><MarketNav active="draft_scouting"/><div className="rb-metrics"><Metric label="Selected class" value={selected?.season??'—'}/><Metric label="Prospects" value={players.length}/><Metric label="On watch list" value={watched}/><Metric label="Future classes" value={seasons.length}/></div><section className="rb-panel"><div className="rb-section-head"><h2>Scouting directory</h2><a href={helpers.leagueUrl(['draft_summary'])}>Past prospects ↗</a></div><div className="rb-market-filters"><label>Search<input type="search" className="form-control" value={query} onChange={e=>this.setState({query:e.target.value})}/></label><label>Class<select className="form-control" disabled={busy} value={selected?.season??''} onChange={e=>this.setState({year:Number(e.target.value),customize:false,error:''})}>{seasons.map(s=><option key={s.season} value={s.season}>{s.season}</option>)}</select></label><label>Role<select className="form-control" value={role} onChange={e=>this.setState({role:e.target.value})}><option value="all">All roles</option>{roles.map(r=><option key={r}>{r}</option>)}</select></label></div><p className="small text-muted">Ranks are scouting estimates for this class. Future projections become less certain farther from eligibility.</p>{rows.length?<DataTable key={[selected?.season,role,query].join(':')} name="ProspectDirectoryV2" cols={cols} rows={rows} defaultSort={[0,'asc']} pagination/>:<p className="rb-market-empty">No matching prospects.</p>}</section>{selected?<section className="rb-panel rb-profile-section"><div className="rb-section-head"><h2>Class tools</h2><button className="btn btn-default" disabled={busy} onClick={()=>this.setState({customize:!customize,error:''})}>{customize?'Cancel':'Replace prospect class'}</button></div>{customize?<div><p className="text-warning">This replaces the selected class. Export your career first.</p><input aria-label="Import prospect class JSON" type="file" accept=".json,application/json" disabled={busy} onChange={e=>this.importClass(index,e)}/></div>:null}{error?<p className="text-danger" role="alert">{error}</p>:null}</section>:null}</div>;
+ }}
 export default DraftScouting;
