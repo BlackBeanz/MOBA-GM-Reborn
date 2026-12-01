@@ -1,4 +1,6 @@
 import React from 'react';
+import {WorkspaceHeader} from '../components/ManagementWorkspace';
+import {AnalyticsNav} from '../components/AnalyticsWorkspace';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
 import {DataTable, Dropdown, JumpTo, NewWindowLink, PlayerNameLabels} from '../components';
@@ -19,10 +21,10 @@ const PlayerRatings = ({abbrev, players, season}) => {
                     watch={p.watch}
                 >{p.name}</PlayerNameLabels>,
                 p.ratings.pos,
-                <a href={helpers.leagueUrl(["roster", p.stats.abbrev, season])}>{p.stats.abbrev}</a>,
+                <a href={helpers.leagueUrl(["roster", p.stats?.abbrev, season])}>{p.stats?.abbrev}</a>,
                 p.age - (g.season - season),
-                p.born.loc,
-                p.born.country,
+                p.born?.loc,
+                p.born?.country,
 				p.ratings.rank,
 				p.ratings.MMR,				
                 p.ratings.ovr,
@@ -43,30 +45,28 @@ const PlayerRatings = ({abbrev, players, season}) => {
                 p.ratings.pss,
                 p.ratings.reb,
                 p.ratings.languagesGrouped,				
-                p.born.maleFemale,							
+                p.born?.maleFemale,							
             ],
             classNames: {
                 danger: p.hof,
-                info: p.stats.tid === g.userTid,
+                info: p.stats?.tid === g.userTid,
             },
         };
     });
 
-    return <div>
-        <Dropdown view="player_ratings" fields={["teamsAndAllWatch", "seasons"]} values={[abbrev, season]} />
-        <JumpTo season={season} />
-        <h1>Player Ratings <NewWindowLink /></h1>
+    return <div className="rb-management">
+        <WorkspaceHeader kicker="ANALYTICS · SCOUTING" title="Player ratings" description={'Season '+season+' · scouting estimates'} actions={<Dropdown view="player_ratings" fields={['teamsAndAllWatch','seasons']} values={[abbrev,season]}/>}/><AnalyticsNav active="player_ratings"/><section className="rb-panel"><div className="rb-section-head"><h2>Rating directory</h2><span>{players.length} players</span></div>
 
         <p>Players on your team are <span className="text-info">highlighted in blue</span>. Players in the Hall of Fame are <span className="text-danger">highlighted in red</span>.</p>
 
         <DataTable
             cols={cols}
-            defaultSort={[5, 'desc']}
-            name="PlayerRatings"
+            defaultSort={[8, 'desc']}
+            name="PlayerRatingsV2"
             pagination
             rows={rows}
         />
-    </div>;
+    </section></div>;
 };
 
 PlayerRatings.propTypes = {

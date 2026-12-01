@@ -1,3 +1,7 @@
+## Development — Recruitment, analytics and staff communications
+
+Modernized transfer market, offers, prospects, watch list and statistical workspaces. Add optional phase-based staff reports, preserve required owner acknowledgements. Pending CI and browser checks.
+
 ## Development — Finance, inbox and power rankings
 
 Bulk league finance retrieval, safe table preferences, financial dashboard, searchable inbox, more robust ranking model. Existing economic rules preserved. Pending CI and live validation.

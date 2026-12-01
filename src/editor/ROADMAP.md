@@ -1,3 +1,10 @@
+## Development — Recruitment, analytics and staff communications
+
+- Transfer and market-offer workspaces retain existing valuation, counteroffer, fee and submission actions; improve identity, navigation, summaries and closed-window handling. Prospect scouting uses a single class directory with role and text filters and guarded imports; watch list and player ratings share the current workspace styling.
+- Club/player statistics split into overview, objective, laning and contribution categories; preserve native stat keys and the modular CompetitionStatistics component, avoid mutating player career stats, remove duplicated team columns, display missing data explicitly, and isolate saved table settings. Champion analytics uses its own table key and pagination. No new simulation statistics or scoring mechanics.
+- Optional coaching readiness/midseason, finance season review and free agency reports at existing phase transitions. Legacy owner messages remain mandatory; routine reports do not block the play menu. Subject/department filters and overview links. Report deduplication checks recent messages; skip reports during unattended auto-play, multi-team management or game over. Report errors do not prevent phase changes. Existing saves require no schema migration.
+- Staff report content is derived from available data, not invented player evaluations; broader notification triggers and owner-message writing are future work. CI/browser validation pending. Financial/contract regulations deferred.
+
 ## Development — Finance, communications and rankings refresh
 
 - League finances: remove unused match-stat queries, batch season and payroll reads (active and released commitments), isolate table sort key and validate cached sort indices globally. Missing historical records are guarded rather than fabricated. Finance calculation matches the existing season revenue/expense accounting and display units. No simulation finance rules changed.
