@@ -4,6 +4,7 @@ import _ from 'underscore';
 import {evaluateRosterTrade,performanceIndex,regionalStarterOverride} from './tradeValuation.mjs';
 import {rosterNeeds} from './fastData.mjs';
 import {lineupOrder} from './gameplay.mjs';
+import Coaching from '../../common/coachingPlan.cjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {player} from '../core';
 import {idb} from '../db';
@@ -409,18 +410,8 @@ function generate(tm: any) {
             },
         },
         strategy,
-		coach: {
-			top: 5,
-			jgl: 5,
-			mid: 5,
-			adc: 5,
-			sup: 5,
-			topJGL: 5,
-			jglJGL: 5,
-			midJGL: 5,
-			adcJGL: 5,
-			supJGL: 5,
-		},
+        coach: Coaching.normalizeCoach(tm.coach),
+        studioCoachEnabled: tm.studioCoachEnabled===true,
     };
 }
 

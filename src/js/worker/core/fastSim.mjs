@@ -1,4 +1,5 @@
 import {compactDraft as compactDraftRows} from './fastData.mjs';
+import Coaching from '../../common/coachingPlan.cjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
@@ -54,7 +55,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random) {
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
     const {winner,early,mid,late,base,minutes}=resolveStages(power,picks,rng), loser=1-winner;
-    const weights=power.map((p,t)=>combatWeights(p,power[1-t]));
+    const weights=power.map((p,t)=>Coaching.applyCombatPlan(combatWeights(p,power[1-t]),teams[t].coachPlan));
     const kills=[0,0], towers=[0,0], dragons=[0,0], barons=[0,0];
     const gap=clamp(Math.abs(base)/12,0,2), pace=clamp(minutes/30,.7,1.4);
     kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace,5,38));
@@ -90,7 +91,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random) {
         team.stat.pts=t===winner?1:0;const nexus=t===winner?2:0, remaining=towers[t]-nexus;
         const outer=t===winner?Math.min(3,remaining-2):Math.min(3,remaining), inner=t===winner?Math.min(3,remaining-outer-1):Math.min(3,remaining-outer), inhib=remaining-outer-inner;
         team.stat.ptsQtrs=[outer,inner,Math.max(0,inhib),t===winner?1:0,nexus,t===winner?1:0,dragons[t],barons[t]];
-        delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
+        delete team.coachPlan;delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
         for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;}
     }
     return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes}};

@@ -2,6 +2,7 @@
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Identity from '../../../editor/identity.js';
+import Coaching from '../../common/coachingPlan.cjs';
 
 import _ from 'underscore';
 import Live from '../../../editor/live-tournament.js';
@@ -1136,27 +1137,13 @@ const updateBudget = async (budgetAmounts: {
 };
 
 const updateTeamCoachSelections = async (changes) => {
-    //await league.setGameAttributes(gameAttributes);
-	console.log(changes);
-	const t = await idb.cache.teams.get(g.userTid);	
-	console.log(t);
-	console.log(t.coach);	
-	t.coach.top = changes.coachTOP;
-//	t.coach.top = changes.top;
-	t.coach.jgl = changes.coachJGL;
-	t.coach.mid = changes.coachMID;
-	t.coach.adc = changes.coachADC;
-	t.coach.sup = changes.coachADC;
-	
-	t.coach.topJGL = changes.coachTOPjgl;
-	t.coach.jglJGL = changes.coachJGLjgl;
-	t.coach.midJGL = changes.coachMIDjgl;
-	t.coach.adcJGL = changes.coachADCjgl;
-	t.coach.supJGL = changes.coachADCjgl;	
-	
-	console.log(t);	
-    await idb.cache.teams.put(t);	
+    const tid=g.userTid;
+    Coaching.checkAccess(g,lock,tid);
+    const t=await idb.cache.teams.get(tid);
+    if(!t)throw Error('Organization not found.');
+    return Coaching.persist({g,lock,teams:idb.cache.teams},tid,{enabled:t.studioCoachEnabled===true,coach:Coaching.legacyCoach(changes)});
 };
+const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
 
 const updateGameAttributes = async (gameAttributes: GameAttributes) => {
     if(Object.hasOwn(gameAttributes,'studioRegionalPolicyEras')){
@@ -1980,6 +1967,7 @@ export default {
     tradeCounterOffer,
     updateBudget,
 	updateTeamCoachSelections,
+    saveTeamCoachPlan,
     updateGameAttributes,
     updateMultiTeamMode,
     updatePlayerWatch,
