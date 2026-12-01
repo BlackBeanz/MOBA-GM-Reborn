@@ -1,3 +1,7 @@
+## Development — Management workspace refresh
+
+Modernized recruitment, retention and negotiation presentation, player and roster overview, organization identity and shared responsive workspace styles. Legacy team-creation routes redirect to organization editing; updated in-game guide and removed outdated external prospect import instructions. Financial and contract rule changes deferred. CI and browser checks pending.
+
 ## Development — Regional import quotas
 
 Optional regional era local-starter minimum, quota-aware AI lineup selection, projected trade restrictions, recruitment and conservative compiled-start validation. Strict policy transitions can stop simulation until compliant. Pending automated and live validation.

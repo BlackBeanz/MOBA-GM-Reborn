@@ -123,6 +123,8 @@ const Row = clickable(({clicked, row, toggleClicked}) => {
 
 const getSearchVal = val => {
     try {
+        if(val!=null&&Object.hasOwn(val,'searchValue'))return String(val.searchValue??'').toLowerCase();
+        if(val!=null&&Object.hasOwn(val,'value'))val=val.value;
         let sortVal;
         if (React.isValidElement(val)) {
             sortVal = textContent(val);
@@ -142,6 +144,7 @@ const getSearchVal = val => {
 
 const getSortVal = (value = null, sortType) => {
     try {
+        if(value!=null&&Object.hasOwn(value,'sortValue'))return value.sortValue;
         let val;
         let sortVal;
 

@@ -4,6 +4,8 @@ import {helpers} from '../../common';
 import {DataTable, NewWindowLink, PlayerPicture, SafeHtml, SkillsBlock, WatchBlock} from '../components';
 import {getCols, setTitle, toWorker} from '../util';
 import Navigation from '../components/renaissance.cjs';
+import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
+import Model from '../components/managementPresentation.cjs';
 
 const DevelopmentChart=({ratings})=>{
     const data=Navigation.ratingSeries(ratings);
@@ -12,59 +14,11 @@ const DevelopmentChart=({ratings})=>{
     return <section className="rb-panel rb-development"><div className="rb-section-head"><h2>Development history</h2><span className="small text-muted">Overall / potential · displayed scouting ratings</span></div><svg viewBox="0 0 600 164" role="img" aria-label="Overall and potential over the recorded rating history; exact values are in the ratings table below">{[0,25,50,75,100].map(v=><g key={v}><line x1="44" y1={y(v)} x2="576" y2={y(v)} stroke="var(--rb-border)"/><text x="34" y={y(v)+4} textAnchor="end" fill="var(--rb-muted)" fontSize="11">{v}</text></g>)}{['pot','ovr'].map((key,i)=><g key={key}><polyline points={data.map((d,j)=>`${x(j)},${y(d[key])}`).join(' ')} stroke={i?'var(--rb-accent)':'var(--rb-gold)'} strokeWidth="2.5" strokeDasharray={i?undefined:'5 3'} fill="none"/>{data.map((d,j)=><circle key={j} cx={x(j)} cy={y(d[key])} r="3" fill={i?'var(--rb-accent)':'var(--rb-gold)'}><title>{d.season} {d.split}: {key.toUpperCase()} {d[key]}</title></circle>)}</g>)}<text x="44" y="150" fill="var(--rb-muted)" fontSize="11">{data[0].season} {data[0].split}</text><text x="576" y="150" textAnchor="end" fill="var(--rb-muted)" fontSize="11">{data[data.length-1].season} {data[data.length-1].split}</text></svg><div className="rb-chart-legend"><span>● Overall</span><span>– – Potential</span></div></section>;
 };
 
-const RatingsOverview = ({ratings}) => {
-    const r = ratings.length - 1;
-
-    return <div>
-        <div className="row">
-            <div className="col-xs-6">
-                <h2>Overall: {ratings[r].ovr}</h2>
-            </div>
-            <div className="col-xs-6">
-                <h2 className="pull-right">Potential: {ratings[r].pot}</h2>
-            </div>
-        </div>
-
-        <div className="row">
-            <div className="col-xs-4">
-                <b>Mental</b><br />
-                Adaptability: {ratings[r].hgt}<br />
-                Fortitude: {ratings[r].stre}<br />
-                Consistency: {ratings[r].spd}<br />
-                Team Player: {ratings[r].jmp}<br />
-                Leadership: {ratings[r].endu}
-            </div>
-            <div className="col-xs-4">
-                <b>Tactical</b><br />
-                Awareness: {ratings[r].ins}<br />
-                Laning: {ratings[r].dnk}<br />
-                Team Fighting: {ratings[r].ft}<br />
-                Risk Taking: {ratings[r].fg}
-            </div>
-            <div className="col-xs-4">
-                <b>Game</b><br />
-                Positioning: {ratings[r].tp}<br />
-                Skill Shots: {ratings[r].blk}<br />
-                Last Hitting: {ratings[r].stl}<br />
-                Summoner Spells: {ratings[r].drb}
-            </div>
-        </div>
-
-       <div className="row">
-            <div className="col-xs-4">
-            </div>
-            <div className="col-xs-4">
-                Stamina: {ratings[r].pss}
-            </div>
-            <div className="col-xs-4">
-                Injury Resistant: {ratings[r].reb}
-            </div>
-        </div>
-
-</div>;
-
+const RatingsOverview=({ratings})=>{
+ const r=ratings[ratings.length-1]||{};
+ const groups=[['Mental',[['Adaptability','hgt'],['Fortitude','stre'],['Consistency','spd'],['Team play','jmp'],['Leadership','endu']]],['Tactical',[['Awareness','ins'],['Laning','dnk'],['Team fighting','ft'],['Risk taking','fg'],['Stamina','pss']]],['Mechanical',[['Positioning','tp'],['Skill shots','blk'],['Last hitting','stl'],['Summoner spells','drb'],['Injury resistance','reb']]]];
+ return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Scouting profile</h2><small>Displayed ratings</small></div><div className="rb-ability-grid">{groups.map(([label,fields])=><div key={label}><h3>{label}</h3>{fields.map(([name,key])=>{const value=r[key];return <div className="rb-ability-row" key={key}><span>{name}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0)+'%'}}/></div></div>})}</div>)}</div></section>;
 };
-
 RatingsOverview.propTypes = {
     ratings: React.PropTypes.arrayOf(React.PropTypes.shape({
         blk: React.PropTypes.number.isRequired,
@@ -89,15 +43,6 @@ RatingsOverview.propTypes = {
 
 const Player = ({events, feats, freeAgent, godMode, injured, player, retired, showContract, showTradeFor}) => {
     setTitle(player.name);
-
-    let draftInfo = null;
-    if (player.draft.round) {
-        draftInfo = <div>
-            Draft: <a href={helpers.leagueUrl(['draft_summary', player.draft.year])}>{player.draft.year}</a> - Round {player.draft.round} (Pick {player.draft.pick}) by {player.draft.abbrev}<br />
-        </div>;
-    } else {
-        draftInfo = <div>Undrafted: {player.draft.year}<br /></div>;
-    }
 
     let contractInfo = null;
     if (showContract) {
@@ -124,62 +69,24 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
 
 
 
-    return <div className="rb-player-profile">
-        <div className="row rb-player-hero">
-            <div className="col-sm-6">
-                <h1>{player.name} <NewWindowLink /></h1>
-                <div  id="player-picture-container" className="player-picture face">
-                    <PlayerPicture face={player.face} imgURL={player.imgURL} />
-                </div>
-                <div style={{float: 'left'}}>
-                    <strong>{player.ratings[player.ratings.length - 1].pos}, {player.teamRegion} </strong><br />
-                    MMR: {player.ratings[player.ratings.length - 1].MMR}<br />
-                    Rank: {player.ratings[player.ratings.length - 1].rank}<br />
-                    Born: {player.born.year} - {player.born.country}<br />
-                    Eligibility region: {player.born.loc}<br />
-                    Languages: {(player.languages||[]).filter(Boolean).join(", ")||"Not recorded"}<br />
-                    {player.studioResidency?.region?<span>Residency progress: {player.studioResidency.years} completed season(s) in {player.studioResidency.region}<br /></span>:null}
-                    {!player.diedYear ? <div>Age: {player.age}<br /></div> : <div>Died: {player.diedYear}<br /></div>}
-                    Gender: {player.born.maleFemale}<br />
-                    {contractInfo}
-                    {godMode ? <div><a href={helpers.leagueUrl(['customize_player', player.pid])} className="god-mode god-mode-text">Edit Player</a><br /></div> : null}
-                    {statusInfo}
-                </div>
-            </div>
-
-            <div className="visible-xs clearfix" />
-
-            <div className="col-sm-6" style={{whiteSpace: 'nowrap'}}>
-                {!retired ? <RatingsOverview ratings={player.ratings} /> : null}
-            </div>
-        </div>
-
-        <p />
-
-        {showTradeFor ? <span title={player.untradableMsg}>
-            <button
-                className="btn btn-default"
-                disabled={player.untradable}
-                onClick={() => toWorker('actions.tradeFor', {pid: player.pid})}
-            >Trade For</button>
-        </span> : null}
-        {freeAgent ? <button
-            className="btn btn-default"
-            onClick={() => toWorker('actions.negotiate', player.pid)}
-        >Sign Free Agent</button> : null}
-
-
+    const r=player.ratings[player.ratings.length-1]||{};
+    return <div className="rb-player-profile rb-management">
+        <WorkspaceHeader kicker="PLAYER · CAREER PROFILE" title={Model.identity(player)} description={player.userID&&player.name!==player.userID?player.name:player.teamRegion||''} tid={player.tid} actions={<span>{showTradeFor?<button className="btn btn-default" title={player.untradableMsg} disabled={player.untradable} onClick={()=>toWorker('actions.tradeFor',{pid:player.pid})}>Transfer enquiry</button>:null}{freeAgent?<button className="btn btn-primary" onClick={()=>toWorker('actions.negotiate',player.pid)}>Open negotiation</button>:null}{godMode?<a className="btn btn-default" href={helpers.leagueUrl(['customize_player',player.pid])}>Edit player</a>:null}</span>}/>
+        <div className="rb-metrics"><Metric label="Overall" value={r.ovr??'—'}/><Metric label="Potential" value={r.pot??'—'}/><Metric label="MMR" value={r.MMR??'—'} detail={r.rank}/><Metric label="Natural role" value={r.pos||'—'} detail={retired?'Retired':freeAgent?'Free agent':player.teamRegion}/></div>
+        <div className="rb-profile-grid"><section className="rb-panel rb-personal-panel"><div id="player-picture-container" className="player-picture face"><PlayerPicture face={player.face} imgURL={player.imgURL}/></div><div className="rb-personal-data"><h2>Identity & status</h2><dl><dt>Nationality</dt><dd>{player.born?.country||'—'}</dd><dt>Eligibility</dt><dd>{player.born?.loc||'—'}</dd><dt>{player.diedYear?'Died':'Age'}</dt><dd>{player.diedYear||player.age}</dd><dt>Languages</dt><dd>{(player.languages||[]).filter(Boolean).join(', ')||'Not recorded'}</dd>{player.studioResidency?.region?[<dt key="res-label">Residency progress</dt>,<dd key="res-value">{player.studioResidency.years} completed seasons · {player.studioResidency.region}</dd>]:null}</dl>{contractInfo}{statusInfo}</div></section>{!retired?<RatingsOverview ratings={player.ratings}/>:null}</div>
+        <nav className="rb-market-nav" aria-label="Player profile sections"><a href="#rb-player-history">Competition history</a><a href="#rb-player-development">Development</a><a href="#rb-player-achievements">Awards & feats</a><a href="#rb-player-transactions">Transactions & salaries</a></nav>
+        <div id="rb-player-history">
         <UnifiedPlayerHistory key={player.pid} player={player}/>
 
-        <DevelopmentChart ratings={player.ratings} />
-        <h2>Ratings</h2>
+        </div><section id="rb-player-development" className="rb-panel rb-profile-section"><DevelopmentChart ratings={player.ratings} />
+        <h2>Detailed rating history</h2>
         <DataTable
             cols={getCols('Year','Split', 'Region','Team', 'Age', 'Pos', 'Rank', 'MMR', 'Ovr', 'Pot', 'rating:Ad', 'rating:Ft', 'rating:Con', 'rating:TP', 'rating:Ld', 'rating:Aw', 'rating:La', 'rating:TF', 'rating:RT', 'rating:Ps', 'rating:SkS', 'rating:LH', 'rating:SuS', 'rating:St', 'rating:InjR', 'Languages', 'Skills')}
             defaultSort={[0, 'asc']}
             name="Player:Ratings"
-            rows={player.ratings.map(r => {
+            rows={player.ratings.map((r,i) => {
                 return {
-                    key: r.season,
+                    key: i,
                     data: [
                         r.season,
                         r.seasonSplit,
@@ -213,7 +120,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
             })}
         />
 
-        <div className="row">
+        </section><div id="rb-player-achievements" className="row rb-profile-section">
             <div className="col-sm-6">
                 <h2>Awards</h2>
                 {player.awardsGrouped.length > 0 ? <table className="table table-nonfluid table-striped table-bordered table-condensed player-awards">
@@ -240,7 +147,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
 
 
 
-        <div className="row">
+        <div id="rb-player-transactions" className="row rb-profile-section">
             <div className="col-md-10 col-md-push-2 col-sm-9 col-sm-push-3">
                 <h2>Transactions</h2>
                 {events.map(e => {

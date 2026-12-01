@@ -24,7 +24,7 @@ async function updateRoster(
         vars.t = await idb.getCopy.teamsPlus({
             season: inputs.season,
             tid: inputs.tid,
-            attrs: ["tid", "region", "name", "strategy", "imgURL", "imgURLCountry","country","countrySpecific"],
+            attrs: ["tid", "region", "name", "strategy", "imgURL", "imgURLCountry","country","countrySpecific","studioHomeCountry","studioLanguage"],
             seasonAttrs: ["profit", "wonSummer", "lostSummer", "wonSpring", "lostSpring", "won", "lost", "playoffRoundsWonWorlds","playoffRoundsWonWorldsGr", "playoffRoundsWon", "imgURLCountry","countrySpecific", "cidStart","cidMid"],
         });
 

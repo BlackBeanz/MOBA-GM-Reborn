@@ -28,14 +28,14 @@ const groups = [
     ['Commissioner', [
         ['editor','Season & tournament Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
         ['editTeamInfo','Edit teams',['edit_team_info'],'edit'], ['godMode','God mode',['god_mode'],'lock'], ['exportLeague','Export league',['export_league'],'download-alt'], ['exportStats','Export statistics',['export_stats'],'download-alt'],
-        ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['godMode2','Coach options',['god_mode2'],'cog'], ['customizeTeam','Create team',['customize_team'],'plus','god'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
+        ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['godMode2','Coach options',['god_mode2'],'cog'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
     ]],
 ];
 const mobile = ['leagueDashboard','roster','freeAgents','standings'];
 function active(id, page) {
     if (id === page) return true;
     return (id==='eventHistory' && ['history','historyMSI','historyAll','historyAllMSI'].includes(page)) ||
-        (id==='inbox' && page==='message') || (id==='freeAgents' && ['negotiation','negotiationList'].includes(page)) ||
+        (id==='inbox' && page==='message') || (id==='freeAgents' && ['negotiation','negotiationList'].includes(page)) || (id==='editTeamInfo' && page==='customizeTeam') ||
         (id==='draftScouting' && typeof page==='string' && page.startsWith('draftScouting'));
 }
 function visibleGroups(bothSplits,godMode=false) {return groups.map(([label,entries])=>[label,entries.filter(e=>(e[4]!=='spring'||bothSplits)&&(e[4]!=='god'||godMode))]);}

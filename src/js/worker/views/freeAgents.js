@@ -17,7 +17,7 @@ async function updateFreeAgents(): void | {[key: string]: any} {
     const capSpace = g.salaryCap > payroll ? (g.salaryCap - payroll) / 1000 : 0;
 
     players = await idb.getCopies.playersPlus(players, {
-		attrs: ["pid", "name", "age","born", "contract", "freeAgentMood", "injury", "watch","languages"],
+		attrs: ["pid", "name", "userID", "age","born", "contract", "freeAgentMood", "injury", "watch","languages"],
 //        attrs: ["pid", "name", "age", "contract", "freeAgentMood", "injury", "watch"],
 		//ratings: ["MMR","ovr", "pot", "skills"],
         ratings: ["MMR","ovr", "pot", "skills", "pos","languages","languagesGrouped"],
@@ -50,6 +50,7 @@ async function updateFreeAgents(): void | {[key: string]: any} {
     }
     return {
         capSpace,
+        teamRegion:g.teamCountryCache?.[g.userTid],
         missing,
         uncertainty,
         gamesInProgress: lock.get('gameSim'),
