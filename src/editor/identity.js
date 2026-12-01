@@ -39,18 +39,27 @@ function validateRegionalPolicyEras(input){
  if(!Array.isArray(input)||input.length>256)throw Error('Regional policies must be an array of at most 256 eras.');
  const seen=new Set();
  return input.map(row=>{
-  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!['region','fromYear','residencyYears','languageYears'].includes(k)))throw Error('Invalid regional policy era.');
-  const {region,fromYear,residencyYears,languageYears}=row;
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!['region','fromYear','residencyYears','languageYears','localStarters'].includes(k)))throw Error('Invalid regional policy era.');
+  const {region,fromYear,residencyYears,languageYears,localStarters}=row;
   if(!regions.includes(region)||!Number.isInteger(fromYear)||fromYear<1||fromYear>9999)throw Error('Use a valid region and starting year (1–9999).');
   if(![residencyYears,languageYears].every(v=>Number.isInteger(v)&&v>=0&&v<=50))throw Error('Policy thresholds must be whole numbers from 0 to 50.');
+  if(Object.hasOwn(row,'localStarters')&&(!Number.isInteger(localStarters)||localStarters<0||localStarters>5))throw Error('Local starter minimum must be a whole number from 0 to 5.');
   const key=region+':'+fromYear;if(seen.has(key))throw Error('Duplicate regional policy start year: '+key);seen.add(key);
-  return {region,fromYear,residencyYears,languageYears};
+  return {region,fromYear,residencyYears,languageYears,...(localStarters!==undefined?{localStarters}:{})};
  }).sort((a,b)=>a.region.localeCompare(b.region)||a.fromYear-b.fromYear);
 }
 function regionalPolicyFor(eras,region,year,requirement,languageRequirement){
  let best=null;
  for(const era of eras||[])if(era.region===region&&era.fromYear<=year&&(!best||era.fromYear>best.fromYear))best=era;
  return best?{residencyYears:best.residencyYears,languageYears:best.languageYears}:{residencyYears:requirement,languageYears:languageRequirement};
+}
+// Omission retains the last explicit quota; zero is an explicit unrestricted quota.
+function regionalStarterOverride(eras,region,year){
+ if(!Array.isArray(eras)||!eras.length)return null;
+ let valid;try{valid=validateRegionalPolicyEras(eras);}catch{return null;}
+ let best=null;
+ for(const row of valid)if(row.region===region&&row.fromYear<=year&&Object.hasOwn(row,'localStarters')&&(!best||row.fromYear>best.fromYear))best=row;
+ return best?best.localStarters:null;
 }
 function advance(p,team,stats,modularTids,teamRegions,year,requirement,languageRequirement=2,policyEras=[]){
  if(!p?.born||!Number.isInteger(year)||p.studioResidency?.lastYear>=year)return false;
@@ -80,4 +89,4 @@ function apply(save,patch){const idx=indexes(save),attrs=attributes(save),player
  if(teams.size){for(const [key,field] of [['teamRegionsCache','region'],['teamNamesCache','name'],['teamAbbrevsCache','abbrev']]){const cache=(attrs[key]||[]).slice();for(const t of updatedTeams)cache[t.tid]=t[field];updates[key]=cache;}}
  const gameAttributes=Array.isArray(save.gameAttributes)?[...save.gameAttributes.map(x=>Object.hasOwn(updates,x.key)?{...x,value:updates[x.key]}:x),...Object.entries(updates).filter(([k])=>!save.gameAttributes.some(x=>x.key===k)).map(([key,value])=>({key,value}))]:{...attrs,...updates};
  return {...save,teams:updatedTeams,players:updatedPlayers,gameAttributes};}
-return {regions,countries,homeRegion,cleanLanguages,workingLanguage,profile,editPlayer,editTeam,participation,advance,validateRegionalPolicyEras,regionalPolicyFor,attributes,indexes,apply};});
+return {regions,countries,homeRegion,cleanLanguages,workingLanguage,profile,editPlayer,editTeam,participation,advance,validateRegionalPolicyEras,regionalPolicyFor,regionalStarterOverride,attributes,indexes,apply};});

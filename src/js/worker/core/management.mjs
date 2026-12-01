@@ -1,4 +1,6 @@
 import {effectiveMood} from '../../common/competitiveEconomy.mjs';
+import Identity from '../../../editor/identity.js';
+export const regionalStarterOverride=Identity.regionalStarterOverride;
 export {reputationScore,effectiveMood,retentionDemand} from '../../common/competitiveEconomy.mjs';
 // Lightweight management rules. All monetary values in this module are dollars/year.
 const roles=['TOP','JGL','MID','ADC','SUP'];

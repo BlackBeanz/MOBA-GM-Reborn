@@ -5,10 +5,28 @@ export const num=(v,f=0)=>Number.isFinite(Number(v))&&v!==''&&v!=null?Number(v):
 export const roleFit=(r,p)=>r===p||(r==='SAFE'&&['ADC','SUP'].includes(p))||(r==='OFF'&&p==='TOP')||(r==='ROAM'&&p==='JGL');
 // Reserve every natural starter before filling missing slots with the best remaining player.
 // Input is already sorted by ability. Never duplicate a player or move a natural starter out of position.
-export function lineupOrder(positions){
+export function lineupOrder(positions,local=[],minimum=0){
     const slots=roles.map(role=>positions.indexOf(role)), used=new Set(slots.filter(i=>i>=0));
     const bench=positions.map((_,i)=>i).filter(i=>!used.has(i));
-    return slots.map(i=>i>=0?i:bench.shift()).filter(i=>i!==undefined).concat(bench);
+    const hasNatural=slots.map(i=>i>=0);
+    let count=slots.filter(i=>i>=0&&local[i]).length;
+    for(let s=0;s<slots.length;s++)if(slots[s]<0&&bench.length){
+        const localIndex=count<minimum?bench.findIndex(i=>local[i]):-1;
+        slots[s]=bench.splice(localIndex>=0?localIndex:0,1)[0];if(local[slots[s]])count++;
+    }
+    // Input is strength-ranked. Use the smallest rank sacrifice among legal local substitutes.
+    while(count<minimum){
+        let best=null;
+        for(let s=0;s<slots.length;s++)if(slots[s]>=0&&!local[slots[s]]){
+            const i=bench.findIndex(p=>local[p]&&(!hasNatural[s]||positions[p]===roles[s]));
+            if(i<0)continue;
+            const loss=bench[i]-slots[s];
+            if(!best||loss<best.loss)best={s,i,loss};
+        }
+        if(!best)break;
+        const prior=slots[best.s];slots[best.s]=bench[best.i];bench[best.i]=prior;bench.sort((a,b)=>a-b);count++;
+    }
+    return slots.filter(i=>i>=0).concat(bench);
 }
 const edge=(value)=>clamp(num(value),-.15,.15);
 export function draftEdge(c,allies,enemies){

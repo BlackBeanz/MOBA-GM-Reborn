@@ -1,6 +1,6 @@
 // @flow
 
-import {chooseRecruit, marketQuote, teamBudget, reputationScore} from './management.mjs';
+import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {league, phase, player, team} from '../core';
 import {idb} from '../db';
@@ -37,7 +37,7 @@ async function autoSign() {
         const t=byTid.get(tid);
         const budget=teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0];
-        const settings={season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
+        const settings={season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
         let changed=false;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=offseason?maximum:1;
