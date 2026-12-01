@@ -1,3 +1,7 @@
+## Development — Regional import quotas
+
+Optional regional era local-starter minimum, quota-aware AI lineup selection, projected trade restrictions, recruitment and conservative compiled-start validation. Strict policy transitions can stop simulation until compliant. Pending automated and live validation.
+
 ## Development — Rules & Economy (first increment)
 
 God Mode supports region-specific residency and language-learning policy eras with season-based activation, using existing annual progression. Global defaults and prior career history remain intact. Local starter minimum now validates whole numbers 0–5. Per-region import quotas and financial rules remain future work. Not yet a released version.

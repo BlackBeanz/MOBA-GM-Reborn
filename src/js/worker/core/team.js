@@ -1,7 +1,7 @@
 // @flow
 
 import _ from 'underscore';
-import {evaluateRosterTrade,performanceIndex} from './tradeValuation.mjs';
+import {evaluateRosterTrade,performanceIndex,regionalStarterOverride} from './tradeValuation.mjs';
 import {rosterNeeds} from './fastData.mjs';
 import {lineupOrder} from './gameplay.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -507,7 +507,9 @@ async function rosterAutoSort(tid: number) {
     // Shuffle array so that position conditions are met - 2 G and 2 F/C in starting lineup, at most one pure C
     const positions = players.map(p => p.ratings.pos);
 	//console.log(positions);
-    players = lineupOrder(positions).map(i => players[i]);
+    const quota=g.regionalRestrictions?regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season):null;
+    const eligibility=new Map(playersFromCache.map(p=>[p.pid,p.born?.loc]));
+    players = lineupOrder(positions,players.map(p=>eligibility.get(p.pid)===g.teamCountryCache?.[tid]),quota??0).map(i => players[i]);
 
 	//console.log(players.length);
     for (let i = 0; i < players.length; i++) {
@@ -818,7 +820,7 @@ async function tradeContext(tid) {
     if(!t)return null;
     return {tid,roster,cash:finance?.cash,settings:{season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
         minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
-        importRestriction:g.importRestriction,minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
+        importRestriction:g.importRestriction,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season),minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
         releasedPayroll:released.reduce((n,p)=>n+(p.contract?.amount||0),0),performance:performanceIndex(g.studioCareerLedger,g.season)}};
 }
 async function tradeAssessment(tid, pidsAdd, pidsRemove, dpidsAdd=[], dpidsRemove=[]) {
@@ -904,7 +906,9 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 		let userTeamSizeError;
 
 		const checkRosterSize = async (tid,depth=0) => {
-			const players = await idb.cache.players.indexGetAll('playersByTid', tid);
+			let players = await idb.cache.players.indexGetAll('playersByTid', tid);
+            const explicitQuota=g.regionalRestrictions?regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season):null;
+            const localMinimum=explicitQuota??g.importRestriction;
 // 56 tid is the issue
 			const countries = players.filter(p=>p.rosterOrder<5 || p.rosterOrder===666).map(p=>p.born.country);
 
@@ -922,8 +926,15 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
         numPlayersOnRosterStart = players.length;
 
 				if (g.userTids.includes(tid) && local.autoPlaySeasons == 0) {
-				} else if (numPlayersOnRoster > 5) {
+				} else if (numPlayersOnRoster > 5 || (explicitQuota!==null&&numPlayersOnRoster>=5)) {
                     await rosterAutoSort(tid);
+                    if(explicitQuota!==null)players=await idb.cache.players.indexGetAll('playersByTid',tid);
+                }
+                // Do not automatically release contracted imports merely because a new era begins.
+                if(explicitQuota!==null&&players.length>=5){
+                    const starters=players.slice().sort((a,b)=>a.rosterOrder-b.rosterOrder).slice(0,5);
+                    const localCount=starters.filter(p=>p.born?.loc===g.teamCountryCache[tid]).length;
+                    if(localCount<explicitQuota){userTeamSizeError=`Organization ${tid} cannot field ${explicitQuota} local starters in ${g.teamCountryCache[tid]} (currently ${localCount}). Adjust the lineup, recruit local players, or revise the regional policy before continuing.`;return;}
                 }
 
 				numFromRegion = 0;
@@ -943,7 +954,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 					//	console.log(players[i].ratings[s].region);
 				//		console.log(g.teamCountryCache[tid]);
 				//		console.log(numNotRegion);
-						if (players[i].ratings[s].region == g.teamCountryCache[tid]) {
+						if ((explicitQuota!==null?players[i].born?.loc:players[i].ratings[s].region) == g.teamCountryCache[tid]) {
 							if ((players[i].rosterOrder< 5) || (players[i].rosterOrder == 666)) {
 								numFromRegion += 1;
 							}
@@ -1005,8 +1016,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 				   }
 				}
 				playersAdded = 0;
-				if (numNotRegion > 5-g.importRestriction) {
-					//	console.log(tid+" numNotRegion: "+numNotRegion+" g.importRestrict"+g.importRestriction+" numPlayersOnRoster: "+numPlayersOnRoster);
+				if (numNotRegion > 5-localMinimum) {
+					//	console.log(tid+" numNotRegion: "+numNotRegion+" g.importRestrict"+localMinimum+" numPlayersOnRoster: "+numPlayersOnRoster);
 					if (g.userTids.includes(tid) && local.autoPlaySeasons === 0) {
 						if (g.userTids.length <= 1) {
 							userTeamSizeError = 'Your team has ';
@@ -1024,7 +1035,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 
 						for (i = 0; i < (numPlayersOnRoster); i++) {
 							s = players[i].ratings.length - 1;
-							if (players[i].ratings[s].region != g.teamCountryCache[tid] && numNotRegion > 5-g.importRestriction) {
+							if (players[i].ratings[s].region != g.teamCountryCache[tid] && numNotRegion > 5-localMinimum) {
 								if ((players[i].rosterOrder< 5) || (players[i].rosterOrder == 666)) {
 									promises.push(player.release(players[i], true));
 									playersDropped += 1;
@@ -1066,10 +1077,10 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								let minFreeAgentsTopLength = minFreeAgentsTop.length;
 								let minFreeAgentsTop2Length = minFreeAgentsTop2.length;
 
-//								while ((p.born.loc != g.teamCountryCache[tid]) && (numNotRegion < 2) && (numFromRegion < g.importRestriction) && ((minFreeAgentsTop.length > 0) || (minFreeAgentsTop2.length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
+//								while ((p.born.loc != g.teamCountryCache[tid]) && (numNotRegion < 2) && (numFromRegion < localMinimum) && ((minFreeAgentsTop.length > 0) || (minFreeAgentsTop2.length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
 
-								while ((p.born.loc != g.teamCountryCache[tid] || ( (numNotRegion < 5-g.importRestriction) || (numFromRegion > g.importRestriction))) && ((minFreeAgentsTopLength > 0) || (minFreeAgentsTop2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
-								//	console.log(numNotRegion+" "+g.teamCountryCache[tid]+" "+numFromRegion+" "+g.importRestriction+" "+minFreeAgentsTop.length+" "+minFreeAgentsTop2.length+" "+countryOnly+" "+onlyThisCountry+" "+p.born.country);
+								while ((p.born.loc != g.teamCountryCache[tid] || ( (numNotRegion < 5-localMinimum) || (numFromRegion > localMinimum))) && ((minFreeAgentsTopLength > 0) || (minFreeAgentsTop2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
+								//	console.log(numNotRegion+" "+g.teamCountryCache[tid]+" "+numFromRegion+" "+localMinimum+" "+minFreeAgentsTop.length+" "+minFreeAgentsTop2.length+" "+countryOnly+" "+onlyThisCountry+" "+p.born.country);
 									if (minFreeAgentsTopLength > 0) {
 										minFreeAgentsTop.push(p);
 										p = minFreeAgentsTop.shift();
@@ -1124,11 +1135,11 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								let minFreeAgentsMidLength = minFreeAgentsMid.length;
 								let minFreeAgentsMid2Length = minFreeAgentsMid2.length;
 						//		console.log("born loc: "+p.born.loc+" != teamCountry "+g.teamCountryCache[tid]);
-						//		console.log("numNotRegion: "+numNotRegion+" < 5-g.importRestriction "+5-g.importRestriction);
+						//		console.log("numNotRegion: "+numNotRegion+" < 5-localMinimum "+5-localMinimum);
 						//		console.log("minFreeAgentsMidLength: "+minFreeAgentsMidLength+" minFreeAgentsMid2Length "+minFreeAgentsMid2Length);
 						//		console.log("!countryOnly: "+countryOnly);
 						//		console.log("onlyThisCountry: "+onlyThisCountry+" === p.born.country "+p.born.country);
-								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-g.importRestriction) && (numFromRegion >  g.importRestriction)) && ((minFreeAgentsMidLength > 0) || (minFreeAgentsMid2Length > 0))&& (!countryOnly || onlyThisCountry == p.born.country)) {
+								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-localMinimum) && (numFromRegion >  localMinimum)) && ((minFreeAgentsMidLength > 0) || (minFreeAgentsMid2Length > 0))&& (!countryOnly || onlyThisCountry == p.born.country)) {
 									if (minFreeAgentsMidLength > 0) {
 										minFreeAgentsMid.push(p);
 										p = minFreeAgentsMid.shift();
@@ -1181,7 +1192,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 
 								let minFreeAgentsJGLLength = minFreeAgentsJgl.length;
 								let minFreeAgentsJGL2Length = minFreeAgentsJgl2.length;
-								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-g.importRestriction) && (numFromRegion >  g.importRestriction)) && ((minFreeAgentsJGLLength > 0) || (minFreeAgentsJGL2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
+								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-localMinimum) && (numFromRegion >  localMinimum)) && ((minFreeAgentsJGLLength > 0) || (minFreeAgentsJGL2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
 									if (minFreeAgentsJGLLength > 0) {
 										minFreeAgentsJgl.push(p);
 										p = minFreeAgentsJgl.shift();
@@ -1230,7 +1241,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 
 								let minFreeAgentsADCLength = minFreeAgentsADC.length;
 								let minFreeAgentsADC2Length = minFreeAgentsADC2.length;
-								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-g.importRestriction) && (numFromRegion >  g.importRestriction)) && ((minFreeAgentsADCLength > 0) || (minFreeAgentsADC2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
+								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-localMinimum) && (numFromRegion >  localMinimum)) && ((minFreeAgentsADCLength > 0) || (minFreeAgentsADC2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
 									if (minFreeAgentsADCLength > 0) {
 										minFreeAgentsADC.push(p);
 										p = minFreeAgentsADC.shift();
@@ -1280,7 +1291,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								}
 								let minFreeAgentsSUPLength = minFreeAgentsSup.length;
 								let minFreeAgentsSUP2Length = minFreeAgentsSup2.length;
-								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-g.importRestriction) && (numFromRegion >  g.importRestriction))  &&  ((minFreeAgentsSUPLength > 0) || (minFreeAgentsSUP2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
+								while ((p.born.loc != g.teamCountryCache[tid] ||  (numNotRegion < 5-localMinimum) && (numFromRegion >  localMinimum))  &&  ((minFreeAgentsSUPLength > 0) || (minFreeAgentsSUP2Length > 0)) && (!countryOnly || onlyThisCountry == p.born.country)) {
 									if (minFreeAgentsSUPLength > 0) {
 										minFreeAgentsSup.push(p);
 										p = minFreeAgentsSup.shift();
@@ -1326,7 +1337,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 
           }
 
-      } else if (numFromRegion < g.importRestriction) {
+      } else if (numFromRegion < localMinimum) {
 
 					if (g.userTids.includes(tid) && local.autoPlaySeasons === 0) {
 						if (g.userTids.length <= 1) {
@@ -1334,12 +1345,12 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 						} else {
 							userTeamSizeError = 'The ' + g.teamRegionsCache[tid] + ' ' + g.teamNamesCache[tid] + ' have ';
 						}
-						userTeamSizeError += 'less than the minimum number of starters ('+g.importRestriction+') from your region. You must adjust your roster or add players (through <a href="' + helpers.leagueUrl(["free_agents"]) + '">free agency</a> or <a href="' + helpers.leagueUrl(["trade"]) + '">trades</a>) before continuing.';
+						userTeamSizeError += 'less than the minimum number of starters ('+localMinimum+') from your region. You must adjust your roster or add players (through <a href="' + helpers.leagueUrl(["free_agents"]) + '">free agency</a> or <a href="' + helpers.leagueUrl(["trade"]) + '">trades</a>) before continuing.';
 
                     } else {
 					   var ii, found;
 					   ii = 0;
-           while  (numFromRegion < g.importRestriction && minFreeAgentsTop.length >= ii) {
+           while  (numFromRegion < localMinimum && minFreeAgentsTop.length >= ii) {
 						   	found = false;
 							if ((top<3) && (minFreeAgentsTop.length > ii) ) {
 
@@ -1374,7 +1385,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								}
 							}
 							if ((adc<3) && (minFreeAgentsADC.length > ii) && !found ) {
-						//console.log(numFromRegion+" "+g.importRestriction+" "+minFreeAgentsADC.length+" "+ii+" "+minFreeAgentsADC[ii].born.loc+" "+minFreeAgentsADC[ii].born.country+" "+minFreeAgentsADC[ii].pos+" "+found);
+						//console.log(numFromRegion+" "+localMinimum+" "+minFreeAgentsADC.length+" "+ii+" "+minFreeAgentsADC[ii].born.loc+" "+minFreeAgentsADC[ii].born.country+" "+minFreeAgentsADC[ii].pos+" "+found);
 
 //								if (minFreeAgentsADC[ii].born.loc == g.teamCountryCache[tid] && (!countryOnly || onlyThisCountry == minFreeAgentsADC[ii].born.country))  {
 								if ( (minFreeAgentsADC[ii].born.loc == g.teamCountryCache[tid] && g.teamCountryCache[tid] != "EU") || (!countryOnly || (onlyThisCountry == minFreeAgentsADC[ii].born.country && g.teamCountryCache[tid] == "EU")  ))  {
@@ -1391,7 +1402,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								}
 							}
 							if ((sup<3) && (minFreeAgentsSup.length > ii) && !found ) {
-						//console.log(numFromRegion+" "+g.importRestriction+" "+minFreeAgentsSup.length+" "+ii+" "+minFreeAgentsSup[ii].born.loc+" "+minFreeAgentsSup[ii].born.country+" "+minFreeAgentsSup[ii].pos+" "+found);
+						//console.log(numFromRegion+" "+localMinimum+" "+minFreeAgentsSup.length+" "+ii+" "+minFreeAgentsSup[ii].born.loc+" "+minFreeAgentsSup[ii].born.country+" "+minFreeAgentsSup[ii].pos+" "+found);
 
 //								if (minFreeAgentsSup[ii].born.loc == g.teamCountryCache[tid] && (!countryOnly || onlyThisCountry == minFreeAgentsSup[ii].born.country))  {
 								if ( (minFreeAgentsSup[ii].born.loc == g.teamCountryCache[tid] && g.teamCountryCache[tid] != "EU") || (!countryOnly || (onlyThisCountry == minFreeAgentsSup[ii].born.country && g.teamCountryCache[tid] == "EU")  ))  {
@@ -1469,8 +1480,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 							}
 						} else if (numFromRegion < 4)  {
 							for (i = 0; i < (numPlayersOnRoster); i++) {
-//								if ( (players[i].born.loc != g.teamCountryCache[tid]) && (numFromRegion < g.importRestriction+1) && ((players[i].pos == "TOP") && (top>1) ) ||  ((players[i].pos == "MID") && (mid>1) ) || ((players[i].pos == "JGL") && (jgl>1)) || ((players[i].pos == "SUP") && (sup>1) ) || ((players[i].pos == "ADC") && (adc>1) )  ) {
-								if ( (players[i].born.loc != g.teamCountryCache[tid]) && (numFromRegion < g.importRestriction+1)  ) {
+//								if ( (players[i].born.loc != g.teamCountryCache[tid]) && (numFromRegion < localMinimum+1) && ((players[i].pos == "TOP") && (top>1) ) ||  ((players[i].pos == "MID") && (mid>1) ) || ((players[i].pos == "JGL") && (jgl>1)) || ((players[i].pos == "SUP") && (sup>1) ) || ((players[i].pos == "ADC") && (adc>1) )  ) {
+								if ( (players[i].born.loc != g.teamCountryCache[tid]) && (numFromRegion < localMinimum+1)  ) {
 									//promises.push(player.release(tx, players[i], true));
 									promises.push(player.release(players[i], true));
 									playersDropped += 1;
@@ -1527,7 +1538,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 	//				console.log("adc: "+minFreeAgentsADC.length+" "+minFreeAgentsADC2.length);
 //					console.log("sup: "+minFreeAgentsSup.length+" "+minFreeAgentsSup2.length);
           if (minFreeAgentsTop.length>0 && minFreeAgentsMid.length>0 && minFreeAgentsJgl.length > 0 && minFreeAgentsADC.length > 0 && minFreeAgentsSup.length > 0 ) {
-						if (playersAdded > 0 || numPlayersOnRoster < 5  || numNotRegion > 5-g.importRestriction)   {
+						if (playersAdded > 0 || numPlayersOnRoster < 5  || numNotRegion > 5-localMinimum)   {
 						//	console.log(tid+" numNotRegion: "+numNotRegion+" playerDropeed: "+playersDropped+" playersAdded: "+playersAdded+" numPlayersOnRoster: "+numPlayersOnRoster+" g.minRosterSize: "+g.minRosterSize );
 
                             if(depth<2 && playersAdded>0){
@@ -1674,6 +1685,18 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
                         logEvent({type:'freeAgent',text:`${g.teamNamesCache[tid]} signed ${p.firstName} ${p.lastName} to fill its roster.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                     }
                     if(changed)await rosterAutoSort(tid);
+                }
+            }
+            // Recheck explicit policies after emergency roster repairs, including formerly incomplete rosters.
+            if(!userTeamSizeError&&g.regionalRestrictions&&g.studioRegionalPolicyEras?.length){
+                for(let tid=0;tid<g.numTeams;tid++){
+                    const quota=regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season);
+                    if(quota===null)continue;
+                    const rows=await idb.cache.players.indexGetAll('playersByTid',tid);
+                    const starters=rows.slice().sort((a,b)=>a.rosterOrder-b.rosterOrder).slice(0,5);
+                    if(starters.length===5&&starters.filter(p=>p.born?.loc===g.teamCountryCache[tid]).length<quota){
+                        userTeamSizeError=`Organization ${tid} cannot meet the ${quota}-local-starter policy in ${g.teamCountryCache[tid]}. Recruit or adjust the policy before continuing.`;break;
+                    }
                 }
             }
             await updateCountry();
