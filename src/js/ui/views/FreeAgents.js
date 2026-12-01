@@ -3,7 +3,7 @@ import {reputationScore} from '../../common/competitiveEconomy.mjs';
 import {g,helpers} from '../../common';
 import {DataTable} from '../components';
 import {getCols,setTitle,toWorker,logEvent} from '../util';
-import {WorkspaceHeader,MarketNav,Metric,Mood,PlayerIdentity} from '../components/ManagementWorkspace';
+import {WorkspaceHeader,MarketNav,Metric,Mood,playerIdentityCell,moodCell} from '../components/ManagementWorkspace';
 import Model from '../components/managementPresentation.cjs';
 class FreeAgents extends React.Component {
  constructor(props){super(props);this.state={role:'All',eligibility:'All',query:'',needsOnly:false,affordableOnly:false,detail:false,busy:null};}
@@ -19,7 +19,7 @@ class FreeAgents extends React.Component {
  if(this.state.detail)cols.splice(6,0,...getCols('MMR','KDA','Languages'));
  const rows=filtered.map(p=>{
  const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
- const data=[<PlayerIdentity p={p} region={region}/>,p.ratings.pos,p.age,p.born?.loc||'—',p.ratings.ovr,p.ratings.pot,<span>{helpers.formatCurrency(p.contract.amount,'K')}/yr <small className="text-muted">· {p.contract.exp}</small></span>,<Mood value={mood}/>,p.fitScore,refuses?<span className="text-warning">Declines talks</span>:<button type="button" className="btn btn-default btn-sm" disabled={closed||gamesInProgress||numRosterSpots<=0||this.state.busy!==null} onClick={()=>this.negotiate(p.pid)}>{this.state.busy===p.pid?'Opening…':'Negotiate'}</button>];
+ const data=[playerIdentityCell({p,region}),p.ratings.pos,p.age,p.born?.loc||'—',p.ratings.ovr,p.ratings.pot,<span>{helpers.formatCurrency(p.contract.amount,'K')}/yr <small className="text-muted">· {p.contract.exp}</small></span>,moodCell(mood),p.fitScore,refuses?<span className="text-warning">Declines talks</span>:<button type="button" className="btn btn-default btn-sm" disabled={closed||gamesInProgress||numRosterSpots<=0||this.state.busy!==null} onClick={()=>this.negotiate(p.pid)}>{this.state.busy===p.pid?'Opening…':'Negotiate'}</button>];
  if(this.state.detail)data.splice(6,0,p.ratings.MMR,Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',p.ratings.languagesGrouped||'—');
  return {key:p.pid,data};
  });

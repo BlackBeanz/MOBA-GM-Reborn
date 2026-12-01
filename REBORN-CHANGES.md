@@ -1,6 +1,6 @@
 ## Development — Management workspace refresh
 
-Modernized recruitment, retention and negotiation presentation, player and roster overview, organization identity and shared responsive workspace styles. Financial and contract rule changes deferred. CI and browser checks pending.
+Modernized recruitment, retention and negotiation presentation, player and roster overview, organization identity and shared responsive workspace styles. Legacy team-creation routes redirect to organization editing; updated in-game guide and removed outdated external prospect import instructions. Financial and contract rule changes deferred. CI and browser checks pending.
 
 ## Development — Rules & Economy (first increment)
 

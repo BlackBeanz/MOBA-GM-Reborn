@@ -73,7 +73,7 @@ class DraftScouting extends React.Component {
                         <h2>{s.season}</h2>
 
                         {this.state.customize === i ? <div>
-                            <p>To replace this draft class with players from a <a href="https://basketball-gm.com/manual/customization/draft-class/" rel="noopener noreferrer" target="_blank">custom draft class file</a>, select the file below.</p>
+                            <p>To replace this prospect class, select a compatible custom class JSON file. Back up your career before importing.</p>
                             <p><input type="file" className="custom-draft-class" onChange={e => this.handleDraftClass(i, e)} /></p>
                         </div> : <p>
                             <button className="btn btn-default btn-xs" onClick={() => this.handleCustomize(i)}>

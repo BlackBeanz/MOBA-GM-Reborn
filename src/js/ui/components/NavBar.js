@@ -156,7 +156,7 @@ class DropdownLinks extends React.Component {
                 <MenuItem href={helpers.leagueUrl(['free_agents'])}>Free Agents</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['trade'])}>Transfer market</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['trading_block'])}>Market offers</MenuItem>
-                <MenuItem href={helpers.leagueUrl(['draft_summary'])}>Prospects</MenuItem>
+                <MenuItem href={helpers.leagueUrl(['draft_scouting'])}>Prospects</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['watch_list'])}>Watch List</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['hall_of_fame'])}>Hall of Fame</MenuItem>
             </TopMenuDropdown> : null}
@@ -175,7 +175,7 @@ class DropdownLinks extends React.Component {
                 <MenuItem href="/editor/index.html" target="_blank" rel="noopener noreferrer">Season &amp; tournament Studio ↗</MenuItem>
                 {lid !== undefined ? <MenuItem onClick={e => handleToolsClick('autoPlaySeasons', e)}>Auto Play Seasons</MenuItem> : null}
                 {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['customize_player'])} className="god-mode-menu">Create A Player</MenuItem> : null}
-                {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['customize_team'])} className="god-mode-menu">Create A Team</MenuItem> : null}
+                {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['edit_team_info'])} className="god-mode-menu">Edit Organizations</MenuItem> : null}
                 {lid !== undefined ? <MenuItem href={helpers.leagueUrl(['delete_old_data'])}>Delete Old Data</MenuItem> : null}
                 {lid !== undefined ? <MenuItem href={helpers.leagueUrl(['edit_team_info'])}>Edit Teams</MenuItem> : null}
                 {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['edit_champion_info'])} className="god-mode-menu">Edit Champion Info</MenuItem> : null}
