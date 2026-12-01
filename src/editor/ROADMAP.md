@@ -4,7 +4,7 @@ Release: **Reborn 0.23.0 / Studio 0.17.3**
 
 ## Development — Live telemetry and historical match reports
 
-- Live replay collects gold differential only from observed stat/clock events, bounded to 240 samples with adaptive interval; no interpolation from final totals. Lane objective tracker uses explicit event text, distinguishes destroyed structures from unobserved events, and displays recorded totals.
+- Live replay collects gold differential only from observed stat/clock events, bounded to 240 samples with adaptive interval; no interpolation from final totals. Lane objective tracker uses explicit event text, distinguishes destroyed structures from unobserved events, and displays recorded totals; includes a schematic two-sided map (not positional telemetry).
 - Native and modular historical reports share scoreboard, picks/bans, objective totals and recorded player leaders. Preserve substitutes and recorded minutes; remove inherited basketball four-factor and 240-minute transforms. Match archive adds search, result filters and pagination; previous/next navigation preserved.
 - Champion initials are a deliberate offline-safe placeholder (no portrait asset bundle exists in the repo). No persistent play-by-play storage, location tracking, or interactive coaching added. Fast-simulated historical matches do not have a time series; no invented lane events, timeline or MVP award. CI and browser validation pending.
 
