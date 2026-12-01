@@ -7,6 +7,7 @@ import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
 import {matchesPair, validateUniqueRound} from './tournamentDraw.mjs';
 import {compactDraft} from './fastData.mjs';
+import Coaching from '../../common/coachingPlan.cjs';
 import {recordBatch} from './simMetrics.mjs';
 import {COMPOSITE_WEIGHTS, PHASE, PLAYER, g, helpers} from '../../common';
 import {draft, champion, finances, freeAgents, league, phase, player, season, team, trade} from '../core';
@@ -1152,6 +1153,7 @@ async function loadTeams(schedule) {
         ]);
         if (!teamInfo || !teamSeason) throw Error(`Missing team or season record: ${tid}`);
         const t = {id: tid, cid: teamInfo.cid, did: teamInfo.did, won: teamSeason.won, lost: teamSeason.lost,
+            ...(teamInfo.studioCoachEnabled===true?{coachPlan:Coaching.readPlan(teamInfo)}:{}),
             healthRank: teamSeason.expenses.health.rank, player: [], stat: {min: 0, fg: 0, fga: 0,fgp:0, fgAtRim: 0, fgaAtRim: 0, fgpAtRim: 0, fgLowPost: 0, fgaLowPost: 0, fgMidRange: 0, fgaMidRange: 0, tp: 0, tpa: 0, ft: 0, fta: 0, orb: 0, drb: 0, trb: 0,ast: 0, tov: 0, stl: 0, blk: 0, pf: 0, pts: 0, ptsQtrs: [0],oppJM:0,oppInh:0,oppTw:0,scTwr:0,scKills:0,
 			grExpTwr:0,
 			grExpKills:0,

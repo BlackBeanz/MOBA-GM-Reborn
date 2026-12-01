@@ -1,3 +1,7 @@
+## Development — Coaching foundation
+
+Per-club opt-in tactical participation, corrected support instructions and save isolation, role controls and presets. Active fast simulation consumes the plan; default seeded outcomes preserved. Legacy detailed simulation and active live replay telemetry need separate integration. Pending CI/live verification.
+
 ## Development — Live telemetry and historical match reports
 
 Observed gold history, schematic objective map and lane events, unified native/modular match reports, player leaders and searchable archive. Historical evidence retained; no simulated outcomes changed. CI/browser verification pending.
