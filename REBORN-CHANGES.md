@@ -1,3 +1,7 @@
+# Reborn 0.23.0 / Studio 0.17.3 — Management workspace release
+
+Consolidated regional policy eras, recruitment/negotiation, organization and player presentation, league/club finances, staff communications, transfer market and statistics. No new financial or contract rules. Back up existing careers before upgrading. Individual feature builds passed; combined release CI and remaining live checks determine validation status. Known limitation: the original finance freeze was not independently reproduced with the affected save. Live match refresh is the next development increment.
+
 ## Development — Recruitment, analytics and staff communications
 
 Modernized transfer market, offers, prospects, watch list and statistical workspaces. Add optional phase-based staff reports, preserve required owner acknowledgements. Pending CI and browser checks.
