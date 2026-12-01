@@ -1,3 +1,11 @@
+## Development — Live telemetry and historical match reports
+
+Observed gold history, schematic objective map and lane events, unified native/modular match reports, player leaders and searchable archive. Historical evidence retained; no simulated outcomes changed. CI/browser verification pending.
+
+## Development — Live match broadcast workspace
+
+Event-driven replay, branded scoreboard, draft and objective comparison, pause/step/skip controls and bounded event rendering. Saved match results unchanged. CI and live browser verification pending.
+
 # Reborn 0.23.0 / Studio 0.17.3 — Management workspace release
 
 Consolidated regional policy eras, recruitment/negotiation, organization and player presentation, league/club finances, staff communications, transfer market and statistics. No new financial or contract rules. Back up existing careers before upgrading. Individual feature builds passed; combined release CI and remaining live checks determine validation status. Known limitation: the original finance freeze was not independently reproduced with the affected save. Live match refresh is the next development increment.
