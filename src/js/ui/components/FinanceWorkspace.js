@@ -1,0 +1,10 @@
+import React from 'react';
+import {helpers,g} from '../../common';
+import {ClubLink,readColors} from './CompetitionTeamLink';
+import Finance from '../../common/financePresentation.cjs';
+export const money=v=>Finance.finite(v)?helpers.formatCurrency(v,'K'):'—';
+export const number=v=>Finance.finite(v)?helpers.numberWithCommas(Math.round(v)):'—';
+export const cashCell=v=>({value:<span className={Finance.finite(v)&&v<0?'text-danger':''}>{money(v)}</span>,sortValue:Finance.finite(v)?v:-Infinity,searchValue:money(v)});
+export const clubCell=t=>({value:<span className="rb-fin-club"><span className="rb-fin-dot" style={{backgroundColor:readColors()[t.tid]||'var(--rb-accent)'}}/><ClubLink tid={t.tid} team={t} plain/><small>{t.country||''}</small></span>,sortValue:(t.region||t.name||t.abbrev||'').toLowerCase(),searchValue:[t.region,t.name,t.abbrev,t.country].filter(Boolean).join(' ')});
+export const FinanceNav=({active,abbrev})=><nav className="rb-market-nav" aria-label="Finance workspace"><a className={active==='league'?'active':''} href={helpers.leagueUrl(['league_finances'])}>League finances</a><a className={active==='club'?'active':''} href={helpers.leagueUrl(abbrev?['team_finances',abbrev]:['team_finances'])}>Club finances</a><a href={helpers.leagueUrl(abbrev?['roster',abbrev]:['roster'])}>Roster</a></nav>;
+export const LedgerChart=({history})=>{const data=history.slice(0,10).slice().reverse(),values=data.flatMap(r=>[r.revenue,r.expenses]).filter(Finance.finite),max=Math.max(1,...values);return <div className="rb-ledger-chart"><div className="rb-chart-legend"><span>■ Revenue</span><span className="rb-expense-key">■ Expenses</span></div>{data.map(r=><div className="rb-ledger-line" key={r.season}><strong>{r.season}</strong>{[['Revenue',r.revenue,'income'],['Expenses',r.expenses,'expense']].map(([label,value,type])=><div className="rb-ledger-barline" key={label}><div className="rb-ledger-track" aria-label={label+' '+money(value)}><span className={'rb-ledger-'+type} style={{width:(Finance.finite(value)?Math.max(0,value)/max*100:0)+'%'}}/></div><span>{money(value)}</span></div>)}</div>)}</div>;};

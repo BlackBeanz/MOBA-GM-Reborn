@@ -3,22 +3,23 @@ import React from 'react';
 import {PHASE, g, helpers} from '../../common';
 import {getCols, realtimeUpdate, setTitle, toWorker} from '../util';
 import {DataTable, NewWindowLink, PlayerNameLabels} from '../components';
+import {WorkspaceHeader,MarketNav,Metric,playerIdentityCell} from '../components/ManagementWorkspace';
 
-const genRows = (players, handleChangeAsset) => {
+const genRows = (players, handleChangeAsset, busy=false) => {
     return players.map(p => {
         return {
             key: p.pid,
             data: [
-                <input type="checkbox" value={p.pid} title={p.untradableMsg} checked={p.selected} disabled={p.untradable} onChange={() => handleChangeAsset(p.pid)} />,
-                <PlayerNameLabels injury={p.injury} pid={p.pid} skills={p.ratings.skills} watch={p.watch}>{p.name}</PlayerNameLabels>,
+                <input type="checkbox" value={p.pid} title={p.untradableMsg} aria-label={'Select '+(p.userID||p.name)} checked={p.selected} disabled={p.untradable||busy} onChange={() => handleChangeAsset(p.pid)} />,
+                playerIdentityCell({p}),
                 p.ratings.pos,
                 p.age,
-                p.born.loc,
+                p.born?.loc||'—',
                 p.ratings.MMR,
                 p.ratings.ovr,
                 p.ratings.pot,
                 <span>{helpers.formatCurrency(p.contract.amount, "K")} thru {p.contract.exp}</span>,
-                p.stats.kda.toFixed(1),
+                Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',
                 p.ratings.languagesGrouped,
             ],
         };
@@ -163,55 +164,55 @@ class Trade extends React.Component {
         setTitle('Transfer market');
 
         if ((phase >= g.PHASE.AFTER_TRADE_DEADLINE && phase <= g.PHASE.PLAYOFFS) || phase === g.PHASE.FANTASY_DRAFT || phase === g.PHASE.MSI || gameOver) {
-            return <div>
-                <h1>Error</h1>
-                <p>You're not allowed to make trades now.</p>
-            </div>;
+            return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · TRANSFERS" title="Transfer market" description="The transfer window is currently closed."/><MarketNav active="trade"/><p className="alert alert-warning">Transfers are unavailable during this phase. Browse upcoming free agents or your watch list instead.</p></div>;
         }
 
         const cols = getCols('', 'Name', 'Pos', 'Age', 'Region', 'MMR', 'Ovr', 'Pot', 'Contract','KDA','Languages');
         cols[0].sortSequence = [];
-        const otherRows = genRows(otherRoster, pid => this.handleChangeAsset('other-pids', pid));
-        const userRows = genRows(userRoster, pid => this.handleChangeAsset('user-pids', pid));
+        const otherRows = genRows(otherRoster, pid => this.handleChangeAsset('other-pids', pid),this.state.busy||this.state.asking);
+        const userRows = genRows(userRoster, pid => this.handleChangeAsset('user-pids', pid),this.state.busy||this.state.asking);
 
-        return <div>
-            <h1>Transfer market <NewWindowLink /></h1>
-            <p>Exchange contracted players, buy or sell contracts for a transfer fee, or combine players and cash. Salaries and contract expiration dates carry over.</p>
-            <p><a href={helpers.leagueUrl(['trading_block'])}>Search market offers or recruit by role →</a> · <a href={helpers.leagueUrl(['free_agents'])}>Free agents →</a> · <a href="#trade-summary">Offer summary ↓</a></p>
+        const club=teams.find(t=>t.tid===otherTid);
+        return <div className="rb-management">
+            <WorkspaceHeader kicker="RECRUITMENT · TRANSFERS" title="Transfer market" description="Build an offer for contracted players or search the market for compatible deals." tid={g.userTid} abbrev={g.teamAbbrevsCache?.[g.userTid]}/>
+            <MarketNav active="trade"/>
+            <div className="rb-metrics"><Metric label="Your outgoing players" value={this.props.userPids.length}/><Metric label="Incoming players" value={this.props.otherPids.length}/><Metric label="Applied fee" value={helpers.formatCurrency(this.props.userCash||this.props.otherCash||0,'K',0)} detail={this.props.otherCash?'Received':this.props.userCash?'Paid':'No fee'}/><Metric label="Counterparty" value={club?.region||club?.name||'—'} detail={won+'–'+lost}/></div>
+            <p className="small text-muted">Existing salaries and expiration dates carry over. <a href="#trade-summary">Review current offer ↓</a></p>
 
             {showResigningMsg ? <p>You can't trade players whose contracts expired this season, but their old contracts still count against team salary caps until they are either re-signed or become free agents.</p> : null}
 
             <p>If a player has been signed within the past 4 games, he is not allowed to be traded.</p>
 
             <div className="row rb-transfer-layout">
-                <div className="col-md-9">
+                <div className="col-md-8">
                     <form id="rosters" className="form-inline" onSubmit={e=>e.preventDefault()}>
-                        <select className="form-control select-team" style={{marginBottom: '6px'}} value={otherTid} onChange={this.handleChangeTeam}>
+                        <section className="rb-panel rb-transfer-roster"><div className="rb-section-head"><h2>Target organization</h2><span>{this.props.otherPids.length} selected</span></div><label>Organization<select className="form-control select-team" disabled={this.state.busy||this.state.asking} value={otherTid} onChange={this.handleChangeTeam}>
                             {teams.map(t => <option key={t.tid} value={t.tid}>
                                 {t.region||t.name}
                             </option>)}
-                        </select>
-                        <p>{won}-{lost}</p>
+                        </select></label><p className="small text-muted">Record {won}–{lost} · Select players to request</p>
                         <DataTable
                             cols={cols}
                             defaultSort={[5, 'desc']}
-                            name="Trade:Other"
+                            name="TransferTargetV2"
+                            pagination
                             rows={otherRows}
                         />
 
 
-                        <h2>{userTeamName}</h2>
+                        </section><section className="rb-panel rb-transfer-roster"><div className="rb-section-head"><h2>{userTeamName}</h2><span>{this.props.userPids.length} selected</span></div><p className="small text-muted">Select players to offer.</p>
                         <DataTable
                             cols={cols}
                             defaultSort={[5, 'desc']}
-                            name="Trade:User"
+                            name="TransferOutgoingV2"
+                            pagination
                             rows={userRows}
                         />
 
-                    </form>
+                    </section></form>
                 </div>
-                <div className="col-md-3 rb-transfer-summary" id="trade-summary">
-                    <h3>Offer summary</h3>
+                <div className="col-md-4 rb-transfer-summary" id="trade-summary">
+                    <section className="rb-panel rb-transfer-review"><h2>Offer summary</h2>
                     <div className="rb-panel rb-fee-editor">
                         <h4>Transfer fee ($K)</h4>
                         <label>Paying organization<select className="form-control" value={this.state.payer} onChange={e=>this.setState({payer:Number(e.target.value)})}><option value={0}>{userTeamName}</option><option value={1}>{teams.find(t=>t.tid===otherTid)?.region||'Other club'}</option></select></label>
@@ -222,7 +223,7 @@ class Trade extends React.Component {
                     <div className="row">
                         {summary.teams.map((t, i) => <div key={i} className="col-xs-12">
                             <h4>{t.name}</h4>
-                            <h5>Trade Away:</h5>
+                            <h5>Outgoing</h5>
                             <ul className="list-unstyled">
                                 {t.trade.map(p => <li key={`p${p.pid}`}>
                                     <a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
@@ -231,7 +232,7 @@ class Trade extends React.Component {
                                 <li>{helpers.formatCurrency(t.total, 'K')} total annual salary</li>
                                 {t.cash>0?<li>Transfer fee: {helpers.formatCurrency(t.cash,'K',0)}</li>:null}
                             </ul>
-                            <h5>Receive:</h5>
+                            <h5>Incoming</h5>
                             <ul className="list-unstyled">
                                 {summary.teams[t.other].trade.map(p => <li key={`p${p.pid}`}>
                                     <a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
@@ -252,14 +253,14 @@ class Trade extends React.Component {
                     {summary.warning ? <p className="alert alert-danger"><strong>Warning!</strong> {summary.warning}</p> : null}
                     {this.state.message ? <p className={classNames('alert', this.state.accepted ? 'alert-success' : 'alert-info')}>{this.state.message}</p> : null}
 
-                    <center>
+                    <div className="rb-transfer-actions">
                         {godMode ? <label className="god-mode god-mode-text"><input type="checkbox" onClick={this.handleClickForceTrade} value={this.state.forceTrade} />Force Trade</label> : null}<br />
                         <button type="button" className="btn btn-large btn-primary" disabled={this.state.busy||this.state.asking||(!summary.enablePropose && !this.state.forceTrade)} onClick={this.handleClickPropose} style={{margin: '5px 5px 5px 0'}}>Submit offer</button>
                         <button type="button" className="btn" disabled={this.state.busy||this.state.asking} onClick={this.handleClickAsk} style={{margin: '5px 5px 5px 0'}}>
                             {this.state.asking ? 'Waiting for answer...' : 'What would make this deal work?'}
                         </button>
-                        <button type="button" className="btn" onClick={this.handleClickClear} style={{margin: '5px 5px 5px 0'}}>Clear offer</button>
-                    </center>
+                        <button type="button" className="btn" disabled={this.state.busy||this.state.asking} onClick={this.handleClickClear} style={{margin: '5px 5px 5px 0'}}>Clear offer</button>
+                    </div></section>
                 </div>
             </div>
         </div>;

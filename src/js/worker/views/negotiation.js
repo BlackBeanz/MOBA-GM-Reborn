@@ -4,6 +4,7 @@ import {contractOptions as getContractOptions} from '../core/management.mjs';
 import {PHASE, g} from '../../common';
 import {contractNegotiation, freeAgents, team} from '../core';
 import {idb} from '../db';
+import {lock} from '../util';
 import type {GetOutput} from '../../common/types';
 
 async function updateNegotiation(
@@ -31,7 +32,7 @@ async function updateNegotiation(
 
     let p = await idb.cache.players.get(negotiation.pid);
     p = await idb.getCopy.playersPlus(p, {
-        attrs: ["pid", "name", "age", "contract", "freeAgentMood","born"],
+        attrs: ["pid", "name", "userID", "age", "contract", "freeAgentMood","born","languages","injury","watch"],
         ratings: ["ovr", "pot","pos"],
         season: g.season,
         showNoStats: true,
@@ -53,6 +54,8 @@ async function updateNegotiation(
     const payroll = (await team.getPayroll(g.userTid))[0];
     return {
         contractOptions,
+        minContract:g.minContract/1000,
+        gamesInProgress:lock.get('gameSim'),
         negotiationMood: negotiation.marketMood ?? p.freeAgentMood?.[negotiation.tid],
         payroll: payroll / 1000,
         player: p,

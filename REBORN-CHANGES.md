@@ -1,3 +1,27 @@
+# Reborn 0.23.0 / Studio 0.17.3 — Management workspace release
+
+Consolidated regional policy eras, recruitment/negotiation, organization and player presentation, league/club finances, staff communications, transfer market and statistics. No new financial or contract rules. Back up existing careers before upgrading. Individual feature builds passed; combined release CI and remaining live checks determine validation status. Known limitation: the original finance freeze was not independently reproduced with the affected save. Live match refresh is the next development increment.
+
+## Development — Recruitment, analytics and staff communications
+
+Modernized transfer market, offers, prospects, watch list and statistical workspaces. Add optional phase-based staff reports, preserve required owner acknowledgements. Pending CI and browser checks.
+
+## Development — Finance, inbox and power rankings
+
+Bulk league finance retrieval, safe table preferences, financial dashboard, searchable inbox, more robust ranking model. Existing economic rules preserved. Pending CI and live validation.
+
+## Development — Management workspace refresh
+
+Modernized recruitment, retention and negotiation presentation, player and roster overview, organization identity and shared responsive workspace styles. Legacy team-creation routes redirect to organization editing; updated in-game guide and removed outdated external prospect import instructions. Financial and contract rule changes deferred. CI and browser checks pending.
+
+## Development — Regional import quotas
+
+Optional regional era local-starter minimum, quota-aware AI lineup selection, projected trade restrictions, recruitment and conservative compiled-start validation. Strict policy transitions can stop simulation until compliant. Pending automated and live validation.
+
+## Development — Rules & Economy (first increment)
+
+God Mode supports region-specific residency and language-learning policy eras with season-based activation, using existing annual progression. Global defaults and prior career history remain intact. Local starter minimum now validates whole numbers 0–5. Per-region import quotas and financial rules remain future work. Not yet a released version.
+
 ## Reborn 0.22.2 / Studio 0.17.2 — compiled starts
 
 Studio Database can now export fresh-career specs containing a validated roster and calendar. Select one of seven templates, edit identities and generation inputs, validate, then export and import the `*-start.json` in New Career. Supported live topologies: 10 NA/EU, 57 and 116 international clubs. See [ROADMAP.md](ROADMAP.md) and [template library](data/starting-templates/README.md). Existing saves are unchanged. A rebuild is required.

@@ -50,6 +50,7 @@ async function updateTeams(
 
         // Loop teams and stat types.
         for (const t of teams) {
+            if(!t.stats||!t.seasonAttrs)continue;
             for (const statType of statTypes) {
                 const value = t.stats.hasOwnProperty(statType) ? t.stats[statType] : t.seasonAttrs[statType];
 

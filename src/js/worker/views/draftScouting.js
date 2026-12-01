@@ -10,7 +10,7 @@ async function addSeason(season, tid) {
     playersAll = await idb.getCopies.playersPlus(playersAll, {
 //	   attrs: ["pid", "name", "pos", "age", "watch", "valueFuzz","userID"],
 	//	ratings: ["ovr", "pot", "skills", "fuzz"],		
-        attrs: ["pid", "firstName", "lastName", "userID", "age", "watch", "valueFuzz","userID"],
+        attrs: ["pid", "firstName", "lastName", "userID", "age", "watch", "valueFuzz","born","languages"],
         ratings: ["ovr", "pot", "skills", "fuzz", "pos"],
         showNoStats: true,
         showRookies: true,
@@ -21,15 +21,19 @@ async function addSeason(season, tid) {
     const players = [];
     for (let i = 0; i < playersAll.length; i++) {
         const pa = playersAll[i];
+        if(!pa.ratings?.length)continue;
 
         // Abbreviate first name to prevent overflows
 //        pa.name = `${pa.firstName.split(" ").map(s => s[0]).join(".")}. ${pa.lastName}`;
-        pa.name = `${pa.userID}`;
+        pa.name = pa.userID||[pa.firstName,pa.lastName].filter(Boolean).join(' ')||'Unknown prospect';
 
         players.push({
             // Attributes
             pid: pa.pid,
             name: pa.name,
+            userID:pa.userID,
+            born:pa.born,
+            languages:pa.languages,
             age: pa.age,
             watch: pa.watch,
             valueFuzz: pa.valueFuzz,

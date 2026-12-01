@@ -332,6 +332,7 @@ export type GameAttributeKey = (
     'studioTournamentHistory' |
     'studioCompetitionArchive' |
     'studioCareerLedger' |
+    'studioRegionalPolicyEras' |
     'teamAbbrevsCache' |
     'teamNamesCache' |
     'teamRegionsCache' |
@@ -434,6 +435,10 @@ export type LogEventShowOptions = {
 
 export type MessageWithoutMid = {
     from: string,
+    subject?: string,
+    category?: string,
+    reportKey?: string,
+    requiresRead?: boolean,
     read: boolean,
     text: string,
     year: number,

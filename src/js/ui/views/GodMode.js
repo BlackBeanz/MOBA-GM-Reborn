@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import React from 'react';
+import Identity from '../../../editor/identity.js';
 import {g,helpers} from '../../common';
 import {emitter, logEvent, realtimeUpdate, setTitle, toWorker} from '../util';
 import {HelpPopover, NewWindowLink} from '../components';
@@ -31,6 +32,7 @@ class GodMode extends React.Component {
 			importRestriction: props.importRestriction,
 			residencyRequirement: props.residencyRequirement,
             languageLearningRequirement: props.languageLearningRequirement ?? 2,
+            studioRegionalPolicyEras: JSON.stringify(props.studioRegionalPolicyEras??[],null,2),
 			countryConcentration: props.countryConcentration,
 
 			prospectSupply: props.prospectSupply,
@@ -108,6 +110,7 @@ class GodMode extends React.Component {
             importRestriction: this.handleChange.bind(this, 'importRestriction'),
             residencyRequirement: this.handleChange.bind(this, 'residencyRequirement'),
             languageLearningRequirement: this.handleChange.bind(this, 'languageLearningRequirement'),
+            studioRegionalPolicyEras: this.handleChange.bind(this, 'studioRegionalPolicyEras'),
             countryConcentration: this.handleChange.bind(this, 'countryConcentration'),
 
 
@@ -193,6 +196,7 @@ class GodMode extends React.Component {
                 importRestriction: nextProps.importRestriction,
                 residencyRequirement: nextProps.residencyRequirement,
                 languageLearningRequirement: nextProps.languageLearningRequirement ?? 2,
+                studioRegionalPolicyEras: JSON.stringify(nextProps.studioRegionalPolicyEras??[],null,2),
                 countryConcentration: nextProps.countryConcentration,
 
 				prospectSupply: nextProps.prospectSupply,
@@ -275,7 +279,8 @@ class GodMode extends React.Component {
             difficulty: parseInt(this.state.difficulty),
 
             gameBalance: parseInt(this.state.gameBalance),
-            importRestriction: parseInt(this.state.importRestriction),
+            importRestriction: Number(this.state.importRestriction),
+            studioRegionalPolicyEras: this.state.studioRegionalPolicyEras,
             residencyRequirement: Number(this.state.residencyRequirement),
             languageLearningRequirement: Number(this.state.languageLearningRequirement),
             countryConcentration: parseInt(this.state.countryConcentration),
@@ -327,6 +332,8 @@ class GodMode extends React.Component {
 
         };
         const patch=Object.fromEntries(Object.keys(this.state.changed).filter(k=>Object.hasOwn(values,k)).map(k=>[k,values[k]]));
+        if(Object.hasOwn(patch,'studioRegionalPolicyEras'))patch.studioRegionalPolicyEras=Identity.validateRegionalPolicyEras(JSON.parse(patch.studioRegionalPolicyEras));
+        if(Object.hasOwn(patch,'importRestriction')&&(!Number.isInteger(patch.importRestriction)||patch.importRestriction<0||patch.importRestriction>5))throw Error('Local starter minimum must be a whole number from 0 to 5.');
         for(const [key,value] of Object.entries(patch)){if(typeof value==='number'&&(!Number.isFinite(value)||!Number.isFinite(Number(this.state[key]))||String(this.state[key]).trim()===''))throw Error('Enter a valid number for '+key+'.');}
         for(const key of ['residencyRequirement','languageLearningRequirement'])if(Object.hasOwn(patch,key)&&(!Number.isInteger(patch[key])||patch[key]<0||patch[key]>50))throw Error('Use a whole number from 0 to 50 for '+key+'.');
         if(Object.hasOwn(patch,'minRosterSize')||Object.hasOwn(patch,'maxRosterSize')){if(values.minRosterSize<5||values.maxRosterSize<values.minRosterSize)throw Error('Roster size must accommodate five starters, and maximum must be at least minimum.');}
@@ -505,11 +512,17 @@ class GodMode extends React.Component {
                         <input type="number" min="0" max="50" step="1" className="form-control" disabled={!godMode} onChange={this.handleChanges.languageLearningRequirement} value={this.state.languageLearningRequirement} />
                     </div>
                     <div className="col-sm-3 col-xs-6 form-group">
-                        <label>Import Restriction <HelpPopover placement="right" title="Import Restriction">
+                        <label>Local starter minimum <HelpPopover placement="right" title="Local starter minimum">
                         Minimum number of the five starters eligible as residents of the organization’s region, when regional restrictions are enabled.
                         </HelpPopover></label>
-                        <input type="text" className="form-control" disabled={!godMode} onChange={this.handleChanges.importRestriction} value={this.state.importRestriction} />
+                        <input type="number" min="0" max="5" step="1" className="form-control" disabled={!godMode} onChange={this.handleChanges.importRestriction} value={this.state.importRestriction} />
                     </div>
+            </div>
+            <div className="form-group">
+                <label htmlFor="regional-policy-eras">Regional residency, language &amp; import eras (advanced)</label>
+                <p className="small text-muted">Overrides both global identity thresholds from the specified season onward in that region. Optional localStarters (0–5) sets the local starter minimum when regional restrictions are enabled; omission retains the previous regional quota. Zero disables the corresponding requirement. Existing progress is retained. A stricter quota may pause simulation until a legal lineup is available. Use [] to restore global defaults.</p>
+                <p className="small text-muted">Region codes: {Identity.regions.join(', ')}. Example: <code>{JSON.stringify([{region:'NA',fromYear:2027,residencyYears:3,languageYears:2,localStarters:4}])}</code></p>
+                <textarea id="regional-policy-eras" className="form-control" rows="5" disabled={!godMode} value={this.state.studioRegionalPolicyEras} onChange={this.handleChanges.studioRegionalPolicyEras}/>
             </div>
             <div className="row">
 

@@ -1,8 +1,50 @@
 # MOBA GM Reborn / MOBAGM Studio — Development roadmap
 
-Release: **Reborn 0.22.2 / Studio 0.17.2**
+Release: **Reborn 0.23.0 / Studio 0.17.3**
+
+## 0.23.0 — Management workspace and regional policy release
+
+- Consolidates regional identity and import quota eras, management/recruitment UI, financial views, inbox and staff reports, rankings and categorized analytics.
+- Prior feature CI passed; this release commit receives a final combined build. Finance freeze mitigation is implemented, but the exact original save-specific failure and all desktop/mobile flows have not been independently reproduced.
+- Existing career data and contract/economic mechanics remain supported. New optional regional rules may require roster adjustment; back up saves before upgrading.
+- Next: live match presentation and native/modular match reports. Financial and contract regulations remain deferred.
+
+## Development — Recruitment, analytics and staff communications
+
+- Transfer and market-offer workspaces retain existing valuation, counteroffer, fee and submission actions; improve identity, navigation, summaries and closed-window handling. Prospect scouting uses a single class directory with role and text filters and guarded imports; watch list and player ratings share the current workspace styling.
+- Club/player statistics split into overview, objective, laning and contribution categories; preserve native stat keys and the modular CompetitionStatistics component, avoid mutating player career stats, remove duplicated team columns, display missing data explicitly, and isolate saved table settings. Champion analytics uses its own table key and pagination. No new simulation statistics or scoring mechanics.
+- Optional coaching readiness/midseason, finance season review and free agency reports at existing phase transitions. Legacy owner messages remain mandatory; routine reports do not block the play menu. Subject/department filters and overview links. Report deduplication checks recent messages; skip reports during unattended auto-play, multi-team management or game over. Report errors do not prevent phase changes. Existing saves require no schema migration.
+- Staff report content is derived from available data, not invented player evaluations; broader notification triggers and owner-message writing are future work. Feature CI passed; live browser validation pending. Financial/contract regulations deferred.
+
+## Development — Finance, communications and rankings refresh
+
+- League finances: remove unused match-stat queries, batch season and payroll reads (active and released commitments), isolate table sort key and validate cached sort indices globally. Missing historical records are guarded rather than fabricated. Finance calculation matches the existing season revenue/expense accounting and display units. No simulation finance rules changed.
+- Club finances: separate operating cash/profit, payroll, budget controls, revenue/expense breakdown, prize/transfer information and five-year salary commitments; compare recent seasons and retain paginated history. Existing budget worker action and rounding retained; only edited fields are submitted.
+- Inbox: plain-text preview, unread/read and season filters, search and bounded rendering; full message keeps sanitized HTML and original read acknowledgement. Power rankings: retain weighted natural-role talent and game-count weighting; handle sparse conference/team IDs, empty rosters and unavailable match performance. Separate team/league table preferences.
+- Automated regression tests passed; browser reproduction pending; finance freeze candidates identified, exact user-save trigger not yet verified. Financial/contract regulation changes still deferred.
 
 This is the shared release-to-release handoff for contributors. Update it whenever a game, Studio-only, or hotfix release is packaged. Status describes implementation and verification, not a promised delivery date. Preserve previous careers unless the user explicitly opts into a new calendar.
+
+## Development priority pivot — Management workspace modernization
+
+Financial and contract regulations are deferred at the project owner's request. Prioritize UI/system cleanup, recruitment and contract presentation, roster, player and overview. Regional quota work (PR #3) has passed its separate CI and is integrated for combined playtesting. Financial and contract regulations remain deferred.
+
+- First UI increment: shared management headers, organization color marks, visible text-based negotiation willingness, market search/role/eligibility/need/affordability filters, compact and expanded scouting tables, closed-window browsing, upcoming and retention screens, responsive offer cards and payroll projections. Uses existing worker quotes, contract rules and scouting estimates; no salary or contract mechanics changed.
+- Roster now shows current starting slots separately from historical rosters, with eligibility, player identity, role and rating cards and retained drag sorting, release and transfer actions. Player profiles separate identity, current scouting ratings and career history; overview uses shared starter cards. Duplicate legacy organization creation shortcut hidden; edit organization routes point to the consolidated editor. Unused draft bio markup removed; actual prospect/draft mechanics, native championship fallback, historic records and old URLs remain supported pending deeper audit. 
+- Follow-up cleanup: legacy team-creation URLs now redirect to the organization editor, including old bookmarks; the underlying legacy worker implementation is retained but no longer exposed by that screen. Native championship fallback, fantasy draft and prospects remain until their active dependencies are audited. Replace obsolete Basketball GM links in the prospect importer and rewrite the game manual around Studio, local careers and current configurable rules. Explicit rich-cell sort/search metadata and season record retained in roster.
+- Next: audit all remaining pages and legacy routes (prospect workflows, championship fallback, coach tools, analytics labels, old account UI and historical views); retire only confirmed obsolete systems, preserve save compatibility and verify mobile/desktop browser behavior. Feature CI passed; browser validation ongoing.
+
+## 0.23.x development — Regional import quota increment
+
+- Optional `localStarters` (0–5) in each regional identity era; the latest explicit value applies from its starting season, while omitted values retain the preceding regional quota. Unconfigured regions retain global rules and disabling regional restrictions bypasses the override. Worker validation rejects malformed values.
+- AI autosort selects legal natural-role combinations using strength-rank cost; trade valuation projects the same quota-aware lineup, AI free agency uses the effective quota with its existing conservative total-import recruitment filter. Explicit quotas check the actual roster order at simulation preflight; incompatible full rosters stop rather than automatically releasing contracted imports. A strict era may require commissioner intervention or roster changes. In-season injury substitutions, mid-batch repair guarantees, manual free-agent contract gating and off-season forward-looking recruitment remain unverified/deferred.
+- Compiled-start JSON accepts optional validated `regionalPolicyEras`, preserves it through recompile and checks starting role eligibility against the active quota. This conservative check requires the specified number of exclusively local natural roles; no visual Studio policy editor yet. Default templates unchanged. Four focused tests passed separate CI; integrated validation and live gameplay testing remain pending. Included in 0.23.0.
+
+## 0.23.x development — Rules & Economy, first increment
+
+- Regional residency and language policy eras: optional `studioRegionalPolicyEras` array in career game attributes. Each entry sets both thresholds for one recognized region beginning in a specified season. Most recent applicable era wins; missing eras retain existing global defaults. God Mode advanced JSON editor validates the same structure as the worker (maximum 256 eras, unique region/year, whole-number thresholds 0–50). Zero disables automatic grants, not existing eligibility or learned languages. Existing accrued playing seasons are retained, including before an era change; no historical replay. Invalid imported era data falls back to global rules at annual processing. No new save-store schema or default rule changes.
+- Clarify global local starter minimum and reject invalid values outside 0–5 at UI and worker boundaries. No per-region import quotas, recruitment changes, finance changes or Studio calendar integration in this increment.
+- Five focused automated tests added and passed CI; live browser validation ongoing. Included in 0.23.0.
 
 ## 0.22.2 / Studio 0.17.2 — Fresh-career database compilation and template library
 

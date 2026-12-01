@@ -3,25 +3,21 @@ import {PHASE, g,helpers} from '../../common';
 import {getCols, setTitle, toWorker} from '../util';
 import clickable from '../wrappers/clickable';
 import {DataTable, NewWindowLink, PlayerNameLabels} from '../components';
+import {WorkspaceHeader,MarketNav,Metric,PlayerIdentity,playerIdentityCell} from '../components/ManagementWorkspace';
 
 const OfferPlayerRow = clickable(({clicked, p, toggleClicked}) => {
     return <tr className={clicked ? 'warning' : null} onClick={toggleClicked}>
         <td>
-            <PlayerNameLabels
-                injury={p.injury}
-                pid={p.pid}
-                skills={p.ratings.skills}
-                watch={p.watch}
-            >{p.name}</PlayerNameLabels>
+            <PlayerIdentity p={p}/>
         </td>
         <td>{p.ratings.pos}</td>
         <td>{p.age}</td>	
-        <td>{p.born.loc}</td>			
+        <td>{p.born?.loc||'—'}</td>			
         <td>{p.ratings.MMR}</td>
         <td>{p.ratings.ovr}</td>
         <td>{p.ratings.pot}</td>
         <td>{helpers.formatCurrency(p.contract.amount, 'K')} thru {p.contract.exp}</td>
-        <td>{p.stats.kda.toFixed(1)}</td>
+        <td>{Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—'}</td>
         <td>{p.ratings.languages}</td>		
     </tr>;
 });
@@ -64,8 +60,8 @@ const Offer = props => {
     }
 
     return <div className="trading-block-offer rb-panel">
-        <h3>Offer {i + 1}: <a href={helpers.leagueUrl(['roster', abbrev])}>{region} </a></h3>
-        <p>{won}-{lost}, {helpers.formatCurrency(payroll / 1000, 'K')} payroll</p>
+        <div className="rb-section-head"><h2>Offer {i + 1} · <a href={helpers.leagueUrl(['roster', abbrev])}>{region}</a></h2><span>{won}–{lost}</span></div>
+        <p className="small text-muted">{helpers.formatCurrency(payroll / 1000, 'K')} payroll · {players.length} offered player(s)</p>
         <p className="text-danger">{warning}</p>
         {props.cash>0?<p className="text-success">Cash received: {helpers.formatCurrency(props.cash,'K',0)}</p>:null}
         {props.userCash>0?<p>Cash paid: {helpers.formatCurrency(props.userCash,'K',0)}</p>:null}
@@ -178,10 +174,7 @@ class TradingBlock extends React.Component {
         setTitle('Market offers');
 
         if ((phase >= g.PHASE.AFTER_TRADE_DEADLINE && phase <= g.PHASE.PLAYOFFS) || phase === g.PHASE.FANTASY_DRAFT || phase===g.PHASE.MSI || gameOver) {
-            return <div>
-                <h1>Error</h1>
-                <p>You're not allowed to make trades now.</p>
-            </div>;
+            return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="The transfer window is currently closed."/><MarketNav active="trading_block"/></div>;
         }
 		
         const cols = getCols('', 'Name', 'Pos', 'Age', 'Region', 'MMR', 'Ovr', 'Pot', 'Contract','KDA','Languages');
@@ -199,50 +192,44 @@ class TradingBlock extends React.Component {
                         onChange={() => this.handleChangeAsset('pids', p.pid)}
                         title={p.untradableMsg}
                     />,
-                    <PlayerNameLabels
-                        injury={p.injury}
-                        pid={p.pid}
-                        skills={p.ratings.skills}
-                        watch={p.watch}
-                    >{p.name}</PlayerNameLabels>,					
+                    playerIdentityCell({p}),					
 					p.ratings.pos,
 					p.age,
-					p.born.loc,				
+					p.born?.loc||'—',				
 					p.ratings.MMR,
 					p.ratings.ovr,
 					p.ratings.pot,
 					<span>{helpers.formatCurrency(p.contract.amount, "K")} thru {p.contract.exp}</span>,
-					p.stats.kda.toFixed(1),
+					Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',
 					p.ratings.languagesGrouped,						
 					
                 ],
             };
         });
 
-        return <div>
-            <h1>Market offers <NewWindowLink /></h1>
-
-            <p>Search for player exchanges, cash sales or affordable contracted recruits. Offers are evaluated against both clubs' projected rosters.</p>
+        return <div className="rb-management">
+            <WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="Search compatible exchanges, cash sales and contracted recruits."/>
+            <MarketNav active="trading_block"/>
+            <div className="rb-metrics"><Metric label="Search mode" value={this.state.mode==='buy'?'Recruit':'Sell / exchange'}/><Metric label="Selected players" value={this.state.mode==='sell'?this.state.pids.length:0}/><Metric label="Target role" value={this.state.mode==='buy'?this.state.role:'Any'}/><Metric label="Market results" value={this.state.searched?this.state.offers.length:'—'}/></div>
             <div className="rb-panel rb-toolbar"><label>Market search<select className="form-control" value={this.state.mode} disabled={this.state.asking} onChange={e=>this.setState({mode:e.target.value,offers:[],searched:false,error:null})}><option value="sell">Offer my players</option><option value="buy">Recruit by role (cash)</option></select></label>{this.state.mode==='buy'?<label>Desired role<select className="form-control" value={this.state.role} disabled={this.state.asking} onChange={e=>this.setState({role:e.target.value,offers:[],searched:false,error:null})}>{['TOP','JGL','MID','ADC','SUP'].map(r=><option key={r}>{r}</option>)}</select></label>:null}</div>
             {this.state.mode==='buy'?<p className="text-muted small">Cash-only recruitment preserves your current players and existing contracts. If the roster is full or over the salary cap, negotiate a mixed exchange instead.</p>:null}
 
-            {this.state.mode==='sell'?<div className="row">
-                <div className="col-md-9">
+            {this.state.mode==='sell'?<section className="rb-panel rb-transfer-roster"><div className="rb-section-head"><h2>Players available to offer</h2><span>{this.state.pids.length} selected</span></div>
                     <DataTable
                         cols={cols}
                         defaultSort={[6, 'desc']}
-                        name="TradingBlock"
+                        name="MarketOfferRosterV2"
+                        pagination
                         rows={rows}
                     />
-                </div>
-            </div>:null}
+            </section>:null}
 
             <p />
-            <center>
+            <div className="rb-transfer-actions">
                 <button className="btn btn-lg btn-primary" disabled={this.state.asking||(this.state.mode==='sell'&&!this.state.pids.length)} onClick={this.handleClickAsk}>
                     {!this.state.asking ? 'Search market' : 'Searching eligible clubs...' }
                 </button>
-            </center>
+            </div>
 
             {this.state.error?<p className="alert alert-danger">{this.state.error}</p>:null}
             {this.state.searched&&!this.state.offers.length?<p className="alert alert-info">No mutually beneficial legal offers found within the search budget.</p>:null}

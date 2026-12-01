@@ -2,6 +2,7 @@
 
 import {g, helpers} from '../../common';
 import {idb} from '../db';
+import Inbox from '../../common/inboxPresentation.cjs';
 import {updatePlayMenu, updateStatus} from '../util';
 import type {Message, UpdateEvents} from '../../common/types';
 
@@ -16,16 +17,8 @@ async function updateMessage(
         let readThisPageview = false;
 
         if (inputs.mid === undefined) {
-            const messages = await idb.getCopies.messages({limit: 10});
-            if (messages.length > 0) {
-                for (let i = messages.length - 1; i >= 0; i--) {
-                    if (!messages[i].read) {
-                        return {
-                            redirectUrl: helpers.leagueUrl(['message', messages[i].mid]),
-                        };
-                    }
-                }
-            }
+            const required=await Inbox.latestRequired(options=>idb.getCopies.messages(options));
+            if(required)return {redirectUrl:helpers.leagueUrl(['message',required.mid])};
         } else {
             message = await idb.getCopy.messages({mid: inputs.mid});
         }

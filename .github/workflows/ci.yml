@@ -1,0 +1,51 @@
+name: Reborn CI
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'fix/**', 'release/**']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-fund --no-audit
+          else
+            npm install --legacy-peer-deps --no-fund --no-audit
+          fi
+          node tools/check-setup.cjs stamp
+      - name: Run tests
+        run: npm test
+      - name: Compile game
+        run: npm run build
+      - name: Verify build
+        run: node tools/check-setup.cjs build
+      - name: Package browser build
+        run: tar -czf moba-gm-browser.tar.gz -C build .
+      - name: Upload browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: moba-gm-browser
+          path: moba-gm-browser.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7

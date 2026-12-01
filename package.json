@@ -6,7 +6,7 @@
   },
   "private": true,
   "name": "moba-gm-reborn",
-  "version": "0.22.2",
+  "version": "0.23.0",
   "description": "MOBA GM Reborn: modern browser build of ZenGM Legacy",
   "license": "Apache-2.0",
   "engines": {

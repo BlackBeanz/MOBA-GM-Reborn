@@ -207,8 +207,8 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid/watch_list/:statType/:playoffs', genPage('watchList'));
     page('/l/:lid/customize_player', genPage('customizePlayer'));
     page('/l/:lid/customize_player/:pid', genPage('customizePlayer'));
-    page('/l/:lid/customize_team', genPage('customizeTeam'));
-    page('/l/:lid/customize_team/:tid', genPage('customizeTeam'));
+    page('/l/:lid/customize_team', ctx=>page.replace(`/l/${ctx.params.lid}/edit_team_info`));
+    page('/l/:lid/customize_team/:tid', ctx=>page.replace(`/l/${ctx.params.lid}/edit_team_info`));
     page('/l/:lid/history_all', eventHistoryPage('Summer'));
     page('/l/:lid/history_all_MSI', eventHistoryPage('Spring'));
     page('/l/:lid/upcoming_free_agents', genPage('upcomingFreeAgents'));

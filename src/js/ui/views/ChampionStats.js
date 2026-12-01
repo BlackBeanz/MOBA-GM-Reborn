@@ -1,10 +1,12 @@
 import React from 'react';
+import {WorkspaceHeader} from '../components/ManagementWorkspace';
+import {AnalyticsNav} from '../components/AnalyticsWorkspace';
 import CompetitionStatistics from '../components/CompetitionStatistics';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
 import {DataTable, Dropdown, JumpTo, NewWindowLink} from '../components';
 
-const LeagueFinances = ({minPayroll, luxuryPayroll, luxuryTax, salaryCap, season,  championPatch}) => {
+const ChampionStats = ({minPayroll, luxuryPayroll, luxuryTax, salaryCap, season,  championPatch}) => {
     setTitle(`Champion Stats`);
 
 	// issue with chrome for champ pages
@@ -19,36 +21,35 @@ const LeagueFinances = ({minPayroll, luxuryPayroll, luxuryTax, salaryCap, season
             data: [
                 t.champion,
                 t.role,
-                t.score.toFixed(2),
+                Number.isFinite(t.score)?t.score.toFixed(2):'—',
                 t.gp2,
-                t.winp.toFixed(0),
-                t.fg2.toFixed(1),
-                t.fga2.toFixed(1),
-                t.fgp2.toFixed(1),
-                t.kda.toFixed(1),
-                t.tp2.toFixed(1),
+                Number.isFinite(t.winp)?t.winp.toFixed(0):'—',
+                Number.isFinite(t.fg2)?t.fg2.toFixed(1):'—',
+                Number.isFinite(t.fga2)?t.fga2.toFixed(1):'—',
+                Number.isFinite(t.fgp2)?t.fgp2.toFixed(1):'—',
+                Number.isFinite(t.kda)?t.kda.toFixed(1):'—',
+                Number.isFinite(t.tp2)?t.tp2.toFixed(1):'—',
 
             ],
         };
     });
 
-    return <div>
-            <Dropdown view="champion_stats" fields={["seasons"]} values={[season]} />
-        <h1>Champion Stats</h1>
+    return <div className="rb-management"><WorkspaceHeader kicker="ANALYTICS · META" title="Champion statistics" description={'Season '+season+' · champion performance by role'} actions={<Dropdown view="champion_stats" fields={['seasons']} values={[season]}/>}/><AnalyticsNav active="champion_stats"/>
 
 
         <CompetitionStatistics mode="champions"/>
-        <DataTable
+        <section className="rb-panel"><div className="rb-section-head"><h2>Champion &amp; role performance</h2><span>{rows.length} entries</span></div><DataTable
             cols={cols}
             defaultSort={[3, 'desc']}
 //            defaultSort={[0, 'desc']}
-            name="LeagueFinances"
+            name="ChampionStatsV2"
+            pagination
             rows={rows}
         />
-    </div>;
+    </section></div>;
 };
 
-LeagueFinances.propTypes = {
+ChampionStats.propTypes = {
     minPayroll: React.PropTypes.number.isRequired,
     luxuryPayroll: React.PropTypes.number.isRequired,
     luxuryTax: React.PropTypes.number.isRequired,
@@ -72,4 +73,4 @@ LeagueFinances.propTypes = {
     })).isRequired,
 };
 
-export default LeagueFinances;
+export default ChampionStats;

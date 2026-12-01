@@ -123,6 +123,8 @@ const Row = clickable(({clicked, row, toggleClicked}) => {
 
 const getSearchVal = val => {
     try {
+        if(val!=null&&Object.hasOwn(val,'searchValue'))return String(val.searchValue??'').toLowerCase();
+        if(val!=null&&Object.hasOwn(val,'value'))val=val.value;
         let sortVal;
         if (React.isValidElement(val)) {
             sortVal = textContent(val);
@@ -142,6 +144,7 @@ const getSearchVal = val => {
 
 const getSortVal = (value = null, sortType) => {
     try {
+        if(value!=null&&Object.hasOwn(value,'sortValue'))return value.sortValue;
         let val;
         let sortVal;
 
@@ -323,17 +326,17 @@ class DataTable extends React.Component {
         super(props);
 
         let perPage = parseInt(localStorage.getItem('perPage'), 10);
-        if (isNaN(perPage)) {
+        if (!Number.isInteger(perPage) || perPage<=0 || perPage>1000) {
             perPage = 10;
         }
 
         this.sortCacheKey = `DataTableSort:${this.props.name}`;
-        let sortBys = localStorage.getItem(this.sortCacheKey);
-        if (sortBys === null || sortBys === undefined) {
-            sortBys = [this.props.defaultSort];
-        } else {
-            sortBys = JSON.parse(sortBys);
-        }
+        // Old views reused table names with incompatible column layouts.
+        // Reject corrupt or out-of-range persisted sort indices before rendering.
+        let sortBys;
+        try {sortBys=JSON.parse(localStorage.getItem(this.sortCacheKey));}catch(e){sortBys=null;}
+        sortBys=Array.isArray(sortBys)?sortBys.filter(s=>Array.isArray(s)&&Number.isInteger(s[0])&&s[0]>=0&&s[0]<props.cols.length&&['asc','desc'].includes(s[1])&&props.cols[s[0]]?.sortSequence?.length!==0):[];
+        if(!sortBys.length)sortBys=[props.defaultSort];
 
         this.state = {
             currentPage: 1,
