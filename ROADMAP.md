@@ -2,6 +2,12 @@
 
 Release: **Reborn 0.23.0 / Studio 0.17.3**
 
+## Development — Live match broadcast workspace (post-0.23.0)
+
+- Shared branded head-to-head scoreboard, actual recorded kills/gold/objectives, draft room, player tables and categorized recent timeline. Pause/resume, single-event stepping, speed controls and chunked skip to final result.
+- Replay reducer consumes existing stat/text/sub events without re-simulating the match. Preserves player indices, guards malformed events, limits each tick and caps visible feed to 150 entries. The authoritative final saved box score replaces reconstructed stats at completion. No persistent replay storage or interactive match tactics introduced.
+- Browser validation pending. Native/modular historical match reports and deeper telemetry visualizations are follow-up work; old match-log routes remain available.
+
 ## 0.23.0 — Management workspace and regional policy release
 
 - Consolidates regional identity and import quota eras, management/recruitment UI, financial views, inbox and staff reports, rankings and categorized analytics.
