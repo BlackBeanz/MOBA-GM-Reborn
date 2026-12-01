@@ -1,0 +1,195 @@
+// @flow
+
+import {chooseRecruit, marketQuote, teamBudget, reputationScore} from './management.mjs';
+import {PHASE, PLAYER, g, helpers} from '../../common';
+import {league, phase, player, team} from '../core';
+import {idb} from '../db';
+import {local, lock, logEvent, random, updatePlayMenu, updateStatus, toUI} from '../util';
+import type {Conditions} from '../../common/types';
+
+/**
+ * AI teams sign free agents.
+ *
+ * Each team (in random order) will sign free agents up to their salary cap or roster size limit. This should eventually be made smarter
+ *
+ * @memberOf core.freeAgents
+ * @return {Promise}
+ */
+async function autoSign() {
+    const [teams, players] = await Promise.all([
+        idb.getCopies.teamsPlus({attrs: ['tid','strategy'],seasonAttrs:['hype'],season:g.season}),
+        idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT),
+    ]);
+    if (!players.length) return;
+    const byTid=new Map(teams.map(t=>[t.tid,t]));
+    const tids = [...byTid.keys()]; random.shuffle(tids);
+    const minimum=Math.max(5,g.minRosterSize||5),maximum=g.maxRosterSize||10;
+    const minContract=g.minContract||15000,maxContract=g.maxContract||999000;
+    const cap=Number.isFinite(g.salaryCap)?g.salaryCap:Infinity;
+    const offseason=g.phase===g.PHASE.FREE_AGENCY;
+    const emergency=offseason&&g.daysLeft<=4;
+    for (const tid of tids) {
+        if(g.userTids.includes(tid)&&local.autoPlaySeasons===0)continue;
+        const roster=(await idb.cache.players.indexGetAll('playersByTid',tid)).slice();
+        if(roster.length>=maximum)continue;
+        if(roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=Math.min(maximum,minimum+1))continue;
+        if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
+        const t=byTid.get(tid);
+        const budget=teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
+        let payroll=(await team.getPayroll(tid))[0];
+        const settings={season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
+        let changed=false;
+        // Fill several holes during the offseason, but at most one signing per regular-season batch.
+        const limit=offseason?maximum:1;
+        for(let n=0;n<limit;n++){
+            const choice=chooseRecruit(players,roster,payroll,settings);
+            if(!choice)break;
+            const p=choice.player;
+            p.tid=tid;
+            if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
+            const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
+            player.setContract(p,{amount:choice.amount,exp:Math.max(start,p.contract.exp)},true);
+            p.gamesUntilTradable=5;
+            await idb.cache.players.put(p);
+            roster.push(p);payroll+=choice.amount;changed=true;
+            logEvent({type:'freeAgent',text:`<a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> (${p.pos}) for ${helpers.formatCurrency(choice.amount/1000,'K')}/year through ${p.contract.exp}.`,showNotification:false,pids:[p.pid],tids:[tid]});
+        }
+        if(changed){idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(tid);}
+    }
+}
+
+/**
+ * Decrease contract demands for all free agents.
+ *
+ * This is called after each day in the regular season, as free agents become more willing to take smaller contracts.
+ *
+ * @memberOf core.freeAgents
+ * @return {Promise}
+ */
+async function decreaseDemands() {
+    const players = await idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT);
+    for (const p of players) {
+        p.contract.amount=Math.max(g.minContract||15000,Math.round(p.contract.amount*.985));
+
+        if (g.phase !== g.PHASE.FREE_AGENCY) {
+            // Since this is after the season has already started, ask for a short contract
+			//console.log(p.contract.amount);
+            if (p.contract.amount < 25000) {
+                p.contract.exp = g.season;
+            } else {
+                p.contract.exp = g.season + 1;
+            }
+        }
+
+        // Free agents' resistance to signing decays after every regular season game
+        for (let i = 0; i < p.freeAgentMood.length; i++) {
+            p.freeAgentMood[i] -= 0.015;
+            if (p.freeAgentMood[i] < 0) {
+                p.freeAgentMood[i] = 0;
+            }
+        }
+
+        // Also, heal.
+        if (p.injury.gamesRemaining > 0) {
+            p.injury.gamesRemaining -= 1;
+        } else {
+            p.injury = {type: "Healthy", gamesRemaining: 0};
+        }
+
+        await idb.cache.players.put(p);
+    }
+}
+
+/**
+ * Get contract amount adjusted for mood.
+ *
+ * @memberOf core.freeAgents
+ * @param {number} amount Contract amount, in thousands of dollars or millions of dollars (fun auto-detect!).
+ * @param {number} mood Player mood towards a team, from 0 (happy) to 1 (angry).
+ * @return {number} Contract amoung adjusted for mood.
+ */
+function amountWithMood(amount: number, mood: number = 0.5): number {
+    // Legacy callers use display units (thousands of dollars).
+    return marketQuote(amount*1000,mood,undefined,undefined,g)/1000;
+}
+
+/**
+ * Simulates one or more days of free agency.
+ *
+ * @memberOf core.freeAgents
+ * @param {number} numDays An integer representing the number of days to be simulated. If numDays is larger than the number of days remaining, then all of free agency will be simulated up until the preseason starts.
+ * @param {boolean} start Is this a new request from the user to simulate days (true) or a recursive callback to simulate another day (false)? If true, then there is a check to make sure simulating games is allowed. Default true.
+ */
+async function play(numDays: number, conditions: Conditions, start?: boolean = true) {
+    // This is called when there are no more days to play, either due to the user's request (e.g. 1 week) elapsing or at the end of free agency.
+    const cbNoDays = async () => {
+        lock.set('gameSim', false);
+        await updatePlayMenu();
+
+        // Check to see if free agency is over
+        if (g.daysLeft === 0) {
+            await updateStatus('Idle');
+            await phase.newPhase(g.PHASE.PRESEASON, conditions);
+        }
+    };
+
+    // This simulates a day, including game simulation and any other bookkeeping that needs to be done
+    const cbRunDay = async () => {
+        // This is called if there are remaining days to simulate
+        const cbYetAnother = async () => {
+            await decreaseDemands();
+            await autoSign();
+            await league.setGameAttributes({daysLeft: g.daysLeft - 1});
+            if (g.daysLeft > 0 && numDays > 0) {
+                await toUI(['realtimeUpdate', ['playerMovement']]);
+                await updateStatus(`${g.daysLeft} days left`);
+                await play(numDays - 1, conditions, false);
+            } else {
+                await cbNoDays();
+            }
+        };
+
+        // If we didn't just stop games, let's play
+        // Or, if we are starting games (and already passed the lock), continue even if stopGameSim was just seen
+        const stopGameSim = lock.get('stopGameSim');
+        if (numDays > 0 && (start || !stopGameSim)) {
+            if (stopGameSim) {
+                lock.set('stopGameSim', false);
+            }
+            await cbYetAnother();
+        } else {
+            // If this is the last day, update play menu
+            await cbNoDays();
+        }
+    };
+
+    // If this is a request to start a new simulation... are we allowed to do
+    // that? If so, set the lock and update the play menu
+    try {
+    if (start) {
+        const canStartGames = await lock.canStartGames();
+        if (canStartGames) {
+            await updatePlayMenu();
+            await cbRunDay();
+        } else if (local.autoPlaySeasons > 0 && !lock.get('gameSim')) {
+            throw Error('Autoplay could not start free agency: negotiation or phase lock is active');
+        }
+    } else {
+        await cbRunDay();
+    }
+    } catch (error) {
+        local.autoPlaySeasons=0;
+        lock.set('gameSim',false);
+        lock.set('stopGameSim',true);
+        console.error(`[Reborn free agency] FAILED ${g.season}`,error);
+        await updateStatus('Free agency failed — see console');
+        await updatePlayMenu();
+    }
+}
+
+export default {
+    autoSign,
+    decreaseDemands,
+    amountWithMood,
+    play,
+};

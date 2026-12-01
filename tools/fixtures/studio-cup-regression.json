@@ -1,0 +1,2393 @@
+{
+  "project": {
+    "version": 1,
+    "name": "My competitive calendar",
+    "profiles": [
+      {
+        "id": "single-default",
+        "name": "Single split",
+        "mode": "single",
+        "from": 1900,
+        "to": 2026,
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "x": 40,
+            "y": 40
+          },
+          {
+            "id": "summer",
+            "type": "summer",
+            "x": 280,
+            "y": 40
+          },
+          {
+            "id": "summer-schedule",
+            "type": "roundRobin",
+            "x": 520,
+            "y": 40,
+            "rounds": 5,
+            "scope": "conference",
+            "conference": null
+          },
+          {
+            "id": "summerPlayoffs",
+            "type": "summerPlayoffs",
+            "x": 40,
+            "y": 190
+          },
+          {
+            "id": "awards",
+            "type": "awards",
+            "x": 280,
+            "y": 190
+          },
+          {
+            "id": "resign",
+            "type": "resign",
+            "x": 520,
+            "y": 190
+          },
+          {
+            "id": "freeAgency",
+            "type": "freeAgency",
+            "x": 40,
+            "y": 340,
+            "days": 30
+          },
+          {
+            "id": "end",
+            "type": "end",
+            "x": 280,
+            "y": 340
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "summer"
+          },
+          {
+            "from": "summer",
+            "to": "summer-schedule"
+          },
+          {
+            "from": "summer-schedule",
+            "to": "summerPlayoffs"
+          },
+          {
+            "from": "summerPlayoffs",
+            "to": "awards"
+          },
+          {
+            "from": "awards",
+            "to": "resign"
+          },
+          {
+            "from": "resign",
+            "to": "freeAgency"
+          },
+          {
+            "from": "freeAgency",
+            "to": "end"
+          }
+        ]
+      },
+      {
+        "id": "double-default",
+        "name": "Two splits",
+        "mode": "double",
+        "from": 1900,
+        "to": 2026,
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "x": 40,
+            "y": 40
+          },
+          {
+            "id": "spring",
+            "type": "spring",
+            "x": 280,
+            "y": 40
+          },
+          {
+            "id": "spring-schedule",
+            "type": "legacy",
+            "x": 520,
+            "y": 40
+          },
+          {
+            "id": "springPlayoffs",
+            "type": "springPlayoffs",
+            "x": 40,
+            "y": 190
+          },
+          {
+            "id": "midseason",
+            "type": "midseason",
+            "x": 280,
+            "y": 190
+          },
+          {
+            "id": "summer",
+            "type": "summer",
+            "x": 520,
+            "y": 190
+          },
+          {
+            "id": "summer-schedule",
+            "type": "legacy",
+            "x": 40,
+            "y": 340
+          },
+          {
+            "id": "summerPlayoffs",
+            "type": "summerPlayoffs",
+            "x": 280,
+            "y": 340
+          },
+          {
+            "id": "awards",
+            "type": "awards",
+            "x": 520,
+            "y": 340
+          },
+          {
+            "id": "resign",
+            "type": "resign",
+            "x": 40,
+            "y": 490
+          },
+          {
+            "id": "freeAgency",
+            "type": "freeAgency",
+            "x": 280,
+            "y": 490,
+            "days": 30
+          },
+          {
+            "id": "end",
+            "type": "end",
+            "x": 520,
+            "y": 490
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "spring"
+          },
+          {
+            "from": "spring",
+            "to": "spring-schedule"
+          },
+          {
+            "from": "spring-schedule",
+            "to": "springPlayoffs"
+          },
+          {
+            "from": "springPlayoffs",
+            "to": "midseason"
+          },
+          {
+            "from": "midseason",
+            "to": "summer"
+          },
+          {
+            "from": "summer",
+            "to": "summer-schedule"
+          },
+          {
+            "from": "summer-schedule",
+            "to": "summerPlayoffs"
+          },
+          {
+            "from": "summerPlayoffs",
+            "to": "awards"
+          },
+          {
+            "from": "awards",
+            "to": "resign"
+          },
+          {
+            "from": "resign",
+            "to": "freeAgency"
+          },
+          {
+            "from": "freeAgency",
+            "to": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "teams": [
+    {
+      "tid": 0,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "EGA",
+      "winp": 0.9111111111111111
+    },
+    {
+      "tid": 1,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "S10",
+      "winp": 0.6
+    },
+    {
+      "tid": 2,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "YWG",
+      "winp": 0.6888888888888889
+    },
+    {
+      "tid": 3,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "EL5",
+      "winp": 0.7555555555555555
+    },
+    {
+      "tid": 4,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "PLG",
+      "winp": 0.5111111111111111
+    },
+    {
+      "tid": 5,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "FG",
+      "winp": 0.5111111111111111
+    },
+    {
+      "tid": 6,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "TUN",
+      "winp": 0.4888888888888889
+    },
+    {
+      "tid": 7,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "XTC",
+      "winp": 0.24444444444444444
+    },
+    {
+      "tid": 8,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "TRP",
+      "winp": 0.17777777777777778
+    },
+    {
+      "tid": 9,
+      "cid": 0,
+      "did": 0,
+      "abbrev": "LGD",
+      "winp": 0.1111111111111111
+    }
+  ],
+  "games": [
+    [
+      0,
+      9
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      9,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      7,
+      5
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      9,
+      3
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      2,
+      8
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      9,
+      4
+    ],
+    [
+      5,
+      8
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      9,
+      2
+    ],
+    [
+      3,
+      8
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      1,
+      8
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      3,
+      9
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      4,
+      9
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      9
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      0,
+      9
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      9,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      7,
+      5
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      9,
+      3
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      2,
+      8
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      9,
+      4
+    ],
+    [
+      5,
+      8
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      9,
+      2
+    ],
+    [
+      3,
+      8
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      1,
+      8
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      3,
+      9
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      8,
+      7
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      4,
+      9
+    ],
+    [
+      8,
+      5
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      9
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      0,
+      9
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      9,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      7,
+      5
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      9,
+      3
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      2,
+      8
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      9,
+      8
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      9,
+      4
+    ],
+    [
+      5,
+      8
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      9,
+      2
+    ],
+    [
+      3,
+      8
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "test": {
+    "version": 1,
+    "plan": {
+      "version": 1,
+      "stages": [
+        {
+          "type": "swiss",
+          "bestOf": 3,
+          "rounds": 5,
+          "advance": 8
+        },
+        {
+          "type": "singleElimination",
+          "bestOf": 5,
+          "advance": 1
+        }
+      ]
+    },
+    "teams": [
+      {
+        "tid": 0,
+        "cid": 0,
+        "abbrev": "Team 1"
+      },
+      {
+        "tid": 1,
+        "cid": 1,
+        "abbrev": "Team 2"
+      },
+      {
+        "tid": 2,
+        "cid": 2,
+        "abbrev": "Team 3"
+      },
+      {
+        "tid": 3,
+        "cid": 3,
+        "abbrev": "Team 4"
+      },
+      {
+        "tid": 4,
+        "cid": 0,
+        "abbrev": "Team 5"
+      },
+      {
+        "tid": 5,
+        "cid": 1,
+        "abbrev": "Team 6"
+      },
+      {
+        "tid": 6,
+        "cid": 2,
+        "abbrev": "Team 7"
+      },
+      {
+        "tid": 7,
+        "cid": 3,
+        "abbrev": "Team 8"
+      },
+      {
+        "tid": 8,
+        "cid": 0,
+        "abbrev": "Team 9"
+      },
+      {
+        "tid": 9,
+        "cid": 1,
+        "abbrev": "Team 10"
+      },
+      {
+        "tid": 10,
+        "cid": 2,
+        "abbrev": "Team 11"
+      },
+      {
+        "tid": 11,
+        "cid": 3,
+        "abbrev": "Team 12"
+      },
+      {
+        "tid": 12,
+        "cid": 0,
+        "abbrev": "Team 13"
+      },
+      {
+        "tid": 13,
+        "cid": 1,
+        "abbrev": "Team 14"
+      },
+      {
+        "tid": 14,
+        "cid": 2,
+        "abbrev": "Team 15"
+      },
+      {
+        "tid": 15,
+        "cid": 3,
+        "abbrev": "Team 16"
+      }
+    ],
+    "stageIndex": 1,
+    "history": [
+      {
+        "index": 0,
+        "type": "swiss",
+        "rounds": [
+          {
+            "round": 1,
+            "byes": [],
+            "matches": [
+              {
+                "id": 1,
+                "a": 0,
+                "b": 1,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 1
+              },
+              {
+                "id": 2,
+                "a": 2,
+                "b": 3,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 2
+              },
+              {
+                "id": 3,
+                "a": 4,
+                "b": 5,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 4
+              },
+              {
+                "id": 4,
+                "a": 6,
+                "b": 7,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 7
+              },
+              {
+                "id": 5,
+                "a": 8,
+                "b": 9,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 8
+              },
+              {
+                "id": 6,
+                "a": 10,
+                "b": 11,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 10
+              },
+              {
+                "id": 7,
+                "a": 12,
+                "b": 13,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 13
+              },
+              {
+                "id": 8,
+                "a": 14,
+                "b": 15,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 15
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "byes": [],
+            "matches": [
+              {
+                "id": 9,
+                "a": 2,
+                "b": 7,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 2
+              },
+              {
+                "id": 10,
+                "a": 1,
+                "b": 4,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 4
+              },
+              {
+                "id": 11,
+                "a": 8,
+                "b": 10,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 10
+              },
+              {
+                "id": 12,
+                "a": 13,
+                "b": 15,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 13
+              },
+              {
+                "id": 13,
+                "a": 0,
+                "b": 5,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 0
+              },
+              {
+                "id": 14,
+                "a": 9,
+                "b": 11,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 11
+              },
+              {
+                "id": 15,
+                "a": 12,
+                "b": 14,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 12
+              },
+              {
+                "id": 16,
+                "a": 3,
+                "b": 6,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 3
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "byes": [],
+            "matches": [
+              {
+                "id": 17,
+                "a": 2,
+                "b": 10,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 2
+              },
+              {
+                "id": 18,
+                "a": 13,
+                "b": 4,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 13
+              },
+              {
+                "id": 19,
+                "a": 1,
+                "b": 11,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 1
+              },
+              {
+                "id": 20,
+                "a": 7,
+                "b": 12,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 12
+              },
+              {
+                "id": 21,
+                "a": 3,
+                "b": 8,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 8
+              },
+              {
+                "id": 22,
+                "a": 15,
+                "b": 0,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 0
+              },
+              {
+                "id": 23,
+                "a": 5,
+                "b": 14,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 14
+              },
+              {
+                "id": 24,
+                "a": 6,
+                "b": 9,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 9
+              }
+            ]
+          },
+          {
+            "round": 4,
+            "byes": [],
+            "matches": [
+              {
+                "id": 25,
+                "a": 13,
+                "b": 2,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 13
+              },
+              {
+                "id": 26,
+                "a": 10,
+                "b": 12,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 12
+              },
+              {
+                "id": 27,
+                "a": 4,
+                "b": 8,
+                "aWins": 2,
+                "bWins": 1,
+                "bestOf": 3,
+                "winner": 4
+              },
+              {
+                "id": 28,
+                "a": 1,
+                "b": 15,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 15
+              },
+              {
+                "id": 29,
+                "a": 0,
+                "b": 11,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 11
+              },
+              {
+                "id": 30,
+                "a": 3,
+                "b": 7,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 3
+              },
+              {
+                "id": 31,
+                "a": 14,
+                "b": 9,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 14
+              },
+              {
+                "id": 32,
+                "a": 5,
+                "b": 6,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 5
+              }
+            ]
+          },
+          {
+            "round": 5,
+            "byes": [],
+            "matches": [
+              {
+                "id": 33,
+                "a": 13,
+                "b": 10,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 10
+              },
+              {
+                "id": 34,
+                "a": 2,
+                "b": 12,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 12
+              },
+              {
+                "id": 35,
+                "a": 4,
+                "b": 15,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 15
+              },
+              {
+                "id": 36,
+                "a": 1,
+                "b": 8,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 8
+              },
+              {
+                "id": 37,
+                "a": 11,
+                "b": 14,
+                "aWins": 0,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 14
+              },
+              {
+                "id": 38,
+                "a": 0,
+                "b": 3,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 3
+              },
+              {
+                "id": 39,
+                "a": 7,
+                "b": 5,
+                "aWins": 2,
+                "bWins": 0,
+                "bestOf": 3,
+                "winner": 7
+              },
+              {
+                "id": 40,
+                "a": 9,
+                "b": 6,
+                "aWins": 1,
+                "bWins": 2,
+                "bestOf": 3,
+                "winner": 6
+              }
+            ]
+          }
+        ],
+        "records": [
+          {
+            "tid": 0,
+            "seed": 0,
+            "w": 2,
+            "l": 3,
+            "gw": 7,
+            "gl": 8,
+            "bye": 0,
+            "opponents": [
+              1,
+              5,
+              15,
+              11,
+              3
+            ]
+          },
+          {
+            "tid": 1,
+            "seed": 1,
+            "w": 2,
+            "l": 3,
+            "gw": 5,
+            "gl": 8,
+            "bye": 0,
+            "opponents": [
+              0,
+              4,
+              11,
+              15,
+              8
+            ]
+          },
+          {
+            "tid": 2,
+            "seed": 2,
+            "w": 3,
+            "l": 2,
+            "gw": 7,
+            "gl": 4,
+            "bye": 0,
+            "opponents": [
+              3,
+              7,
+              10,
+              13,
+              12
+            ]
+          },
+          {
+            "tid": 3,
+            "seed": 3,
+            "w": 3,
+            "l": 2,
+            "gw": 7,
+            "gl": 6,
+            "bye": 0,
+            "opponents": [
+              2,
+              6,
+              8,
+              7,
+              0
+            ]
+          },
+          {
+            "tid": 4,
+            "seed": 4,
+            "w": 3,
+            "l": 2,
+            "gw": 6,
+            "gl": 6,
+            "bye": 0,
+            "opponents": [
+              5,
+              1,
+              13,
+              8,
+              15
+            ]
+          },
+          {
+            "tid": 5,
+            "seed": 5,
+            "w": 1,
+            "l": 4,
+            "gw": 5,
+            "gl": 8,
+            "bye": 0,
+            "opponents": [
+              4,
+              0,
+              14,
+              6,
+              7
+            ]
+          },
+          {
+            "tid": 6,
+            "seed": 6,
+            "w": 1,
+            "l": 4,
+            "gw": 4,
+            "gl": 9,
+            "bye": 0,
+            "opponents": [
+              7,
+              3,
+              9,
+              5,
+              9
+            ]
+          },
+          {
+            "tid": 7,
+            "seed": 7,
+            "w": 2,
+            "l": 3,
+            "gw": 4,
+            "gl": 6,
+            "bye": 0,
+            "opponents": [
+              6,
+              2,
+              12,
+              3,
+              5
+            ]
+          },
+          {
+            "tid": 8,
+            "seed": 8,
+            "w": 3,
+            "l": 2,
+            "gw": 7,
+            "gl": 7,
+            "bye": 0,
+            "opponents": [
+              9,
+              10,
+              3,
+              4,
+              1
+            ]
+          },
+          {
+            "tid": 9,
+            "seed": 9,
+            "w": 1,
+            "l": 4,
+            "gw": 4,
+            "gl": 9,
+            "bye": 0,
+            "opponents": [
+              8,
+              11,
+              6,
+              14,
+              6
+            ]
+          },
+          {
+            "tid": 10,
+            "seed": 10,
+            "w": 3,
+            "l": 2,
+            "gw": 7,
+            "gl": 5,
+            "bye": 0,
+            "opponents": [
+              11,
+              8,
+              2,
+              12,
+              13
+            ]
+          },
+          {
+            "tid": 11,
+            "seed": 11,
+            "w": 2,
+            "l": 3,
+            "gw": 6,
+            "gl": 7,
+            "bye": 0,
+            "opponents": [
+              10,
+              9,
+              1,
+              0,
+              14
+            ]
+          },
+          {
+            "tid": 12,
+            "seed": 12,
+            "w": 4,
+            "l": 1,
+            "gw": 9,
+            "gl": 5,
+            "bye": 0,
+            "opponents": [
+              13,
+              14,
+              7,
+              10,
+              2
+            ]
+          },
+          {
+            "tid": 13,
+            "seed": 13,
+            "w": 4,
+            "l": 1,
+            "gw": 8,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              12,
+              15,
+              4,
+              2,
+              10
+            ]
+          },
+          {
+            "tid": 14,
+            "seed": 14,
+            "w": 3,
+            "l": 2,
+            "gw": 8,
+            "gl": 5,
+            "bye": 0,
+            "opponents": [
+              15,
+              12,
+              5,
+              9,
+              11
+            ]
+          },
+          {
+            "tid": 15,
+            "seed": 15,
+            "w": 3,
+            "l": 2,
+            "gw": 7,
+            "gl": 5,
+            "bye": 0,
+            "opponents": [
+              14,
+              13,
+              0,
+              1,
+              4
+            ]
+          }
+        ],
+        "groups": [],
+        "qualified": [
+          13,
+          12,
+          2,
+          10,
+          15,
+          4,
+          8,
+          14
+        ]
+      },
+      {
+        "index": 1,
+        "type": "singleElimination",
+        "rounds": [
+          {
+            "round": 1,
+            "byes": [],
+            "matches": [
+              {
+                "id": 41,
+                "a": 13,
+                "b": 14,
+                "aWins": 0,
+                "bWins": 3,
+                "bestOf": 5,
+                "winner": 14
+              },
+              {
+                "id": 42,
+                "a": 10,
+                "b": 15,
+                "aWins": 2,
+                "bWins": 3,
+                "bestOf": 5,
+                "winner": 15
+              },
+              {
+                "id": 43,
+                "a": 12,
+                "b": 8,
+                "aWins": 2,
+                "bWins": 3,
+                "bestOf": 5,
+                "winner": 8
+              },
+              {
+                "id": 44,
+                "a": 2,
+                "b": 4,
+                "aWins": 3,
+                "bWins": 1,
+                "bestOf": 5,
+                "winner": 2
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "byes": [],
+            "matches": [
+              {
+                "id": 45,
+                "a": 14,
+                "b": 15,
+                "aWins": 3,
+                "bWins": 0,
+                "bestOf": 5,
+                "winner": 14
+              },
+              {
+                "id": 46,
+                "a": 8,
+                "b": 2,
+                "aWins": 3,
+                "bWins": 2,
+                "bestOf": 5,
+                "winner": 8
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "byes": [],
+            "matches": [
+              {
+                "id": 47,
+                "a": 14,
+                "b": 8,
+                "aWins": 2,
+                "bWins": 3,
+                "bestOf": 5,
+                "winner": 8
+              }
+            ]
+          }
+        ],
+        "records": [
+          {
+            "tid": 13,
+            "seed": 0,
+            "w": 0,
+            "l": 1,
+            "gw": 0,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              14
+            ]
+          },
+          {
+            "tid": 12,
+            "seed": 1,
+            "w": 0,
+            "l": 1,
+            "gw": 2,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              8
+            ]
+          },
+          {
+            "tid": 2,
+            "seed": 2,
+            "w": 1,
+            "l": 1,
+            "gw": 5,
+            "gl": 4,
+            "bye": 0,
+            "opponents": [
+              4,
+              8
+            ]
+          },
+          {
+            "tid": 10,
+            "seed": 3,
+            "w": 0,
+            "l": 1,
+            "gw": 2,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              15
+            ]
+          },
+          {
+            "tid": 15,
+            "seed": 4,
+            "w": 1,
+            "l": 1,
+            "gw": 3,
+            "gl": 5,
+            "bye": 0,
+            "opponents": [
+              10,
+              14
+            ]
+          },
+          {
+            "tid": 4,
+            "seed": 5,
+            "w": 0,
+            "l": 1,
+            "gw": 1,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              2
+            ]
+          },
+          {
+            "tid": 8,
+            "seed": 6,
+            "w": 3,
+            "l": 0,
+            "gw": 9,
+            "gl": 6,
+            "bye": 0,
+            "opponents": [
+              12,
+              2,
+              14
+            ]
+          },
+          {
+            "tid": 14,
+            "seed": 7,
+            "w": 2,
+            "l": 1,
+            "gw": 8,
+            "gl": 3,
+            "bye": 0,
+            "opponents": [
+              13,
+              15,
+              8
+            ]
+          }
+        ],
+        "groups": [],
+        "qualified": [
+          8
+        ]
+      }
+    ],
+    "nextId": 48,
+    "finished": true,
+    "qualified": [
+      8
+    ],
+    "games": 131,
+    "stage": {
+      "ids": [
+        13,
+        12,
+        2,
+        10,
+        15,
+        4,
+        8,
+        14
+      ],
+      "round": 3,
+      "rounds": [
+        {
+          "round": 1,
+          "byes": [],
+          "matches": [
+            {
+              "id": 41,
+              "a": 13,
+              "b": 14,
+              "aWins": 0,
+              "bWins": 3,
+              "bestOf": 5,
+              "winner": 14
+            },
+            {
+              "id": 42,
+              "a": 10,
+              "b": 15,
+              "aWins": 2,
+              "bWins": 3,
+              "bestOf": 5,
+              "winner": 15
+            },
+            {
+              "id": 43,
+              "a": 12,
+              "b": 8,
+              "aWins": 2,
+              "bWins": 3,
+              "bestOf": 5,
+              "winner": 8
+            },
+            {
+              "id": 44,
+              "a": 2,
+              "b": 4,
+              "aWins": 3,
+              "bWins": 1,
+              "bestOf": 5,
+              "winner": 2
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "byes": [],
+          "matches": [
+            {
+              "id": 45,
+              "a": 14,
+              "b": 15,
+              "aWins": 3,
+              "bWins": 0,
+              "bestOf": 5,
+              "winner": 14
+            },
+            {
+              "id": 46,
+              "a": 8,
+              "b": 2,
+              "aWins": 3,
+              "bWins": 2,
+              "bestOf": 5,
+              "winner": 8
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "byes": [],
+          "matches": [
+            {
+              "id": 47,
+              "a": 14,
+              "b": 8,
+              "aWins": 2,
+              "bWins": 3,
+              "bestOf": 5,
+              "winner": 8
+            }
+          ]
+        }
+      ],
+      "current": [],
+      "byes": [],
+      "eliminated": [
+        13,
+        10,
+        12,
+        4,
+        15,
+        2,
+        14
+      ],
+      "groups": [],
+      "fixed": [],
+      "records": [
+        {
+          "tid": 13,
+          "seed": 0,
+          "w": 0,
+          "l": 1,
+          "gw": 0,
+          "gl": 3,
+          "bye": 0,
+          "opponents": [
+            14
+          ]
+        },
+        {
+          "tid": 12,
+          "seed": 1,
+          "w": 0,
+          "l": 1,
+          "gw": 2,
+          "gl": 3,
+          "bye": 0,
+          "opponents": [
+            8
+          ]
+        },
+        {
+          "tid": 2,
+          "seed": 2,
+          "w": 1,
+          "l": 1,
+          "gw": 5,
+          "gl": 4,
+          "bye": 0,
+          "opponents": [
+            4,
+            8
+          ]
+        },
+        {
+          "tid": 10,
+          "seed": 3,
+          "w": 0,
+          "l": 1,
+          "gw": 2,
+          "gl": 3,
+          "bye": 0,
+          "opponents": [
+            15
+          ]
+        },
+        {
+          "tid": 15,
+          "seed": 4,
+          "w": 1,
+          "l": 1,
+          "gw": 3,
+          "gl": 5,
+          "bye": 0,
+          "opponents": [
+            10,
+            14
+          ]
+        },
+        {
+          "tid": 4,
+          "seed": 5,
+          "w": 0,
+          "l": 1,
+          "gw": 1,
+          "gl": 3,
+          "bye": 0,
+          "opponents": [
+            2
+          ]
+        },
+        {
+          "tid": 8,
+          "seed": 6,
+          "w": 3,
+          "l": 0,
+          "gw": 9,
+          "gl": 6,
+          "bye": 0,
+          "opponents": [
+            12,
+            2,
+            14
+          ]
+        },
+        {
+          "tid": 14,
+          "seed": 7,
+          "w": 2,
+          "l": 1,
+          "gw": 8,
+          "gl": 3,
+          "bye": 0,
+          "opponents": [
+            13,
+            15,
+            8
+          ]
+        }
+      ],
+      "slots": [
+        8
+      ],
+      "nextSlots": [
+        {
+          "index": 0
+        }
+      ]
+    },
+    "testSeed": 3184549531
+  }
+}

@@ -1,0 +1,728 @@
+{
+  "version": 11,
+  "name": "International Circuit · Modular calendar",
+  "profiles": [
+    {
+      "id": "global-circuit",
+      "name": "International Circuit",
+      "mode": "double",
+      "from": 1900,
+      "to": 9999,
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "spring",
+          "type": "spring",
+          "x": 295,
+          "y": 40
+        },
+        {
+          "id": "spring-schedule",
+          "type": "roundRobin",
+          "x": 550,
+          "y": 40,
+          "rounds": 2,
+          "scope": "conference",
+          "conference": null
+        },
+        {
+          "id": "springPlayoffs",
+          "type": "springPlayoffs",
+          "x": 550,
+          "y": 562,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "msi",
+            "name": "Mid-Season Invitational",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "roundRobin",
+                  "groups": 1,
+                  "meetings": 2,
+                  "bestOf": 1,
+                  "advance": 4
+                },
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 6,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-na",
+                  "take": 1
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-eu",
+                  "take": 1
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-kr",
+                  "take": 1
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-cn",
+                  "take": 1
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-lms",
+                  "take": 1
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-wc",
+                  "take": 1
+                }
+              ]
+            },
+            "prestige": 4
+          }
+        },
+        {
+          "id": "midseason",
+          "type": "midseason",
+          "x": 295,
+          "y": 562
+        },
+        {
+          "id": "summer",
+          "type": "summer",
+          "x": 40,
+          "y": 562
+        },
+        {
+          "id": "summer-schedule",
+          "type": "roundRobin",
+          "x": 40,
+          "y": 736,
+          "rounds": 2,
+          "scope": "conference",
+          "conference": null
+        },
+        {
+          "id": "summerPlayoffs",
+          "type": "summerPlayoffs",
+          "x": 295,
+          "y": 1084,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "worlds",
+            "name": "World Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "roundRobin",
+                  "groups": 4,
+                  "meetings": 2,
+                  "bestOf": 1,
+                  "advance": 8
+                },
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 16,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-na",
+                  "take": 3
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-eu",
+                  "take": 3
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-kr",
+                  "take": 3
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-cn",
+                  "take": 3
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-lms",
+                  "take": 2
+                },
+                {
+                  "scope": "prior",
+                  "sourceId": "summer-wc",
+                  "take": 2
+                }
+              ]
+            },
+            "prestige": 5
+          }
+        },
+        {
+          "id": "awards",
+          "type": "awards",
+          "x": 550,
+          "y": 1084
+        },
+        {
+          "id": "resign",
+          "type": "resign",
+          "x": 550,
+          "y": 1258
+        },
+        {
+          "id": "freeAgency",
+          "type": "freeAgency",
+          "x": 295,
+          "y": 1258,
+          "days": 30
+        },
+        {
+          "id": "end",
+          "type": "end",
+          "x": 40,
+          "y": 1258
+        },
+        {
+          "id": "spring-na",
+          "type": "competition",
+          "x": 550,
+          "y": 214,
+          "extraTournament": {
+            "competitionId": "spring-na",
+            "name": "NA LCS Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 6,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 0,
+                  "take": 6
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "spring-eu",
+          "type": "competition",
+          "x": 295,
+          "y": 214,
+          "extraTournament": {
+            "competitionId": "spring-eu",
+            "name": "EU LCS Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 6,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 1,
+                  "take": 6
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "spring-kr",
+          "type": "competition",
+          "x": 40,
+          "y": 214,
+          "extraTournament": {
+            "competitionId": "spring-kr",
+            "name": "LCK Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 5,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 2,
+                  "take": 5
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "spring-cn",
+          "type": "competition",
+          "x": 40,
+          "y": 388,
+          "extraTournament": {
+            "competitionId": "spring-cn",
+            "name": "LPL Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 8,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 3,
+                  "take": 8
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "spring-lms",
+          "type": "competition",
+          "x": 295,
+          "y": 388,
+          "extraTournament": {
+            "competitionId": "spring-lms",
+            "name": "LMS Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 4,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 4,
+                  "take": 4
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "spring-wc",
+          "type": "competition",
+          "x": 550,
+          "y": 388,
+          "extraTournament": {
+            "competitionId": "spring-wc",
+            "name": "Wildcard Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 4,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 5,
+                  "take": 4
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "spring-regionals"
+          }
+        },
+        {
+          "id": "summer-na",
+          "type": "competition",
+          "x": 295,
+          "y": 736,
+          "extraTournament": {
+            "competitionId": "summer-na",
+            "name": "NA LCS Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 6,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 0,
+                  "take": 6
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        },
+        {
+          "id": "summer-eu",
+          "type": "competition",
+          "x": 550,
+          "y": 736,
+          "extraTournament": {
+            "competitionId": "summer-eu",
+            "name": "EU LCS Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 6,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 1,
+                  "take": 6
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        },
+        {
+          "id": "summer-kr",
+          "type": "competition",
+          "x": 550,
+          "y": 910,
+          "extraTournament": {
+            "competitionId": "summer-kr",
+            "name": "LCK Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 5,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 2,
+                  "take": 5
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        },
+        {
+          "id": "summer-cn",
+          "type": "competition",
+          "x": 295,
+          "y": 910,
+          "extraTournament": {
+            "competitionId": "summer-cn",
+            "name": "LPL Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 8,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 3,
+                  "take": 8
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        },
+        {
+          "id": "summer-lms",
+          "type": "competition",
+          "x": 40,
+          "y": 910,
+          "extraTournament": {
+            "competitionId": "summer-lms",
+            "name": "LMS Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 4,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 4,
+                  "take": 4
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        },
+        {
+          "id": "summer-wc",
+          "type": "competition",
+          "x": 40,
+          "y": 1084,
+          "extraTournament": {
+            "competitionId": "summer-wc",
+            "name": "Wildcard Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 5,
+                  "advance": 1,
+                  "thirdPlace": true
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 4,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "conference",
+                  "conference": 5,
+                  "take": 4
+                }
+              ]
+            },
+            "prestige": 2,
+            "parallelGroup": "summer-regionals"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "spring"
+        },
+        {
+          "from": "spring",
+          "to": "spring-schedule"
+        },
+        {
+          "from": "springPlayoffs",
+          "to": "midseason"
+        },
+        {
+          "from": "midseason",
+          "to": "summer"
+        },
+        {
+          "from": "summer",
+          "to": "summer-schedule"
+        },
+        {
+          "from": "summerPlayoffs",
+          "to": "awards"
+        },
+        {
+          "from": "awards",
+          "to": "resign"
+        },
+        {
+          "from": "resign",
+          "to": "freeAgency"
+        },
+        {
+          "from": "freeAgency",
+          "to": "end"
+        },
+        {
+          "from": "spring-schedule",
+          "to": "spring-na"
+        },
+        {
+          "from": "spring-na",
+          "to": "spring-eu"
+        },
+        {
+          "from": "spring-eu",
+          "to": "spring-kr"
+        },
+        {
+          "from": "spring-kr",
+          "to": "spring-cn"
+        },
+        {
+          "from": "spring-cn",
+          "to": "spring-lms"
+        },
+        {
+          "from": "spring-lms",
+          "to": "spring-wc"
+        },
+        {
+          "from": "spring-wc",
+          "to": "springPlayoffs"
+        },
+        {
+          "from": "summer-schedule",
+          "to": "summer-na"
+        },
+        {
+          "from": "summer-na",
+          "to": "summer-eu"
+        },
+        {
+          "from": "summer-eu",
+          "to": "summer-kr"
+        },
+        {
+          "from": "summer-kr",
+          "to": "summer-cn"
+        },
+        {
+          "from": "summer-cn",
+          "to": "summer-lms"
+        },
+        {
+          "from": "summer-lms",
+          "to": "summer-wc"
+        },
+        {
+          "from": "summer-wc",
+          "to": "summerPlayoffs"
+        }
+      ]
+    }
+  ]
+}

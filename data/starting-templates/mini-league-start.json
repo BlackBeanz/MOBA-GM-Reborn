@@ -1,0 +1,1025 @@
+{
+  "kind": "mobagm-compiled-start",
+  "version": 1,
+  "database": {
+    "kind": "mobagm-starting-database",
+    "version": 1,
+    "name": "NA starting database",
+    "teams": [
+      {
+        "tid": 0,
+        "region": "Aegis North",
+        "name": "Aegis",
+        "abbrev": "AGN",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d1a34d"
+      },
+      {
+        "tid": 1,
+        "region": "Vector Union",
+        "name": "Vector",
+        "abbrev": "VCU",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#387ccb"
+      },
+      {
+        "tid": 2,
+        "region": "Afterimage",
+        "name": "Afterimage",
+        "abbrev": "AFI",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#a97bdf"
+      },
+      {
+        "tid": 3,
+        "region": "Northline",
+        "name": "Northline",
+        "abbrev": "NLN",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#57b49b"
+      },
+      {
+        "tid": 4,
+        "region": "Atlas Forge",
+        "name": "Atlas",
+        "abbrev": "ATF",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d46f43"
+      },
+      {
+        "tid": 5,
+        "region": "Drift Circuit",
+        "name": "Drift",
+        "abbrev": "DFC",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#65b9e5"
+      },
+      {
+        "tid": 6,
+        "region": "Redshift",
+        "name": "Redshift",
+        "abbrev": "RDS",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#dc4b64"
+      },
+      {
+        "tid": 7,
+        "region": "Meridian Club",
+        "name": "Meridian",
+        "abbrev": "MDC",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#8d9ed1"
+      },
+      {
+        "tid": 8,
+        "region": "Static Bloom",
+        "name": "Static",
+        "abbrev": "STB",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d776bb"
+      },
+      {
+        "tid": 9,
+        "region": "Zero Hour",
+        "name": "Zero",
+        "abbrev": "ZHR",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#929eac"
+      }
+    ],
+    "players": [
+      {
+        "pid": 0,
+        "tid": 0,
+        "firstName": "Jayden",
+        "lastName": "Carter",
+        "userID": "Tracefield3",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 1,
+        "tid": 0,
+        "firstName": "Carter",
+        "lastName": "Nguyen",
+        "userID": "Shadesignal",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 2,
+        "tid": 0,
+        "firstName": "Jordan",
+        "lastName": "Morgan",
+        "userID": "Pulseorbit",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 3,
+        "tid": 0,
+        "firstName": "Mason",
+        "lastName": "Brooks",
+        "userID": "Helio",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 4,
+        "tid": 0,
+        "firstName": "Liam",
+        "lastName": "Hayes",
+        "userID": "Solbloom",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 5,
+        "tid": 1,
+        "firstName": "Jayden",
+        "lastName": "Carter",
+        "userID": "Pivotwave",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 6,
+        "tid": 1,
+        "firstName": "Elijah",
+        "lastName": "Walker",
+        "userID": "Cipherbloom42",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 7,
+        "tid": 1,
+        "firstName": "Mason",
+        "lastName": "Walker",
+        "userID": "Berylcore",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 8,
+        "tid": 1,
+        "firstName": "Jayden",
+        "lastName": "Walker",
+        "userID": "Reedlow94",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 9,
+        "tid": 1,
+        "firstName": "Carter",
+        "lastName": "Carter",
+        "userID": "Reedarc",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 10,
+        "tid": 2,
+        "firstName": "Liam",
+        "lastName": "Chen",
+        "userID": "Glyphbloom65",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 11,
+        "tid": 2,
+        "firstName": "Liam",
+        "lastName": "Tremblay",
+        "userID": "Helioveil",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 12,
+        "tid": 2,
+        "firstName": "Gabriel",
+        "lastName": "Roy",
+        "userID": "Pivotlock",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 13,
+        "tid": 2,
+        "firstName": "Noah",
+        "lastName": "Martin",
+        "userID": "Glintfrost",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 14,
+        "tid": 2,
+        "firstName": "Gabriel",
+        "lastName": "Chen",
+        "userID": "Vapordrift",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 15,
+        "tid": 3,
+        "firstName": "Liam",
+        "lastName": "Chen",
+        "userID": "Tideline92",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 16,
+        "tid": 3,
+        "firstName": "Nathan",
+        "lastName": "Tremblay",
+        "userID": "Runerise",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 17,
+        "tid": 3,
+        "firstName": "Noah",
+        "lastName": "Singh",
+        "userID": "Picoglint",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 18,
+        "tid": 3,
+        "firstName": "Félix",
+        "lastName": "Chen",
+        "userID": "Staticshade",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 19,
+        "tid": 3,
+        "firstName": "Owen",
+        "lastName": "Singh",
+        "userID": "Cedarscope28",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 20,
+        "tid": 4,
+        "firstName": "Mason",
+        "lastName": "Morgan",
+        "userID": "Aeroveil",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 21,
+        "tid": 4,
+        "firstName": "Carter",
+        "lastName": "Bennett",
+        "userID": "Horizonsignal15",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 22,
+        "tid": 4,
+        "firstName": "Liam",
+        "lastName": "Nguyen",
+        "userID": "Raveltide",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 23,
+        "tid": 4,
+        "firstName": "Noah",
+        "lastName": "Walker",
+        "userID": "Archue81",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 24,
+        "tid": 4,
+        "firstName": "Liam",
+        "lastName": "Reed",
+        "userID": "Sorawave",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 25,
+        "tid": 5,
+        "firstName": "Noah",
+        "lastName": "Walker",
+        "userID": "Kairoline82",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 26,
+        "tid": 5,
+        "firstName": "Noah",
+        "lastName": "Reed",
+        "userID": "Mantishue",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 27,
+        "tid": 5,
+        "firstName": "Elijah",
+        "lastName": "Nguyen",
+        "userID": "Amberveil55",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 28,
+        "tid": 5,
+        "firstName": "Mason",
+        "lastName": "Hayes",
+        "userID": "Somairis",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 29,
+        "tid": 5,
+        "firstName": "Mason",
+        "lastName": "Reed",
+        "userID": "Ledgezen17",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 30,
+        "tid": 6,
+        "firstName": "Liam",
+        "lastName": "Carter",
+        "userID": "Brimrise",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 31,
+        "tid": 6,
+        "firstName": "Miles",
+        "lastName": "Morgan",
+        "userID": "Aeroloop",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 32,
+        "tid": 6,
+        "firstName": "Elijah",
+        "lastName": "Brooks",
+        "userID": "Galelock8",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 33,
+        "tid": 6,
+        "firstName": "Jayden",
+        "lastName": "Nguyen",
+        "userID": "Boltpath",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 34,
+        "tid": 6,
+        "firstName": "Jayden",
+        "lastName": "Rivera",
+        "userID": "Lunarfrost",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 35,
+        "tid": 7,
+        "firstName": "Gabriel",
+        "lastName": "Roy",
+        "userID": "Fluxsignal45",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 36,
+        "tid": 7,
+        "firstName": "Gabriel",
+        "lastName": "Martin",
+        "userID": "Sablelow",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 37,
+        "tid": 7,
+        "firstName": "Owen",
+        "lastName": "Singh",
+        "userID": "Cobaltpulse",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 38,
+        "tid": 7,
+        "firstName": "Owen",
+        "lastName": "Tremblay",
+        "userID": "Jadeecho",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 39,
+        "tid": 7,
+        "firstName": "Lucas",
+        "lastName": "Bouchard",
+        "userID": "Tempobloom78",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 40,
+        "tid": 8,
+        "firstName": "Jayden",
+        "lastName": "Rivera",
+        "userID": "Surgedrift85",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 41,
+        "tid": 8,
+        "firstName": "Mason",
+        "lastName": "Bennett",
+        "userID": "Hazeshift95",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 42,
+        "tid": 8,
+        "firstName": "Noah",
+        "lastName": "Hayes",
+        "userID": "Ciphercrest53",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 43,
+        "tid": 8,
+        "firstName": "Liam",
+        "lastName": "Kim",
+        "userID": "Fluxcrest",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 44,
+        "tid": 8,
+        "firstName": "Liam",
+        "lastName": "Bennett",
+        "userID": "Beryllow",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 45,
+        "tid": 9,
+        "firstName": "Elijah",
+        "lastName": "Bennett",
+        "userID": "Fluxpeak5",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 46,
+        "tid": 9,
+        "firstName": "Carter",
+        "lastName": "Morgan",
+        "userID": "Novaglint",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 47,
+        "tid": 9,
+        "firstName": "Noah",
+        "lastName": "Carter",
+        "userID": "Aetherarc",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 48,
+        "tid": 9,
+        "firstName": "Jayden",
+        "lastName": "Hayes",
+        "userID": "Crux",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 49,
+        "tid": 9,
+        "firstName": "Carter",
+        "lastName": "Rivera",
+        "userID": "Pulsenova",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      }
+    ]
+  },
+  "studioProject": {
+    "version": 19,
+    "name": "Group Pots & Mini-League",
+    "profiles": [
+      {
+        "id": "na-modern",
+        "name": "North America · Open",
+        "mode": "single",
+        "from": 1900,
+        "to": 9999,
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "x": 40,
+            "y": 40
+          },
+          {
+            "id": "summer",
+            "type": "summer",
+            "x": 295,
+            "y": 40
+          },
+          {
+            "id": "summer-schedule",
+            "type": "roundRobin",
+            "x": 550,
+            "y": 40,
+            "rounds": 2,
+            "scope": "conference",
+            "conference": null
+          },
+          {
+            "id": "summerPlayoffs",
+            "type": "summerPlayoffs",
+            "x": 550,
+            "y": 214,
+            "replaceNative": true,
+            "extraTournament": {
+              "competitionId": "na-modern-championship",
+              "name": "NA LCS Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "roundRobin",
+                    "bestOf": 1,
+                    "groups": 2,
+                    "meetings": 1,
+                    "advance": 4,
+                    "drawPots": [
+                      [
+                        1,
+                        2
+                      ],
+                      [
+                        3,
+                        4
+                      ],
+                      [
+                        5,
+                        6
+                      ],
+                      [
+                        7,
+                        8
+                      ]
+                    ],
+                    "regionSeparate": false,
+                    "tiebreaker": "miniLeague",
+                    "qualificationOrder": [
+                      "group:1:1",
+                      "group:2:1",
+                      "group:2:2",
+                      "group:1:2"
+                    ],
+                    "headToHead": true
+                  },
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 3,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 8,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "all",
+                    "take": 8
+                  }
+                ]
+              },
+              "prestige": 2
+            }
+          },
+          {
+            "id": "awards",
+            "type": "awards",
+            "x": 295,
+            "y": 214
+          },
+          {
+            "id": "resign",
+            "type": "resign",
+            "x": 40,
+            "y": 214
+          },
+          {
+            "id": "freeAgency",
+            "type": "freeAgency",
+            "x": 40,
+            "y": 388,
+            "days": 30
+          },
+          {
+            "id": "end",
+            "type": "end",
+            "x": 295,
+            "y": 388
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "summer"
+          },
+          {
+            "from": "summer",
+            "to": "summer-schedule"
+          },
+          {
+            "from": "summer-schedule",
+            "to": "summerPlayoffs"
+          },
+          {
+            "from": "summerPlayoffs",
+            "to": "awards"
+          },
+          {
+            "from": "awards",
+            "to": "resign"
+          },
+          {
+            "from": "resign",
+            "to": "freeAgency"
+          },
+          {
+            "from": "freeAgency",
+            "to": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "startingSeason": 2026,
+  "fillReserves": true,
+  "freeAgentsPerRegion": 5,
+  "seed": 222
+}

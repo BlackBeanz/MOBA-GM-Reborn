@@ -1,0 +1,67 @@
+// @flow
+
+import {contractOptions as getContractOptions} from '../core/management.mjs';
+import {PHASE, g} from '../../common';
+import {contractNegotiation, freeAgents, team} from '../core';
+import {idb} from '../db';
+import type {GetOutput} from '../../common/types';
+
+async function updateNegotiation(
+    inputs: GetOutput,
+): void | {[key: string]: any} {
+    const negotiations: any = await idb.cache.negotiations.getAll();
+    let negotiation;
+    if (inputs.pid === undefined) {
+        negotiation = negotiations[0];
+    } else {
+        negotiation = negotiations.find((neg) => neg.pid === inputs.pid);
+    }
+
+    if (!negotiation) {
+        return {
+            errorMessage: 'No negotiation with player in progress.',
+        };
+    }
+
+    negotiation.player.expiration = negotiation.player.years + g.season;
+    // Adjust to account for in-season signings
+    if (g.phase <= g.PHASE.AFTER_TRADE_DEADLINE) {
+        negotiation.player.expiration -= 1;
+    }
+
+    let p = await idb.cache.players.get(negotiation.pid);
+    p = await idb.getCopy.playersPlus(p, {
+        attrs: ["pid", "name", "age", "contract", "freeAgentMood","born"],
+        ratings: ["ovr", "pot","pos"],
+        season: g.season,
+        showNoStats: true,
+        showRookies: true,
+        fuzz: true,
+    });
+
+    // This can happen if a negotiation is somehow started with a retired player
+    if (!p) {
+        contractNegotiation.cancel(negotiation.pid);
+        return {
+            errorMessage: "Invalid negotiation. Please try again.",
+        };
+    }
+
+    const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
+    const contractOptions=getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract).map(o=>({...o,amount:o.amount/1000}));
+
+    const payroll = (await team.getPayroll(g.userTid))[0];
+    return {
+        contractOptions,
+        negotiationMood: negotiation.marketMood ?? p.freeAgentMood?.[negotiation.tid],
+        payroll: payroll / 1000,
+        player: p,
+        resigning: negotiation.resigning,
+        salaryCap: g.salaryCap / 1000,
+        userTid: g.userTid,
+    };
+}
+
+export default {
+    runBefore: [updateNegotiation],
+};

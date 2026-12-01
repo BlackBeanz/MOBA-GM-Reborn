@@ -1,0 +1,146 @@
+[
+  {
+    "id": "promotion",
+    "name": "Premier / Challenger",
+    "description": "6 + 4 clubs, annual one-up / one-down, Premier championship",
+    "filename": "promotion-start.json",
+    "startingSeason": 2026,
+    "clubs": 10,
+    "contracted": 60,
+    "freeAgents": 5,
+    "profiles": [
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Summer",
+        "games": 42
+      }
+    ]
+  },
+  {
+    "id": "advanced",
+    "name": "Advanced Graph Open",
+    "description": "Eight-team reseed pool, conditional bronze, ready-series scheduling and prizes",
+    "filename": "advanced-start.json",
+    "startingSeason": 2026,
+    "clubs": 10,
+    "contracted": 60,
+    "freeAgents": 5,
+    "profiles": [
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Summer",
+        "games": 90
+      }
+    ]
+  },
+  {
+    "id": "qualification",
+    "name": "Direct Qualification Open",
+    "description": "Six entrants, two direct seeds, two play-ins, four-team double elimination",
+    "filename": "qualification-start.json",
+    "startingSeason": 2026,
+    "clubs": 10,
+    "contracted": 60,
+    "freeAgents": 5,
+    "profiles": [
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Summer",
+        "games": 90
+      }
+    ]
+  },
+  {
+    "id": "mini-league",
+    "name": "Group Pots & Mini-League",
+    "description": "Eight entrants, pots, head-to-head and multi-team tiebreakers",
+    "filename": "mini-league-start.json",
+    "startingSeason": 2026,
+    "clubs": 10,
+    "contracted": 60,
+    "freeAgents": 5,
+    "profiles": [
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Summer",
+        "games": 90
+      }
+    ]
+  },
+  {
+    "id": "gauntlets",
+    "name": "International Championship Points",
+    "description": "57 clubs, regional titles, points, six stepladder gauntlets and Worlds",
+    "filename": "gauntlets-start.json",
+    "startingSeason": 2026,
+    "clubs": 57,
+    "contracted": 342,
+    "freeAgents": 60,
+    "profiles": [
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Spring",
+        "games": 500
+      },
+      {
+        "from": 2026,
+        "to": 9999,
+        "split": "Summer",
+        "games": 500
+      }
+    ]
+  },
+  {
+    "id": "general-worlds",
+    "name": "General-stage Worlds",
+    "description": "116 clubs; explicit play-ins, direct seeds, ordered ports and region-separated pots",
+    "filename": "general-worlds-start.json",
+    "startingSeason": 2019,
+    "clubs": 116,
+    "contracted": 696,
+    "freeAgents": 65,
+    "profiles": [
+      {
+        "from": 2019,
+        "to": 9999,
+        "split": "Spring",
+        "games": 940
+      },
+      {
+        "from": 2019,
+        "to": 9999,
+        "split": "Summer",
+        "games": 940
+      }
+    ]
+  },
+  {
+    "id": "international",
+    "name": "International 13-region circuit",
+    "description": "116 clubs, regional events, MSI and Worlds",
+    "filename": "international-start.json",
+    "startingSeason": 2019,
+    "clubs": 116,
+    "contracted": 696,
+    "freeAgents": 65,
+    "profiles": [
+      {
+        "from": 2019,
+        "to": 9999,
+        "split": "Spring",
+        "games": 940
+      },
+      {
+        "from": 2019,
+        "to": 9999,
+        "split": "Summer",
+        "games": 940
+      }
+    ]
+  }
+]

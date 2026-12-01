@@ -1,0 +1,132 @@
+/* Apache-2.0. Shared, deterministic Studio graph compiler; no DOM or game dependencies. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./live-tournament.js'),require('./ecosystem.js'));
+  else root.StudioEngine = factory(root.StudioLiveTournament,root.StudioEcosystem);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Live, Eco) {
+  'use strict';
+  const VERSION = 19, MAX_MATCHES = 50000, MAX_TEAMS = 256;
+  const anchors = {
+    single: ['start','summer','summerPlayoffs','awards','resign','freeAgency','end'],
+    double: ['start','spring','springPlayoffs','midseason','summer','summerPlayoffs','awards','resign','freeAgency','end'],
+  };
+  const titles = {start:'Preseason',spring:'Spring split',summer:'Summer split',legacy:'Native schedule',roundRobin:'Round robin',springPlayoffs:'Spring playoffs / MSI',summerPlayoffs:'Summer playoffs / Worlds',midseason:'Midseason',awards:'Season awards',resign:'Re-sign players',freeAgency:'Free agency',competition:'Competition',end:'Next year'};
+  const scheduleTypes = new Set(['legacy','roundRobin']);
+  const fail = msg => { throw new Error(msg); };
+  const integer = (v,min,max) => Number.isInteger(v) && v >= min && v <= max;
+  const validId = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(v);
+  const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  function makeProfile(mode='single', from=1900, to=9999, name='Default format', id='format-1') {
+    if (!Object.hasOwn(anchors,mode)) fail('Unknown season mode');
+    const nodes=[];
+    for (const type of anchors[mode]) {
+      nodes.push({id:type,type,x:40+(nodes.length%3)*240,y:40+Math.floor(nodes.length/3)*150,...(type==='freeAgency'?{days:30}:{})});
+      if (type==='spring'||type==='summer') nodes.push({id:type+'-schedule',type:'legacy',x:40+(nodes.length%3)*240,y:40+Math.floor(nodes.length/3)*150});
+    }
+    return {id,name,mode,from,to,nodes,edges:nodes.slice(1).map((n,i)=>({from:nodes[i].id,to:n.id}))};
+  }
+  function makeProject(){return {version:2, name:'My competitive calendar',profiles:[makeProfile('single',1900,9999,'Single split','single-default'),makeProfile('double',1900,9999,'Two splits','double-default')]};}
+  function compileProfile(p) {
+    if(!isObject(p)||!validId(p.id)||typeof p.name!=='string'||p.name.length<1||p.name.length>100||!Object.hasOwn(anchors,p.mode)||!integer(p.from,1900,9999)||!integer(p.to,p.from,9999)) fail('Invalid format ID, name, mode or year range');
+    if(!Array.isArray(p.nodes)||p.nodes.length>40||!Array.isArray(p.edges)||p.edges.length!==p.nodes.length-1) fail('Connect every node in one complete, non-branching chain');
+    const map=new Map(), incoming=new Map(), outgoing=new Map();
+    for(const n of p.nodes){
+      if(!isObject(n)||!validId(n.id)||map.has(n.id)||!Object.hasOwn(titles,n.type)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.x<0||n.y<0||n.x>10000||n.y>10000) fail('Invalid or duplicate node');
+      if(n.type==='roundRobin'&&(!integer(n.rounds,1,8)||!['conference','division','all','crossConference'].includes(n.scope)||!(n.conference===null||integer(n.conference,0,999)))) fail('Round robin needs 1–8 meetings, a valid scope and optional conference ID');
+      if(n.type==='roundRobin'&&n.teamIds!==undefined&&(!Array.isArray(n.teamIds)||n.teamIds.length<2||n.teamIds.length>MAX_TEAMS||new Set(n.teamIds).size!==n.teamIds.length||n.teamIds.some(id=>!integer(id,0,1000000))))fail('Explicit team selection requires 2–256 unique IDs');
+      if(n.extraTournament?.parallelGroup!==undefined&&n.type!=='competition')fail('Parallel groups are for standalone competition nodes only');
+      if(n.extraTournament!==undefined){if(!['springPlayoffs','summerPlayoffs','competition'].includes(n.type))fail('Cup can only attach to a playoff node');Live.validate(n.extraTournament);}
+      if(n.replaceNative!==undefined&&(!['springPlayoffs','summerPlayoffs'].includes(n.type)||n.replaceNative!==true||!n.extraTournament?.competitionId))fail('Replacement requires a playoff anchor with a configured competition and stable ID');
+      if(n.type==='competition'&&(!n.extraTournament||!n.extraTournament.competitionId))fail('Standalone competition requires a configuration and stable competition ID');
+      if(n.type==='freeAgency'&&!integer(n.days,5,30))fail('Free agency must be 5–30 days');
+      map.set(n.id,n);
+    }
+    for(const e of p.edges){
+      if(!isObject(e)||!map.has(e.from)||!map.has(e.to)||e.from===e.to||outgoing.has(e.from)||incoming.has(e.to))fail('Edges must connect existing nodes without branches or duplicate inputs');
+      outgoing.set(e.from,e.to);incoming.set(e.to,e.from);
+    }
+    const starts=p.nodes.filter(n=>n.type==='start');
+    if(starts.length!==1||incoming.has(starts[0].id))fail('Exactly one preseason start is required');
+    const chain=[],visited=new Set();let id=starts[0].id;
+    while(id!==undefined){if(visited.has(id))fail('Cycle detected');visited.add(id);chain.push(map.get(id));id=outgoing.get(id);}
+    if(chain.length!==p.nodes.length)fail('Disconnected nodes or cycle detected');
+    const fixed=chain.filter(n=>!scheduleTypes.has(n.type)&&n.type!=='competition').map(n=>n.type);
+    if(fixed.join(',')!==anchors[p.mode].join(','))fail('Native lifecycle nodes must remain in their required order');
+    const stages={},competitions={Spring:[],Summer:[]},preCompetitions={Spring:[],Summer:[]},replacements={Spring:false,Summer:false};let split=null,days=30,competitionSplit=null,preStarted=false;
+    for(const n of chain){
+      if(n.type==='competition'){if(split&&stages[split].length){preStarted=true;preCompetitions[split==='spring'?'Spring':'Summer'].push(n.extraTournament);}else if(competitionSplit){competitions[competitionSplit].push(n.extraTournament);}else fail('Competition nodes must directly follow the completed schedule or native playoffs');continue;}
+      competitionSplit=null;
+      if(scheduleTypes.has(n.type)){
+        if(!split)fail('Schedule nodes must be between a split and its playoffs');if(preStarted)fail('All schedule nodes must precede pre-playoff competitions');stages[split].push(n);
+      }else{split=null;preStarted=false;if(n.type==='springPlayoffs'||n.type==='summerPlayoffs'){competitionSplit=n.type==='springPlayoffs'?'Spring':'Summer';if(n.extraTournament)competitions[competitionSplit].push(n.extraTournament);if(n.replaceNative)replacements[competitionSplit]=true;}if(n.type==='spring'||n.type==='summer'){split=n.type;stages[split]=[];}if(n.type==='freeAgency')days=n.days;}
+    }
+    for(const [stage,nodes] of Object.entries(stages)){
+      if(!nodes.length)fail(stage+' needs a schedule node');
+      if(nodes.some(n=>n.type==='legacy')&&nodes.length!==1)fail('Native schedule must be the only schedule node in its split');
+    }
+    for(const splitName of ['Spring','Summer']){const rules=[...preCompetitions[splitName],...competitions[splitName]];const ids=new Set();for(const r of rules){const id=Live.identity(r);if(ids.has(id))fail('Duplicate competition ID in a split: '+id);ids.add(id);}for(const [i,r] of rules.entries())if(Live.dependencies(r).some(d=>rules.slice(i).some(x=>Live.identity(x)===d.sourceId)))fail('Competition source must precede its dependent in the same split');}
+    // Points sources are explicit current-season dependencies: spring or an earlier event in this split.
+    for(const splitName of ['Spring','Summer']){const earlier=new Set(splitName==='Summer'?[...preCompetitions.Spring,...competitions.Spring].map(Live.identity):[]);for(const r of [...preCompetitions[splitName],...competitions[splitName]]){for(const d of Live.dependencies(r))if(d.currentYear&&!earlier.has(d.sourceId))fail('Current-season points source must precede its dependent: '+d.sourceId);earlier.add(Live.identity(r));}}
+    // Groups must be contiguous within one side of the native/replacement boundary.
+    for(const splitName of ['Spring','Summer']){const used=new Set();for(const list of [preCompetitions[splitName],competitions[splitName]]){let group=null,conferences=new Set();for(const r of list){const next=r.parallelGroup||null;if(next!==group){group=next;conferences=new Set();if(group){if(used.has(group))fail('Parallel group must be consecutive within a split and phase: '+group);used.add(group);}}if(group){const cid=Live.parallelConference(r);if(conferences.has(cid))fail('Parallel group has overlapping conference '+cid);conferences.add(cid);}}}}
+    for(const splitName of ['Spring','Summer'])for(const list of [preCompetitions[splitName],competitions[splitName]])for(const r of list)if(r.parallelGroup&&Live.dependencies(r).some(d=>list.some(x=>x.parallelGroup===r.parallelGroup&&Live.identity(x)===d.sourceId)))fail('Concurrent group cannot depend on an event in the same group');
+    if(replacements.Spring&&!replacements.Summer)fail('Replacing spring requires replacing summer too: native summer seeding depends on spring playoff points');
+    return {chain,stages,days,competitions,preCompetitions,replacements};
+  }
+  function validate(project){
+    const errors=[];
+    if(!isObject(project)||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,VERSION].includes(project.version)||typeof project.name!=='string'||project.name.length<1||project.name.length>100||!Array.isArray(project.profiles)||project.profiles.length<1||project.profiles.length>64)return ['Invalid project or unsupported schema version'];
+    if(project.generation!==undefined){try{if(project.version<13)fail('Generation eras require schema 13');Eco.validateGeneration(project.generation);if(project.version<14&&project.generation.some(r=>Object.entries(r.countries||{}).some(([code,w])=>Object.keys(w).some(c=>!Eco.legacyCountries[code]?.includes(c)))))fail('Expanded country pools require schema 14');}catch(e){errors.push(e.message);}}
+    const ids=new Set(), valid=[];
+    for(const p of project.profiles){try{const compiled=compileProfile(p);if(project.version<19&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.tiebreaker==='miniLeague'||s.headToHead!==undefined||s.graph?.reseedPools!==undefined||s.graph?.matches.some(m=>m.condition!==undefined))))fail('Advanced graph gates and mini-leagues require schema 19');if(project.version<18&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.drawPots!==undefined||s.regionSeparate!==undefined||s.tiebreaker!==undefined)))fail('Draw pots and tiebreakers require schema 18');if(project.version<17&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.qualificationOrder!==undefined||s.groupSeeds!==undefined||s.graph?.schedule!==undefined)))fail('Group ports and ready graph scheduling require schema 17');if(project.version<16&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.reseed!==undefined||s.graph?.directSeeds!==undefined)))fail('Direct qualification seeds and reseeding require schema 16');if(project.version<15&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.type==='graph')))fail('Custom bracket graphs require schema 15');if(project.version<14&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.type==='playIn'||s.draw==='worlds2019')||n.extraTournament?.selection.sources?.length>16))fail('Worlds play-in and extended pools require schema 14');if(p.leagueDesign!==undefined){if(project.version<13)fail('League design requires schema 13');Eco.validateDesign(p.leagueDesign);if(!compiled.replacements.Summer||(p.mode==='double'&&!compiled.replacements.Spring))fail('Live league designs require modular replacements in every split');if(Object.values(compiled.stages).flat().some(n=>n.type!=='roundRobin'||n.scope!=='division'||n.teamIds!==undefined||n.conference!==null))fail('Live league designs require unfiltered division round robins');}if(project.version<13&&p.nodes.some(n=>n.extraTournament?.selection.division!==undefined||n.extraTournament?.selection.sources?.some(x=>x.division!==undefined)))fail('Division qualification requires schema 13');if(project.version<12&&p.nodes.some(n=>n.extraTournament&&(n.extraTournament.plan.stages.some(s=>s.type==='stepladder')||n.extraTournament.selection.sources?.some(s=>s.scope==='points'))))fail('Stepladders and championship points require project version 12');if(project.version<11&&p.nodes.some(n=>n.extraTournament?.parallelGroup!==undefined))fail('Parallel competition groups require project version 11');if(project.version<10&&p.nodes.some(n=>n.extraTournament?.plan.stages.some(s=>s.thirdPlace!==undefined)))fail('Third-place matches require project version 10');if(project.version<9&&p.nodes.some(n=>n.extraTournament?.prestige!==undefined))fail('Competition prestige requires project version 9');if(project.version<8&&p.nodes.some(n=>n.extraTournament?.prizes!==undefined))fail('Competition prizes require project version 8');if(project.version<7&&Object.values(compiled.replacements).some(Boolean))fail('Native championship replacement requires project version 7');if(project.version<6&&(Object.values(compiled.preCompetitions).some(x=>x.length)||p.nodes.some(n=>n.extraTournament?.selection.scope==='pool')))fail('Pre-playoff competitions and qualification pools require project version 6');if(project.version<5&&p.nodes.some(n=>n.type==='competition'||n.extraTournament?.plan.stages.some(s=>s.type==='doubleElimination')))fail('Standalone competitions and double elimination require project version 5');if(project.version<4&&p.nodes.some(n=>n.extraTournament&&(n.extraTournament.competitionId!==undefined||n.extraTournament.selection.scope==='prior')))fail('Competition identities and linked qualification require project version 4');if(project.version<3&&p.nodes.some(n=>n.extraTournament!==undefined))fail('Live cups require project version 3');if(project.version===1&&p.nodes.some(n=>n.teamIds!==undefined))fail('Explicit team selection requires project version 2');if(ids.has(p.id))fail('Duplicate format ID');ids.add(p.id);valid.push(p);}catch(e){errors.push((p&&p.name||'Format')+': '+e.message);}}
+    for(let i=0;i<valid.length;i++)for(let j=i+1;j<valid.length;j++){const a=valid[i],b=valid[j];if(a.mode===b.mode&&a.from<=b.to&&b.from<=a.to)errors.push(`Overlapping years: ${a.name} / ${b.name}`);}
+    for(const mode of ['single','double']){const rows=valid.filter(p=>p.mode===mode).sort((a,b)=>a.from-b.from),i=rows.findIndex(p=>p.leagueDesign);if(i>=0){const tail=rows.slice(i);if(tail.some((p,j)=>!p.leagueDesign||j>0&&p.from!==tail[j-1].to+1)||tail.at(-1).to!==9999)errors.push('Live league design eras must continue without gaps through 9999');else{try{const first=tail[0].leagueDesign,clubs=first.teams.map(t=>({...t,cid:first.divisions.find(d=>d.did===t.did).cid}));for(const p of tail)Eco.projectTeams(p.leagueDesign,clubs);}catch(e){errors.push(e.message);}}}}
+    return errors;
+  }
+  function assertProject(project){const errors=validate(project);if(errors.length)fail(errors.join('; '));return project;}
+  function select(project,year,gameType){if(project==null)return null;assertProject(project);const mode=Number(gameType)>=6?'double':'single';const p=project.profiles.find(p=>p.mode===mode&&p.from<=year&&p.to>=year)||null;if(p&&(p.leagueDesign||p.nodes.some(n=>n.replaceNative))&&![0,6].includes(Number(gameType)))fail('Native championship replacement currently supports game types 0 and 6 only');return p;}
+  function generate(nodes,teams){
+    if(nodes.length===1&&nodes[0].type==='legacy')return null;
+    if(!Array.isArray(teams)||teams.length<2||teams.length>MAX_TEAMS)fail('Custom schedule requires 2–'+MAX_TEAMS+' teams');
+    const ids=new Set();for(const t of teams){if(!integer(t.tid,0,1000000)||ids.has(t.tid)||!integer(t.cid,0,999)||!integer(t.did,0,999))fail('Invalid or duplicate team ID, conference or division');ids.add(t.tid);}
+    const fixtures=[],counts=new Map(teams.map(t=>[t.tid,0]));
+    for(const n of nodes){
+      const chosen=n.teamIds===undefined?null:new Set(n.teamIds);
+      if(chosen&&[...chosen].some(id=>!ids.has(id)))fail('Schedule node '+n.id+' contains unknown team IDs');
+      const pool=teams.filter(t=>(n.conference===null||t.cid===n.conference)&&(!chosen||chosen.has(t.tid)));
+      if(chosen&&pool.length!==chosen.size)fail('Selected team is outside the conference filter in '+n.id);
+      if(pool.length<2)fail('Schedule node '+n.id+' has fewer than two eligible teams');
+      const buckets=new Map();
+      // Circle method provides conflict-free rounds; cross-conference filters within each round.
+      for(const t of pool){const key=n.scope==='conference'?String(t.cid):n.scope==='division'?t.cid+':'+t.did:'all';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(t);}
+      const rounds=[];
+      for(const bucket of buckets.values()){
+        if(bucket.length<2)continue;
+        const ring=bucket.slice().sort((a,b)=>a.tid-b.tid);if(ring.length%2)ring.push(null);
+        for(let r=0;r<ring.length-1;r++){
+          if(!rounds[r])rounds[r]=[];
+          for(let i=0;i<ring.length/2;i++){
+            const a=ring[i],b=ring[ring.length-1-i];if(!a||!b||(n.scope==='crossConference'&&a.cid===b.cid))continue;
+            rounds[r].push((r+i)%2?[b.tid,a.tid]:[a.tid,b.tid]);
+          }
+          ring.splice(1,0,ring.pop());
+        }
+      }
+      let added=0;
+      for(let k=0;k<n.rounds;k++)for(const round of rounds)for(const pair of round){if(fixtures.length>=MAX_MATCHES)fail('Custom split exceeds '+MAX_MATCHES+' matches');const match=k%2?[pair[1],pair[0]]:pair.slice();fixtures.push(match);added++;for(const tid of match)counts.set(tid,counts.get(tid)+1);}
+      if(!added)fail('Schedule node '+n.id+' generated no matches');
+    }
+    const missing=[...counts].filter(([,v])=>v===0).map(([id])=>id);
+    if(!fixtures.length||missing.length)fail('Every team must have at least one scheduled game. Missing IDs: '+missing.join(', '));
+    return {fixtures,counts:Object.fromEntries(counts)};
+  }
+  function schedule(project,year,gameType,split,teams){const p=select(project,year,gameType);if(!p)return null;const nodes=compileProfile(p).stages[split.toLowerCase()];if(!nodes)fail('Graph has no '+split+' split');return generate(nodes,teams);}
+  function compileStructures(base,mode,rows){const copy=x=>JSON.parse(JSON.stringify(x));Eco.validateEras(rows);const sorted=rows.slice().sort((a,b)=>a.from-b.from);if(!sorted.length||sorted.at(-1).to!==9999||sorted.some((r,i)=>i&&r.from!==sorted[i-1].to+1))throw Error('Live structure eras must cover a continuous range through 9999');const start=sorted[0].from,next=copy(base),original=next.profiles.filter(p=>p.mode===mode).sort((a,b)=>a.from-b.from);next.profiles=next.profiles.filter(p=>p.mode!==mode);for(const p of original){if(p.from<start){const q=copy(p);q.to=Math.min(p.to,start-1);delete q.leagueDesign;next.profiles.push(q);}for(const r of sorted){const from=Math.max(p.from,r.from),to=Math.min(p.to,r.to);if(from>to)continue;const q=copy(p);q.from=from;q.to=to;q.id='struct-'+mode+'-'+from;q.leagueDesign=copy(r.topology);const c=compileProfile(q);for(const blocks of Object.values(c.stages)){if(blocks.length!==1)throw Error('Use one schedule block per split before compiling a live structure');const n=blocks[0];n.type='roundRobin';n.rounds=n.rounds||2;n.scope='division';n.conference=null;delete n.teamIds;}next.profiles.push(q);}}if(!next.profiles.some(p=>p.mode===mode&&p.from===start&&p.leagueDesign))throw Error('No matching calendar at the first structure year');next.version=Math.max(next.version,13);assertProject(next);for(const p of next.profiles.filter(p=>p.leagueDesign)){const teams=Eco.projectTeams(p.leagueDesign,p.leagueDesign.teams.map(t=>({...t,cid:p.leagueDesign.divisions.find(d=>d.did===t.did).cid})));for(const blocks of Object.values(compileProfile(p).stages))generate(blocks,teams);for(const n of p.nodes)if(n.extraTournament&&!Live.dependencies(n.extraTournament).length)Live.prepare(n.extraTournament,teams);}return next;}
+  function leagueTransition(project,year,gameType,teams,standings){const next=select(project,year,gameType);if(!next?.leagueDesign)return null;const prev=select(project,year-1,gameType),d=next.leagueDesign;const result=prev?.leagueDesign&&JSON.stringify(prev.leagueDesign)===JSON.stringify(d)?Eco.exchange(d,teams,standings):{teams:Eco.projectTeams(d,teams),moves:[]};for(const nodes of Object.values(compileProfile(next).stages))generate(nodes,result.teams);for(const n of next.nodes)if(n.extraTournament&&!Live.dependencies(n.extraTournament).length)Live.prepare(n.extraTournament,result.teams);return {...result,...Eco.definitions(d)};}
+  function assertHistoricalCalendar(project,year){assertProject(project);const profiles=project.profiles.filter(p=>p.mode==='double'&&p.to>=year).sort((a,b)=>a.from-b.from);let next=year;for(const p of profiles){if(p.from>next)fail('2019 two-split roster requires an uninterrupted modular calendar');const c=compileProfile(p);if(!c.replacements.Spring||!c.replacements.Summer)fail('2019 two-split roster requires modular replacements in both splits');next=p.to+1;}if(next!==10000)fail('2019 two-split roster requires a modular calendar through 9999');return project;}
+  function freeAgencyDays(project,year,gameType){const p=select(project,year,gameType);return p?compileProfile(p).days:30;}
+  function competitionSchedule(project,year,gameType,split){const p=select(project,year,gameType);if(!p)return {pre:[],post:[],replaceNative:false};const c=compileProfile(p);return {pre:c.preCompetitions[split]||[],post:c.competitions[split]||[],replaceNative:!!c.replacements[split]};}
+  function replacesNative(project,year,gameType,split){return competitionSchedule(project,year,gameType,split).replaceNative;}
+  function cups(project,year,gameType,split){const c=competitionSchedule(project,year,gameType,split);return [...c.pre,...c.post];}
+  function cup(project,year,gameType,split){return cups(project,year,gameType,split)[0]||null;}
+  return {assertHistoricalCalendar,compileStructures,leagueTransition,cup,cups,competitionSchedule,replacesNative,VERSION,MAX_MATCHES,MAX_TEAMS,anchors,titles,scheduleTypes,makeProfile,makeProject,compileProfile,validate,assertProject,select,generate,schedule,freeAgencyDays};
+});

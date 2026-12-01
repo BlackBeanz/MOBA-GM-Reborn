@@ -1,0 +1,320 @@
+{
+  "version": 9,
+  "name": "Competitive economy \u00b7 2026\u20132027 rated championships",
+  "profiles": [
+    {
+      "id": "single-default",
+      "name": "Single split \u00b7 replacement",
+      "mode": "single",
+      "from": 1900,
+      "to": 2027,
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "x": 35,
+          "y": 35
+        },
+        {
+          "id": "summer",
+          "type": "summer",
+          "x": 290,
+          "y": 35
+        },
+        {
+          "id": "summer-schedule",
+          "type": "legacy",
+          "x": 545,
+          "y": 35
+        },
+        {
+          "id": "summerPlayoffs",
+          "type": "summerPlayoffs",
+          "x": 545,
+          "y": 219,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "summer-champ",
+            "name": "Studio Summer Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "doubleElimination",
+                  "bestOf": 3,
+                  "lowerBestOf": 3,
+                  "finalBestOf": 5,
+                  "reset": true,
+                  "advance": 1
+                }
+              ]
+            },
+            "selection": {
+              "scope": "all",
+              "limit": 8,
+              "perConference": 0
+            },
+            "prizes": [
+              5000,
+              2500,
+              1000,
+              1000
+            ],
+            "prestige": 5
+          }
+        },
+        {
+          "id": "awards",
+          "type": "awards",
+          "x": 290,
+          "y": 219
+        },
+        {
+          "id": "resign",
+          "type": "resign",
+          "x": 35,
+          "y": 219
+        },
+        {
+          "id": "freeAgency",
+          "type": "freeAgency",
+          "x": 35,
+          "y": 403,
+          "days": 30
+        },
+        {
+          "id": "end",
+          "type": "end",
+          "x": 290,
+          "y": 403
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "summer"
+        },
+        {
+          "from": "summer",
+          "to": "summer-schedule"
+        },
+        {
+          "from": "summer-schedule",
+          "to": "summerPlayoffs"
+        },
+        {
+          "from": "summerPlayoffs",
+          "to": "awards"
+        },
+        {
+          "from": "awards",
+          "to": "resign"
+        },
+        {
+          "from": "resign",
+          "to": "freeAgency"
+        },
+        {
+          "from": "freeAgency",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "double-default",
+      "name": "Two splits \u00b7 replacement",
+      "mode": "double",
+      "from": 1900,
+      "to": 2027,
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "x": 35,
+          "y": 35
+        },
+        {
+          "id": "spring",
+          "type": "spring",
+          "x": 290,
+          "y": 35
+        },
+        {
+          "id": "spring-schedule",
+          "type": "legacy",
+          "x": 545,
+          "y": 35
+        },
+        {
+          "id": "springPlayoffs",
+          "type": "springPlayoffs",
+          "x": 545,
+          "y": 219,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "spring-champ",
+            "name": "Studio Spring Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "doubleElimination",
+                  "bestOf": 3,
+                  "lowerBestOf": 3,
+                  "finalBestOf": 5,
+                  "reset": true,
+                  "advance": 1
+                }
+              ]
+            },
+            "selection": {
+              "scope": "all",
+              "limit": 8,
+              "perConference": 0
+            },
+            "prizes": [
+              2500,
+              1250,
+              500,
+              500
+            ],
+            "prestige": 4
+          }
+        },
+        {
+          "id": "midseason",
+          "type": "midseason",
+          "x": 290,
+          "y": 219
+        },
+        {
+          "id": "summer",
+          "type": "summer",
+          "x": 35,
+          "y": 219
+        },
+        {
+          "id": "summer-schedule",
+          "type": "legacy",
+          "x": 35,
+          "y": 403
+        },
+        {
+          "id": "summerPlayoffs",
+          "type": "summerPlayoffs",
+          "x": 290,
+          "y": 403,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "worlds",
+            "name": "Studio Worlds",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "singleElimination",
+                  "bestOf": 3,
+                  "advance": 1
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 8,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "prior",
+                  "sourceId": "spring-champ",
+                  "take": 4
+                },
+                {
+                  "scope": "all",
+                  "take": 4
+                }
+              ]
+            },
+            "prizes": [
+              5000,
+              2500,
+              1000,
+              1000
+            ],
+            "prestige": 5
+          }
+        },
+        {
+          "id": "awards",
+          "type": "awards",
+          "x": 545,
+          "y": 403
+        },
+        {
+          "id": "resign",
+          "type": "resign",
+          "x": 545,
+          "y": 587
+        },
+        {
+          "id": "freeAgency",
+          "type": "freeAgency",
+          "x": 290,
+          "y": 587,
+          "days": 30
+        },
+        {
+          "id": "end",
+          "type": "end",
+          "x": 35,
+          "y": 587
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "spring"
+        },
+        {
+          "from": "spring",
+          "to": "spring-schedule"
+        },
+        {
+          "from": "spring-schedule",
+          "to": "springPlayoffs"
+        },
+        {
+          "from": "springPlayoffs",
+          "to": "midseason"
+        },
+        {
+          "from": "midseason",
+          "to": "summer"
+        },
+        {
+          "from": "summer",
+          "to": "summer-schedule"
+        },
+        {
+          "from": "summer-schedule",
+          "to": "summerPlayoffs"
+        },
+        {
+          "from": "summerPlayoffs",
+          "to": "awards"
+        },
+        {
+          "from": "awards",
+          "to": "resign"
+        },
+        {
+          "from": "resign",
+          "to": "freeAgency"
+        },
+        {
+          "from": "freeAgency",
+          "to": "end"
+        }
+      ]
+    }
+  ]
+}

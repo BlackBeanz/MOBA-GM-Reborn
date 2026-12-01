@@ -1,0 +1,50 @@
+{
+  "author": "Jeremy Scheff <jdscheff@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dumbmatter/basketball-gm.git"
+  },
+  "private": true,
+  "name": "moba-gm-reborn",
+  "version": "0.22.2",
+  "description": "MOBA GM Reborn: modern browser build of ZenGM Legacy",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node tools/build-reborn.cjs",
+    "start": "node tools/server-reborn.cjs --open",
+    "test": "node --test tools/*.test.cjs",
+    "audit": "node tools/audit-save.cjs",
+    "benchmark": "node tools/benchmark-sim.mjs",
+    "audit:matches": "node tools/audit-competition-matches.cjs",
+    "audit:trades": "node tools/audit-trades.mjs",
+    "audit:market": "node tools/audit-market.mjs",
+    "audit:identities": "node tools/audit-identities.cjs",
+    "export:templates": "node tools/export-starting-templates.cjs"
+  },
+  "dependencies": {
+    "backboard": "1.0.7",
+    "classnames": "^2.5.1",
+    "dompurify": "^3.2.7",
+    "events": "3.3.0",
+    "lodash.orderby": "4.6.0",
+    "page": "1.7.1",
+    "process": "0.11.10",
+    "promise-worker-bi": "2.2.0",
+    "react": "15.6.2",
+    "react-addons-text-content": "0.0.4",
+    "react-bootstrap": "0.30.8",
+    "react-dom": "15.6.2",
+    "react-overlays": "0.6.12",
+    "react-sortable-hoc": "0.6.1",
+    "underscore": "^1.13.7"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/plugin-transform-flow-strip-types": "^7.24.7",
+    "esbuild": "^0.25.0",
+    "sass": "1.77.8"
+  }
+}

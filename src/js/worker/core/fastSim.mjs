@@ -1,0 +1,97 @@
+import {compactDraft as compactDraftRows} from './fastData.mjs';
+// Bounded aggregate simulation. No event/tick loops or shared mutable state.
+import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
+export function createFastPool(champions, patch) {
+    const byName = new Map(champions.map(({name,nameReal,hid,role,lane,ratings}) => [name,{name,nameReal,hid,role,lane,ratings: {early:ratings?.early,mid:ratings?.mid,late:ratings?.late,counter:ratings?.counter,synergy:ratings?.synergy}}]));
+    const rows = patch.filter(r => byName.has(r.champion) && Number.isInteger(r.cpid)).map(({champion,cpid,rank,role})=>({champion,cpid,rank,role}));
+    const byRole = new Map(roles.map(role => [role,rows.filter(r => roleFit(r.role,role))]));
+    const byChampion=new Map();
+    for(const row of rows){if(!byChampion.has(row.champion))byChampion.set(row.champion,[]);byChampion.get(row.champion).push(row);}
+    return {byName,rows,byRole,byChampion};
+}
+export function simulateFast(game, home, away, pool, rng=Math.random) {
+    const teams=[home,away], draft=game.champions.drafted.map(d=>({...d,draft:{...d.draft}}));
+    if (draft.length!==20 || teams.some(t=>t.player.length<5)) throw Error(`Invalid roster or draft for match ${game.gid}`);
+    const used=new Set(), assigned=[new Set(),new Set()], reserved=new Set(draft.map(d=>d.draft.name).filter(Boolean));
+    const skills=teams.map(t=>t.player.slice(0,5).map(p=>new Map((p.champions||[]).filter(Boolean).map(c=>[c.name,c]))));
+    const picks=[Array(5).fill(null),Array(5).fill(null)], pickedRows=[Array(5),Array(5)];
+    const pickScore=(t,p,row)=>{
+        const pl=teams[t].player[p];
+        const skill=mastery(pl,skills[t][p].get(row.champion));
+        return skill/100+num(row.rank,.5)*1.5+draftEdge(pool.byName.get(row.champion),picks[t],picks[1-t])*.75;
+    };
+    // Reserve player slots for existing manual picks, including partially completed drafts.
+    const manualSlots=[new Set(),new Set()];
+    for(const d of draft){const t=d.draft.tid===home.id?0:1;if(d.draft.pick==='PICK'&&d.draft.name&&Number.isInteger(d.pid)&&d.pid>=0&&d.pid<5)manualSlots[t].add(d.pid);}
+    for(const d of draft){
+        const t=d.draft.tid===home.id?0:1, pick=d.draft.pick==='PICK', target=pick?t:1-t;
+        let row, p;
+        if(d.draft.name && !used.has(d.draft.name)) {
+            const pl=Number.isInteger(d.pid)&&d.pid>=0&&d.pid<5&&!assigned[target].has(d.pid)?d.pid:undefined;
+            p=pl;
+            const matching=pool.byChampion.get(d.draft.name)||[];
+            row=matching.find(r=>r.cpid===d.draft.cpid)||matching[0];
+        }
+        if(pick && p===undefined) p=[0,1,2,3,4].find(i=>!assigned[t].has(i)&&!manualSlots[t].has(i)) ?? [0,1,2,3,4].find(i=>!assigned[t].has(i));
+        if(!pick) p=(num(d.draft.round,1)-1)%5;
+        if(p===undefined)throw Error(`Too many picks for team ${teams[t].id}`);
+        if(!row){
+            const role=roles[p];
+            let candidates=(pool.byRole.get(role)||[]).filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
+            if(!candidates.length)candidates=pool.rows.filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
+            let best=-Infinity;
+            for(const r of candidates){const score=pickScore(target,p,r)+rng()*.14;if(score>best){best=score;row=r;}}
+        }
+        if(!row)throw Error(`No available champion with patch data for match ${game.gid}`);
+        const c=pool.byName.get(row.champion), pl=teams[target].player[p];
+        used.add(c.name);
+        d.pid=p;
+        Object.assign(d.draft,{hid:c.hid,cpid:row.cpid,name:c.name,nameReal:c.nameReal||c.name,posPlayer:roles[p],rosterOrder:p,role:c.role,lane:c.lane,draftValue:pickScore(target,p,row)});
+        if(pick){assigned[t].add(p);picks[t][p]=c;pickedRows[t][p]=row;pl.posPlayed=roles[p];Object.assign(pl.stat,{champPicked:c.name,cpid:row.cpid,hid:c.hid,gs:1});}
+    }
+    if(assigned.some(s=>s.size!==5))throw Error(`Incomplete draft for match ${game.gid}`);
+    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(p,picks[ti][i],pickedRows[ti][i],i,
+        mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
+        (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
+    const {winner,early,mid,late,base,minutes}=resolveStages(power,picks,rng), loser=1-winner;
+    const weights=power.map((p,t)=>combatWeights(p,power[1-t]));
+    const kills=[0,0], towers=[0,0], dragons=[0,0], barons=[0,0];
+    const gap=clamp(Math.abs(base)/12,0,2), pace=clamp(minutes/30,.7,1.4);
+    kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace,5,38));
+    kills[loser]=Math.round(clamp((7+rng()*13-gap*2)*pace,2,35));
+    towers[winner]=Math.round(5+rng()*6);towers[loser]=Math.floor(rng()*8);
+    // Objectives follow game tempo, with a shared bounded supply for both teams.
+    const dragonTotal=clamp(Math.floor(minutes/6)-1,2,6);
+    const objectiveLead=clamp(.5+mid/80,.15,.85);
+    for(let i=0;i<dragonTotal;i++)dragons[rng()<objectiveLead?0:1]++;
+    const baronTotal=minutes>=33?2:1;
+    for(let i=0;i<baronTotal;i++)barons[rng()<(.25+(winner===0?.5:0))?0:1]++;
+    const compactDraft={gid:game.gid,homeTid:game.homeTid,awayTid:game.awayTid,champions:{drafted:compactDraftRows(draft)}};
+    for(let t=0;t<2;t++){
+        const team=teams[t];team.draft=compactDraft;team.ban=Array.from({length:5},()=>({ban:''}));
+        for(const d of draft)if(d.draft.tid===team.id&&d.draft.pick==='BAN')team.ban[d.draft.round-1]={ban:d.draft.name};
+        for(let p=0;p<5;p++){const s=team.player[p].stat;s.min=minutes;const advantage=clamp((power[t][p]-power[1-t][p])*.006,-.18,.18);s.tp=Math.round(minutes*[7.5,5.5,8.1,8.7,1.35][p]*(0.85+rng()*.3+advantage));s.trb=0;s.ft=s.tp;s.courtTime=minutes;}
+    }
+    // Generate kills/deaths together, so every kill has exactly one opposing death.
+    const firstBloodTeam=rng()<clamp(.5+early/75,.15,.85)?0:1;
+    for(let t=0;t<2;t++)for(let k=0;k<kills[t];k++){
+        const killer=weightedIndex(weights[t].kill,rng), victim=weightedIndex(weights[1-t].death,rng), s=teams[t].player[killer].stat;
+        s.fg++;teams[1-t].player[victim].stat.fga++;
+        if(k===0&&t===firstBloodTeam)s.firstBlood=1;
+        for(let p=0;p<5;p++)if(p!==killer&&rng()<weights[t].assist[p])teams[t].player[p].stat.fgp++;
+    }
+    for(let t=0;t<2;t++)for(let p=0;p<5;p++){const s=teams[t].player[p].stat;s.trb=+(minutes*.25+s.tp*.022+s.fg*.30+s.fgp*.075+(t===winner?1.5:0)).toFixed(2);}
+    for(let t=0;t<2;t++){
+        const team=teams[t];
+        for(let k=0;k<towers[t];k++){team.player[k%5].stat.pf++;teams[1-t].player[k%5].stat.oppTw++;}
+        team.player[1].stat.drb=dragons[t];team.player[1].stat.tov=barons[t];team.player[1].stat.riftKills=t===winner?1:0;
+        for(let p=0;p<5;p++){const s=team.player[p].stat, opp=teams[1-t].player[p].stat;s.stl=opp.trb;s.fta=opp.tp;}
+        for(const key of Object.keys(team.stat))if(typeof team.stat[key]==='number')team.stat[key]=team.player.reduce((a,p)=>a+num(p.stat[key]),0);
+        team.stat.pts=t===winner?1:0;const nexus=t===winner?2:0, remaining=towers[t]-nexus;
+        const outer=t===winner?Math.min(3,remaining-2):Math.min(3,remaining), inner=t===winner?Math.min(3,remaining-outer-1):Math.min(3,remaining-outer), inhib=remaining-outer-inner;
+        team.stat.ptsQtrs=[outer,inner,Math.max(0,inhib),t===winner?1:0,nexus,t===winner?1:0,dragons[t],barons[t]];
+        delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
+        for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;}
+    }
+    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes}};
+}

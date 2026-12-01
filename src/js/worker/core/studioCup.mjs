@@ -1,0 +1,73 @@
+/* Isolated tournament bridge: actual game sim, separate stats, native phase lifecycle. */
+import Studio from '../../../editor/engine.js';
+import Live from '../../../editor/live-tournament.js';
+import {prepareMatchWrites} from './competitionMatches.mjs';
+function latest(g){return Live.current(g.studioTournament,g.season,g.seasonSplit);}
+export function active(g){const c=latest(g);return c?.position==='pre'&&c.nativeStarted?null:c;}
+export function replacesNative(g){return rules(g).replaceNative;}
+export function config(g){return Studio.cup(g.studioProject,g.season,g.gameType,g.seasonSplit);}
+export async function entrants(g,idb){const teams=await idb.cache.teams.getAll();return Promise.all(teams.map(async t=>{const r=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);if(!r)throw Error('Missing season for cup entrant '+t.tid);const suffix=g.seasonSplit==='Spring'?'Spring':'Summer';const w=r['won'+suffix]??r.won??0,l=r['lost'+suffix]??r.lost??0;const label=Live.conferenceLabel(t,g.confs,g.divs);return {tid:t.tid,cid:t.cid,did:t.did,abbrev:t.abbrev,region:t.region,name:t.name,...(label?{regionCode:label.code,conferenceName:label.name}:{}),winp:w+l?w/(w+l):0};}));}
+function rules(g){return Studio.competitionSchedule(g.studioProject,g.season,g.gameType,g.seasonSplit);}
+function archiveFor(g){return Live.storeEdition(g.studioCompetitionArchive,g.studioTournament);}
+function wave(g){const c=active(g);return c?[c,...(g.studioTournamentPeers||[])]:[];}
+function groupRules(g,order,position){const {pre,post}=rules(g);const list=position==='pre'?pre:post,offset=position==='pre'?0:pre.length;const first=list[order-offset];if(!first?.parallelGroup)return [];const result=[];for(let i=order-offset+1;i<list.length&&list[i].parallelGroup===first.parallelGroup;i++)result.push({rule:list[i],order:i+offset});return result;}
+export async function preflight(g,idb){
+ const {pre,post}=rules(g),cs=[...pre,...post];if(!cs.length)return;const teams=await entrants(g,idb),earlier=new Map();
+ for(const [order,c] of cs.entries()){
+  const state=Live.preflight(c,teams,{year:g.season,split:g.seasonSplit,archive:archiveFor(g),order},earlier);
+  const stages=state.plan.stages;earlier.set(Live.identity(c),{type:stages.at(-1).type,finalEntrants:stages.length===1?state.teams.length:stages.at(-2).advance});
+ }
+}
+async function launch(g,idb,season,league,rule,order,position,flush=true){
+ const archive=archiveFor(g),teams=await entrants(g,idb),cup=Live.create(rule,teams,g.season,g.seasonSplit,archive,order,position);
+ if(position==='replacement')cup.replacesNative=true;
+ const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
+ const all=[cup,...peers],ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
+ await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
+}
+// Called during native playoff initialization, after bracket setup but before any native playoff match.
+// Phase.finalize flushes the first pre-cup checkpoint with the phase change.
+export async function startPre(g,idb,season,league){const {pre,post,replaceNative}=rules(g);if(pre.length)return launch(g,idb,season,league,pre[0],0,'pre',false);if(replaceNative)return launch(g,idb,season,league,post[0],0,'replacement',false);return season.newSchedulePlayoffsDay();}
+async function nativeDay(g,idb,season,league,pre,post){if(replacesNative(g))return launch(g,idb,season,league,post[0],pre.length,'replacement');const over=await season.newSchedulePlayoffsDay();if(!over)return false;return post.length?launch(g,idb,season,league,post[0],pre.length,'post'):true;}
+export async function scheduleDay(g,idb,season,league){
+ const c=active(g),{pre,post}=rules(g);if(c){if(!c.state.finished){await season.setSchedule(Live.groupFixtures(wave(g)));return false;}
+  const next=(c.order??0)+1;if(c.position==='pre'){
+   if(pre[next])return launch(g,idb,season,league,pre[next],next,'pre');
+   if(replacesNative(g))return launch(g,idb,season,league,post[0],pre.length,'replacement');
+   // Checkpoint native schedule and the consumed pre-cup marker together. No cup stats reach the native bracket.
+   const over=await season.newSchedulePlayoffsDay();await league.setGameAttributes({studioTournament:{...c,nativeStarted:true},studioTournamentPeers:[]});await idb.cache.flush();
+   if(!over)return false;return post.length?launch(g,idb,season,league,post[0],pre.length,'post'):true;
+  }
+  return post[next-pre.length]?launch(g,idb,season,league,post[next-pre.length],next,'post'):true;
+ }
+ return nativeDay(g,idb,season,league,pre,post);
+}
+async function prizeRows(g,idb,next){
+ const payments=Live.prizePayments(next);if(!payments.length)return [];
+ if((g.studioCareerLedger||[]).some(e=>Live.editionKey(e)===Live.editionKey(next)))throw Error('Competition already settled');
+ const rows=await Promise.all(payments.map(async p=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${p.tid},${next.year}`);if(!row||!Number.isFinite(row.cash)||!Number.isFinite(row.studioPrizeMoney??0))throw Error('Invalid team finance row for prize '+p.tid);return {...row,cash:row.cash+p.amount,studioPrizeMoney:(row.studioPrizeMoney??0)+p.amount};}));next.prizePayments=payments;return rows;
+}
+export async function settlePrizes(g,idb,next){for(const row of await prizeRows(g,idb,next))await idb.cache.teamSeasons.put(row);}
+export async function saveDay(g,idb,season,league,results,captureMatches=false){
+ const cups=wave(g);if(!cups.length||cups.every(c=>c.state.finished))throw Error('No active Studio cup');
+ const pending=cups.filter(c=>!c.state.finished),owners=new Map();for(const c of pending)for(const [a,b] of Live.fixtures(c)){const k=`${a}:${b}`;if(owners.has(k))throw Error('Duplicate concurrent fixture');owners.set(k,c);}
+ Live.groupFixtures(cups);const batches=new Map(pending.map(c=>[c,[]]));for(const r of results){const [a,b]=r.team||[],c=owners.get(`${a?.id}:${b?.id}`);if(!c)throw Error('Unexpected concurrent result');batches.get(c).push(r);}
+ const next=cups.map(c=>c.state.finished?c:Live.recordBatch(c,batches.get(c))),completed=next.filter((c,i)=>c.state.finished&&!cups[i].state.finished);
+ // All results and prize recipients are validated before any finance write. Independent entrant pools make payouts disjoint.
+ const payments=[];for(const c of completed)payments.push(...await prizeRows(g,idb,c));
+ const matches=captureMatches?await prepareMatchWrites(idb.cache,pending,batches):[];
+ // Persist compact coverage even when users later delete detailed box scores.
+ if(captureMatches){
+  const coverage=new Map();for(const row of matches){const k=row.competition.editionKey,v=coverage.get(k)||{capturedGames:0,starterKdaGames:0};v.capturedGames++;v.starterKdaGames+=Number(row.coverage.starterKda);coverage.set(k,v);}
+  for(const c of next){const v=coverage.get(Live.editionKey(c));if(!v)continue;const old=c.matchCapture||{};c.matchCapture={version:1,capturedGames:(old.capturedGames||0)+v.capturedGames,starterKdaGames:(old.starterKdaGames||0)+v.starterKdaGames};}
+ }
+ for(const row of matches)await idb.cache.games.add(row);
+ for(const row of payments)await idb.cache.teamSeasons.put(row);
+ let archive=g.studioCompetitionArchive,ledger=g.studioCareerLedger,history=g.studioTournamentHistory;
+ for(const c of completed){ledger=Live.careerLedger(ledger,archive,c,history);history=Live.archive(history,c);archive=Live.storeEdition(archive,c);}
+ const sorted=next.slice().sort((a,b)=>(a.order??0)-(b.order??0));const primary=sorted.find(c=>!c.state.finished)||sorted.at(-1),peers=sorted.filter(c=>c!==primary);
+ const attrs={studioTournament:primary,studioTournamentPeers:peers};if(completed.length)Object.assign(attrs,{studioCareerLedger:ledger,studioTournamentHistory:history,studioCompetitionArchive:archive});
+ await season.setSchedule(Live.groupFixtures(sorted));await league.setGameAttributes(attrs);await idb.cache.flush();
+ if(primary.state.finished){const {pre,post}=rules(g);if(primary.position==='pre'||post[(primary.order??0)+1-pre.length])return scheduleDay(g,idb,season,league);}return primary.state.finished;
+}
+export {Live};

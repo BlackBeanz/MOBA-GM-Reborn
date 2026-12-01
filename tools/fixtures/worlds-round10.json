@@ -1,0 +1,1307 @@
+{
+  "season": 2026,
+  "currentRound": 9,
+  "series": [
+    [
+      {
+        "home": {
+          "tid": 1,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.6111111111111112,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 5,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 6,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 8,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "home": {
+          "tid": 22,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 25,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 41,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 7
+        },
+        "away": {
+          "tid": 38,
+          "cid": 3,
+          "won": 2,
+          "winp": 0.45454545454545453,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 8
+        }
+      },
+      {
+        "home": {
+          "tid": 48,
+          "cid": 4,
+          "won": 3,
+          "winp": 0.6428571428571429,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 47,
+          "cid": 4,
+          "won": 2,
+          "winp": 0.42857142857142855,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 12,
+          "cid": 1,
+          "won": 1,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 16,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 10,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 19,
+          "cid": 1,
+          "won": 1,
+          "winp": 0.3888888888888889,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 53,
+          "cid": 5,
+          "won": 3,
+          "winp": 0.5833333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 55,
+          "cid": 5,
+          "won": 1,
+          "winp": 0.5833333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      {
+        "home": {
+          "tid": 52,
+          "cid": 5,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 56,
+          "cid": 5,
+          "won": 1,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 0,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 1,
+          "cid": 0,
+          "won": 0,
+          "winp": 0.6111111111111112,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 2,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 6,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      {
+        "home": {
+          "tid": 24,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 22,
+          "cid": 2,
+          "won": 2,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 31,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        },
+        "away": {
+          "tid": 41,
+          "cid": 3,
+          "won": 2,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 7
+        }
+      },
+      {
+        "home": {
+          "tid": 44,
+          "cid": 4,
+          "won": 3,
+          "winp": 0.7142857142857143,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 48,
+          "cid": 4,
+          "won": 2,
+          "winp": 0.6428571428571429,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      {
+        "home": {
+          "tid": 11,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.8888888888888888,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 16,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 13,
+          "cid": 1,
+          "won": 2,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 10,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      {
+        "home": {
+          "tid": 53,
+          "cid": 5,
+          "won": 3,
+          "winp": 0.5833333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 52,
+          "cid": 5,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 0,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 2,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        }
+      },
+      {
+        "home": {
+          "tid": 1,
+          "cid": 0,
+          "won": 0,
+          "winp": 0.6111111111111112,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 6,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      null,
+      null,
+      null,
+      null,
+      {
+        "home": {
+          "tid": 21,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 24,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      {
+        "home": {
+          "tid": 35,
+          "cid": 3,
+          "won": 1,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        },
+        "away": {
+          "tid": 31,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 45,
+          "cid": 4,
+          "won": 3,
+          "winp": 0.9285714285714286,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 44,
+          "cid": 4,
+          "won": 0,
+          "winp": 0.7142857142857143,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        }
+      },
+      {
+        "home": {
+          "tid": 11,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.8888888888888888,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 10,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        }
+      },
+      {
+        "home": {
+          "tid": 16,
+          "cid": 1,
+          "won": 1,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        },
+        "away": {
+          "tid": 13,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        }
+      }
+    ],
+    [
+      null,
+      {
+        "home": {
+          "tid": 20,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 21,
+          "cid": 2,
+          "won": 1,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        }
+      },
+      {
+        "home": {
+          "tid": 30,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5909090909090909,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 31,
+          "cid": 3,
+          "won": 0,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 34,
+          "cid": 3,
+          "won": 2,
+          "winp": 0.7727272727272727,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 35,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 33,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.8181818181818182,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 35,
+          "cid": 3,
+          "won": 0,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 32,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        },
+        "away": {
+          "tid": 30,
+          "cid": 3,
+          "won": 1,
+          "winp": 0.5909090909090909,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 33,
+          "cid": 3,
+          "won": 2,
+          "winp": 0.8181818181818182,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2
+        },
+        "away": {
+          "tid": 32,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1
+        }
+      },
+      {
+        "home": {
+          "tid": 35,
+          "cid": 3,
+          "won": 0,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        },
+        "away": {
+          "tid": 30,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5909090909090909,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 6,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 8,
+          "cid": 0,
+          "won": 0,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 1,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.6111111111111112,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 5,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 10,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 19,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.3888888888888889,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 12,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 16,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.5555555555555556,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 24,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 23,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 22,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 25,
+          "cid": 2,
+          "won": 1,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      },
+      {
+        "home": {
+          "tid": 34,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.7727272727272727,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 31,
+          "cid": 3,
+          "won": 1,
+          "winp": 0.5,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6
+        }
+      },
+      {
+        "home": {
+          "tid": 30,
+          "cid": 3,
+          "won": 2,
+          "winp": 0.5909090909090909,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        },
+        "away": {
+          "tid": 35,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 6,
+          "cid": 0,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 1,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.6111111111111112,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 10,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 12,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 24,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 22,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4
+        }
+      },
+      {
+        "home": {
+          "tid": 34,
+          "cid": 3,
+          "won": 3,
+          "winp": 0.7727272727272727,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3
+        },
+        "away": {
+          "tid": 35,
+          "cid": 3,
+          "won": 1,
+          "winp": 0.5454545454545454,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 32,
+          "cid": 3,
+          "won": 5,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "placement": "LPL1",
+          "loss": 0
+        },
+        "away": {
+          "tid": 44,
+          "cid": 4,
+          "won": 2,
+          "winp": 0.7142857142857143,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "placement": "LMS2",
+          "loss": 0
+        }
+      },
+      {
+        "home": {
+          "tid": 13,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "placement": "EU2",
+          "loss": 0
+        },
+        "away": {
+          "tid": 6,
+          "cid": 0,
+          "won": 2,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3,
+          "placement": "NA3",
+          "loss": 0
+        }
+      },
+      {
+        "home": {
+          "tid": 20,
+          "cid": 2,
+          "won": 4,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "placement": "LCK1",
+          "loss": 0
+        },
+        "away": {
+          "tid": 32,
+          "cid": 3,
+          "won": 5,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "placement": "LPL2",
+          "loss": 0
+        }
+      },
+      {
+        "home": {
+          "tid": 0,
+          "cid": 0,
+          "won": 0,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "loss": 0,
+          "placement": "NA2"
+        },
+        "away": {
+          "tid": 10,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.7222222222222222,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3,
+          "loss": 0,
+          "placement": "EU3"
+        }
+      },
+      {
+        "home": {
+          "tid": 11,
+          "cid": 1,
+          "won": 0,
+          "winp": 0.8888888888888888,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "loss": 0,
+          "placement": "EU1"
+        },
+        "away": {
+          "tid": 34,
+          "cid": 3,
+          "won": 0,
+          "winp": 0.7727272727272727,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3,
+          "loss": 0,
+          "placement": "LPL3"
+        }
+      },
+      {
+        "home": {
+          "tid": 21,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "loss": 0,
+          "placement": "LCK2"
+        },
+        "away": {
+          "tid": 53,
+          "cid": 5,
+          "won": 0,
+          "winp": 0.5833333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "loss": 0,
+          "placement": "WC1"
+        }
+      },
+      {
+        "home": {
+          "tid": 2,
+          "cid": 0,
+          "won": 0,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "loss": 0,
+          "placement": "NA1"
+        },
+        "away": {
+          "tid": 45,
+          "cid": 4,
+          "won": 0,
+          "winp": 0.9285714285714286,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "loss": 0,
+          "placement": "LMS1"
+        }
+      },
+      {
+        "home": {
+          "tid": 22,
+          "cid": 2,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4,
+          "loss": 0,
+          "placement": "LCK3"
+        },
+        "away": {
+          "tid": 52,
+          "cid": 5,
+          "won": 0,
+          "winp": 0.6666666666666666,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "loss": 0,
+          "placement": "WC2"
+        }
+      }
+    ],
+    [
+      {
+        "home": {
+          "tid": 32,
+          "cid": 3,
+          "won": 24,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 1,
+          "placement": "LPL1",
+          "loss": 0
+        },
+        "away": {
+          "tid": 34,
+          "cid": 3,
+          "won": 33,
+          "winp": 0.7727272727272727,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 6,
+          "loss": 0,
+          "placement": "LPL3"
+        }
+      },
+      {
+        "home": {
+          "tid": 32,
+          "cid": 3,
+          "won": 0,
+          "winp": 0.8636363636363636,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 3,
+          "placement": "LPL2",
+          "loss": 0
+        },
+        "away": {
+          "tid": 45,
+          "cid": 4,
+          "won": 0,
+          "winp": 0.9285714285714286,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 8,
+          "loss": 0,
+          "placement": "LMS1"
+        }
+      },
+      {
+        "home": {
+          "tid": 11,
+          "cid": 1,
+          "won": 3,
+          "winp": 0.8888888888888888,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 5,
+          "loss": 0,
+          "placement": "EU1"
+        },
+        "away": {
+          "tid": 13,
+          "cid": 1,
+          "won": 1,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 2,
+          "placement": "EU2",
+          "loss": 0
+        }
+      },
+      {
+        "home": {
+          "tid": 2,
+          "cid": 0,
+          "won": 1,
+          "winp": 0.7777777777777778,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 7,
+          "loss": 0,
+          "placement": "NA1"
+        },
+        "away": {
+          "tid": 20,
+          "cid": 2,
+          "won": 3,
+          "winp": 0.8333333333333334,
+          "pointsSpring": 0,
+          "pointsSummer": 0,
+          "pointsYear": 0,
+          "seed": 4,
+          "placement": "LCK1",
+          "loss": 0
+        }
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ]
+}

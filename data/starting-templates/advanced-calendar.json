@@ -1,0 +1,215 @@
+{
+  "version": 19,
+  "name": "Open Circuit · Advanced graph",
+  "profiles": [
+    {
+      "id": "na-modern",
+      "name": "North America · Open",
+      "mode": "single",
+      "from": 1900,
+      "to": 9999,
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "x": 40,
+          "y": 40
+        },
+        {
+          "id": "summer",
+          "type": "summer",
+          "x": 295,
+          "y": 40
+        },
+        {
+          "id": "summer-schedule",
+          "type": "roundRobin",
+          "x": 550,
+          "y": 40,
+          "rounds": 2,
+          "scope": "conference",
+          "conference": null
+        },
+        {
+          "id": "summerPlayoffs",
+          "type": "summerPlayoffs",
+          "x": 550,
+          "y": 214,
+          "replaceNative": true,
+          "extraTournament": {
+            "competitionId": "na-modern-championship",
+            "name": "Open Championship",
+            "plan": {
+              "version": 1,
+              "stages": [
+                {
+                  "type": "graph",
+                  "bestOf": 1,
+                  "advance": 1,
+                  "graph": {
+                    "version": 1,
+                    "name": "Eight-team reseed & conditional placement",
+                    "entrants": 8,
+                    "final": "m8",
+                    "schedule": "ready",
+                    "matches": [
+                      {
+                        "id": "m1",
+                        "name": "Quarterfinal 1",
+                        "a": "seed:1",
+                        "b": "seed:8",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m2",
+                        "name": "Quarterfinal 2",
+                        "a": "seed:2",
+                        "b": "seed:7",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m3",
+                        "name": "Quarterfinal 3",
+                        "a": "seed:3",
+                        "b": "seed:6",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m4",
+                        "name": "Quarterfinal 4",
+                        "a": "seed:4",
+                        "b": "seed:5",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m5",
+                        "name": "Reseeded semifinal 1",
+                        "a": "win:m1",
+                        "b": "win:m2",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m6",
+                        "name": "Reseeded semifinal 2",
+                        "a": "win:m3",
+                        "b": "win:m4",
+                        "bestOf": 3
+                      },
+                      {
+                        "id": "m7",
+                        "name": "Conditional bronze",
+                        "a": "loss:m5",
+                        "b": "loss:m6",
+                        "bestOf": 3,
+                        "condition": {
+                          "match": "m5",
+                          "winner": "b"
+                        }
+                      },
+                      {
+                        "id": "m8",
+                        "name": "Final",
+                        "a": "win:m5",
+                        "b": "win:m6",
+                        "bestOf": 5
+                      }
+                    ],
+                    "reseedPools": [
+                      [
+                        "m5",
+                        "m6"
+                      ]
+                    ],
+                    "placements": [
+                      "win:m8",
+                      "loss:m8",
+                      "win:m7",
+                      "loss:m7",
+                      "loss:m1",
+                      "loss:m2",
+                      "loss:m3",
+                      "loss:m4"
+                    ]
+                  }
+                }
+              ]
+            },
+            "selection": {
+              "scope": "pool",
+              "limit": 8,
+              "perConference": 0,
+              "sources": [
+                {
+                  "scope": "all",
+                  "take": 8
+                }
+              ]
+            },
+            "prestige": 2,
+            "prizes": [
+              1500,
+              500,
+              250,
+              100
+            ]
+          }
+        },
+        {
+          "id": "awards",
+          "type": "awards",
+          "x": 295,
+          "y": 214
+        },
+        {
+          "id": "resign",
+          "type": "resign",
+          "x": 40,
+          "y": 214
+        },
+        {
+          "id": "freeAgency",
+          "type": "freeAgency",
+          "x": 40,
+          "y": 388,
+          "days": 30
+        },
+        {
+          "id": "end",
+          "type": "end",
+          "x": 295,
+          "y": 388
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "summer"
+        },
+        {
+          "from": "summer",
+          "to": "summer-schedule"
+        },
+        {
+          "from": "summer-schedule",
+          "to": "summerPlayoffs"
+        },
+        {
+          "from": "summerPlayoffs",
+          "to": "awards"
+        },
+        {
+          "from": "awards",
+          "to": "resign"
+        },
+        {
+          "from": "resign",
+          "to": "freeAgency"
+        },
+        {
+          "from": "freeAgency",
+          "to": "end"
+        }
+      ]
+    }
+  ]
+}

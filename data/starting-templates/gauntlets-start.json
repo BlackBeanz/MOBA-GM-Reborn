@@ -1,0 +1,6174 @@
+{
+  "kind": "mobagm-compiled-start",
+  "version": 1,
+  "database": {
+    "kind": "mobagm-starting-database",
+    "version": 1,
+    "name": "Six-conference international database",
+    "teams": [
+      {
+        "tid": 0,
+        "region": "Aegis North",
+        "name": "Aegis",
+        "abbrev": "AGN",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d1a34d"
+      },
+      {
+        "tid": 1,
+        "region": "Vector Union",
+        "name": "Vector",
+        "abbrev": "VCU",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#387ccb"
+      },
+      {
+        "tid": 2,
+        "region": "Afterimage",
+        "name": "Afterimage",
+        "abbrev": "AFI",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#a97bdf"
+      },
+      {
+        "tid": 3,
+        "region": "Northline",
+        "name": "Northline",
+        "abbrev": "NLN",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#57b49b"
+      },
+      {
+        "tid": 4,
+        "region": "Atlas Forge",
+        "name": "Atlas",
+        "abbrev": "ATF",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d46f43"
+      },
+      {
+        "tid": 5,
+        "region": "Drift Circuit",
+        "name": "Drift",
+        "abbrev": "DFC",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#65b9e5"
+      },
+      {
+        "tid": 6,
+        "region": "Redshift",
+        "name": "Redshift",
+        "abbrev": "RDS",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#dc4b64"
+      },
+      {
+        "tid": 7,
+        "region": "Meridian Club",
+        "name": "Meridian",
+        "abbrev": "MDC",
+        "country": "NA",
+        "studioHomeCountry": "Canada",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#8d9ed1"
+      },
+      {
+        "tid": 8,
+        "region": "Static Bloom",
+        "name": "Static",
+        "abbrev": "STB",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d776bb"
+      },
+      {
+        "tid": 9,
+        "region": "Zero Hour",
+        "name": "Zero",
+        "abbrev": "ZHR",
+        "country": "NA",
+        "studioHomeCountry": "United States",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#929eac"
+      },
+      {
+        "tid": 10,
+        "region": "Vanta Collective",
+        "name": "Vanta",
+        "abbrev": "VCL",
+        "country": "EU",
+        "studioHomeCountry": "Germany",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#9098ce"
+      },
+      {
+        "tid": 11,
+        "region": "Nordspire",
+        "name": "Nordspire",
+        "abbrev": "NSP",
+        "country": "EU",
+        "studioHomeCountry": "Sweden",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#57a7c9"
+      },
+      {
+        "tid": 12,
+        "region": "Helix Union",
+        "name": "Helix",
+        "abbrev": "HXU",
+        "country": "EU",
+        "studioHomeCountry": "France",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#6bd2ab"
+      },
+      {
+        "tid": 13,
+        "region": "Mosaic Club",
+        "name": "Mosaic",
+        "abbrev": "MOS",
+        "country": "EU",
+        "studioHomeCountry": "Spain",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#ddae68"
+      },
+      {
+        "tid": 14,
+        "region": "Crownless",
+        "name": "Crownless",
+        "abbrev": "CRL",
+        "country": "EU",
+        "studioHomeCountry": "England",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#b791dd"
+      },
+      {
+        "tid": 15,
+        "region": "Lumen Forge",
+        "name": "Lumen",
+        "abbrev": "LMF",
+        "country": "EU",
+        "studioHomeCountry": "Portugal",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#e08e63"
+      },
+      {
+        "tid": 16,
+        "region": "Rook Division",
+        "name": "Rook",
+        "abbrev": "RKD",
+        "country": "EU",
+        "studioHomeCountry": "Poland",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#b7b8c2"
+      },
+      {
+        "tid": 17,
+        "region": "Velvet Arc",
+        "name": "Velvet",
+        "abbrev": "VLA",
+        "country": "EU",
+        "studioHomeCountry": "Italy",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#d17fa7"
+      },
+      {
+        "tid": 18,
+        "region": "Citadel West",
+        "name": "Citadel",
+        "abbrev": "CTW",
+        "country": "EU",
+        "studioHomeCountry": "Czech Republic",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#6388cf"
+      },
+      {
+        "tid": 19,
+        "region": "Fjordline",
+        "name": "Fjordline",
+        "abbrev": "FJL",
+        "country": "EU",
+        "studioHomeCountry": "Norway",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#68b6c3"
+      },
+      {
+        "tid": 20,
+        "region": "Hanbit Core",
+        "name": "Hanbit",
+        "abbrev": "HBC",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#5a9cd7"
+      },
+      {
+        "tid": 21,
+        "region": "Seoul Pulse",
+        "name": "Seoul",
+        "abbrev": "SLP",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#e06379"
+      },
+      {
+        "tid": 22,
+        "region": "Mirage Seoul",
+        "name": "Mirage",
+        "abbrev": "MRS",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#a794d7"
+      },
+      {
+        "tid": 23,
+        "region": "Haneul Division",
+        "name": "Haneul",
+        "abbrev": "HND",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#63b9db"
+      },
+      {
+        "tid": 24,
+        "region": "Blue Ember",
+        "name": "Blue",
+        "abbrev": "BEM",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#72b1e1"
+      },
+      {
+        "tid": 25,
+        "region": "Onyx Seoul",
+        "name": "Onyx",
+        "abbrev": "ONX",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#9b9db5"
+      },
+      {
+        "tid": 26,
+        "region": "Dokkaebi",
+        "name": "Dokkaebi",
+        "abbrev": "DKB",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#d5a451"
+      },
+      {
+        "tid": 27,
+        "region": "Sora Circuit",
+        "name": "Sora",
+        "abbrev": "SRC",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#77c6bd"
+      },
+      {
+        "tid": 28,
+        "region": "Nuri Force",
+        "name": "Nuri",
+        "abbrev": "NRF",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#78bc88"
+      },
+      {
+        "tid": 29,
+        "region": "Garam Nexus",
+        "name": "Garam",
+        "abbrev": "GNX",
+        "country": "KR",
+        "studioHomeCountry": "Korea",
+        "studioLanguage": "Korean",
+        "studioDefaultColor": "#ae85d4"
+      },
+      {
+        "tid": 30,
+        "region": "Jade Meridian",
+        "name": "Jade",
+        "abbrev": "JDM",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#65b89a"
+      },
+      {
+        "tid": 31,
+        "region": "Tianhe Club",
+        "name": "Tianhe",
+        "abbrev": "THC",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#739be4"
+      },
+      {
+        "tid": 32,
+        "region": "Qilin Arc",
+        "name": "Qilin",
+        "abbrev": "QLA",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#d6ae58"
+      },
+      {
+        "tid": 33,
+        "region": "Red Lantern",
+        "name": "Red",
+        "abbrev": "RLN",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#d54f55"
+      },
+      {
+        "tid": 34,
+        "region": "Longyun",
+        "name": "Longyun",
+        "abbrev": "LYN",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#84a0d3"
+      },
+      {
+        "tid": 35,
+        "region": "Yunhai",
+        "name": "Yunhai",
+        "abbrev": "YHI",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#67bbd3"
+      },
+      {
+        "tid": 36,
+        "region": "Baiyu",
+        "name": "Baiyu",
+        "abbrev": "BYU",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#cbd4de"
+      },
+      {
+        "tid": 37,
+        "region": "Minghuo",
+        "name": "Minghuo",
+        "abbrev": "MHU",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#e88a51"
+      },
+      {
+        "tid": 38,
+        "region": "Shanhai",
+        "name": "Shanhai",
+        "abbrev": "SHI",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#579fa6"
+      },
+      {
+        "tid": 39,
+        "region": "Xinghe",
+        "name": "Xinghe",
+        "abbrev": "XHE",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#9b83dc"
+      },
+      {
+        "tid": 40,
+        "region": "Lian Core",
+        "name": "Lian",
+        "abbrev": "LNC",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#d78cba"
+      },
+      {
+        "tid": 41,
+        "region": "Fenglin",
+        "name": "Fenglin",
+        "abbrev": "FLN",
+        "country": "CN",
+        "studioHomeCountry": "China",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#8abd78"
+      },
+      {
+        "tid": 42,
+        "region": "Formosa Pulse",
+        "name": "Formosa",
+        "abbrev": "FMP",
+        "country": "TW",
+        "studioHomeCountry": "Taiwan",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#56b1a3"
+      },
+      {
+        "tid": 43,
+        "region": "Taipei Nova",
+        "name": "Taipei",
+        "abbrev": "TPN",
+        "country": "TW",
+        "studioHomeCountry": "Taiwan",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#d68b66"
+      },
+      {
+        "tid": 44,
+        "region": "Lantern Coast",
+        "name": "Lantern",
+        "abbrev": "LCO",
+        "country": "TW",
+        "studioHomeCountry": "Hong Kong",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#dbb65b"
+      },
+      {
+        "tid": 45,
+        "region": "Jade Current",
+        "name": "Jade",
+        "abbrev": "JCU",
+        "country": "TW",
+        "studioHomeCountry": "Taiwan",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#80c191"
+      },
+      {
+        "tid": 46,
+        "region": "Eastwave",
+        "name": "Eastwave",
+        "abbrev": "EWV",
+        "country": "TW",
+        "studioHomeCountry": "Macao",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#649fda"
+      },
+      {
+        "tid": 47,
+        "region": "Harbor Arc",
+        "name": "Harbor",
+        "abbrev": "HBA",
+        "country": "TW",
+        "studioHomeCountry": "Taiwan",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#a28bda"
+      },
+      {
+        "tid": 48,
+        "region": "Orchid Line",
+        "name": "Orchid",
+        "abbrev": "OCL",
+        "country": "TW",
+        "studioHomeCountry": "Taiwan",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#d58fbf"
+      },
+      {
+        "tid": 49,
+        "region": "Tidal Core",
+        "name": "Tidal",
+        "abbrev": "TDC2",
+        "country": "TW",
+        "studioHomeCountry": "Hong Kong",
+        "studioLanguage": "Chinese",
+        "studioDefaultColor": "#70beca"
+      },
+      {
+        "tid": 50,
+        "region": "Manila Current",
+        "name": "Manila",
+        "abbrev": "MNL",
+        "country": "SEA",
+        "studioHomeCountry": "Philippines",
+        "studioLanguage": "Filipino",
+        "studioDefaultColor": "#6e9dde"
+      },
+      {
+        "tid": 51,
+        "region": "Kumo Core",
+        "name": "Kumo",
+        "abbrev": "KMC",
+        "country": "JP",
+        "studioHomeCountry": "Japan",
+        "studioLanguage": "Japanese",
+        "studioDefaultColor": "#9aabd6"
+      },
+      {
+        "tid": 52,
+        "region": "Norte Nexo",
+        "name": "Norte",
+        "abbrev": "NNX",
+        "country": "LatAm",
+        "studioHomeCountry": "Mexico",
+        "studioLanguage": "Spanish",
+        "studioDefaultColor": "#68bba0"
+      },
+      {
+        "tid": 53,
+        "region": "Anka Union",
+        "name": "Anka",
+        "abbrev": "ANK",
+        "country": "TR",
+        "studioHomeCountry": "Turkey",
+        "studioLanguage": "Turkish",
+        "studioDefaultColor": "#df7663"
+      },
+      {
+        "tid": 54,
+        "region": "Southbank",
+        "name": "Southbank",
+        "abbrev": "SBX",
+        "country": "OCE",
+        "studioHomeCountry": "Australia",
+        "studioLanguage": "English",
+        "studioDefaultColor": "#629ed7"
+      },
+      {
+        "tid": 55,
+        "region": "Aurora Sul",
+        "name": "Aurora",
+        "abbrev": "AUS",
+        "country": "BR",
+        "studioHomeCountry": "Brazil",
+        "studioLanguage": "Portuguese",
+        "studioDefaultColor": "#77ba9c"
+      },
+      {
+        "tid": 56,
+        "region": "Volna Core",
+        "name": "Volna",
+        "abbrev": "VLC2",
+        "country": "CIS",
+        "studioHomeCountry": "Russia",
+        "studioLanguage": "Russian",
+        "studioDefaultColor": "#619ecf"
+      }
+    ],
+    "players": [
+      {
+        "pid": 0,
+        "tid": 0,
+        "firstName": "Jayden",
+        "lastName": "Carter",
+        "userID": "Tracefield3",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 1,
+        "tid": 0,
+        "firstName": "Carter",
+        "lastName": "Nguyen",
+        "userID": "Shadesignal",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 2,
+        "tid": 0,
+        "firstName": "Jordan",
+        "lastName": "Morgan",
+        "userID": "Pulseorbit",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 3,
+        "tid": 0,
+        "firstName": "Mason",
+        "lastName": "Brooks",
+        "userID": "Helio",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 4,
+        "tid": 0,
+        "firstName": "Liam",
+        "lastName": "Hayes",
+        "userID": "Solbloom",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 5,
+        "tid": 1,
+        "firstName": "Jayden",
+        "lastName": "Carter",
+        "userID": "Pivotwave",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 6,
+        "tid": 1,
+        "firstName": "Elijah",
+        "lastName": "Walker",
+        "userID": "Cipherbloom42",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 7,
+        "tid": 1,
+        "firstName": "Mason",
+        "lastName": "Walker",
+        "userID": "Berylcore",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 8,
+        "tid": 1,
+        "firstName": "Jayden",
+        "lastName": "Walker",
+        "userID": "Reedlow94",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 9,
+        "tid": 1,
+        "firstName": "Carter",
+        "lastName": "Carter",
+        "userID": "Reedarc",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 10,
+        "tid": 2,
+        "firstName": "Liam",
+        "lastName": "Chen",
+        "userID": "Glyphbloom65",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 11,
+        "tid": 2,
+        "firstName": "Liam",
+        "lastName": "Tremblay",
+        "userID": "Helioveil",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 12,
+        "tid": 2,
+        "firstName": "Gabriel",
+        "lastName": "Roy",
+        "userID": "Pivotlock",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 13,
+        "tid": 2,
+        "firstName": "Noah",
+        "lastName": "Martin",
+        "userID": "Glintfrost",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 14,
+        "tid": 2,
+        "firstName": "Gabriel",
+        "lastName": "Chen",
+        "userID": "Vapordrift",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 15,
+        "tid": 3,
+        "firstName": "Liam",
+        "lastName": "Chen",
+        "userID": "Tideline92",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 16,
+        "tid": 3,
+        "firstName": "Nathan",
+        "lastName": "Tremblay",
+        "userID": "Runerise",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 17,
+        "tid": 3,
+        "firstName": "Noah",
+        "lastName": "Singh",
+        "userID": "Picoglint",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 18,
+        "tid": 3,
+        "firstName": "Félix",
+        "lastName": "Chen",
+        "userID": "Staticshade",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 19,
+        "tid": 3,
+        "firstName": "Owen",
+        "lastName": "Singh",
+        "userID": "Cedarscope28",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 20,
+        "tid": 4,
+        "firstName": "Mason",
+        "lastName": "Morgan",
+        "userID": "Aeroveil",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 21,
+        "tid": 4,
+        "firstName": "Carter",
+        "lastName": "Bennett",
+        "userID": "Horizonsignal15",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 22,
+        "tid": 4,
+        "firstName": "Liam",
+        "lastName": "Nguyen",
+        "userID": "Raveltide",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 23,
+        "tid": 4,
+        "firstName": "Noah",
+        "lastName": "Walker",
+        "userID": "Archue81",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 24,
+        "tid": 4,
+        "firstName": "Liam",
+        "lastName": "Reed",
+        "userID": "Sorawave",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 25,
+        "tid": 5,
+        "firstName": "Noah",
+        "lastName": "Walker",
+        "userID": "Kairoline82",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 26,
+        "tid": 5,
+        "firstName": "Noah",
+        "lastName": "Reed",
+        "userID": "Mantishue",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 27,
+        "tid": 5,
+        "firstName": "Elijah",
+        "lastName": "Nguyen",
+        "userID": "Amberveil55",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 28,
+        "tid": 5,
+        "firstName": "Mason",
+        "lastName": "Hayes",
+        "userID": "Somairis",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 29,
+        "tid": 5,
+        "firstName": "Mason",
+        "lastName": "Reed",
+        "userID": "Ledgezen17",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 30,
+        "tid": 6,
+        "firstName": "Liam",
+        "lastName": "Carter",
+        "userID": "Brimrise",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 31,
+        "tid": 6,
+        "firstName": "Miles",
+        "lastName": "Morgan",
+        "userID": "Aeroloop",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 32,
+        "tid": 6,
+        "firstName": "Elijah",
+        "lastName": "Brooks",
+        "userID": "Galelock8",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 33,
+        "tid": 6,
+        "firstName": "Jayden",
+        "lastName": "Nguyen",
+        "userID": "Boltpath",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 34,
+        "tid": 6,
+        "firstName": "Jayden",
+        "lastName": "Rivera",
+        "userID": "Lunarfrost",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 35,
+        "tid": 7,
+        "firstName": "Gabriel",
+        "lastName": "Roy",
+        "userID": "Fluxsignal45",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 36,
+        "tid": 7,
+        "firstName": "Gabriel",
+        "lastName": "Martin",
+        "userID": "Sablelow",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 37,
+        "tid": 7,
+        "firstName": "Owen",
+        "lastName": "Singh",
+        "userID": "Cobaltpulse",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 38,
+        "tid": 7,
+        "firstName": "Owen",
+        "lastName": "Tremblay",
+        "userID": "Jadeecho",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 39,
+        "tid": 7,
+        "firstName": "Lucas",
+        "lastName": "Bouchard",
+        "userID": "Tempobloom78",
+        "country": "Canada",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 40,
+        "tid": 8,
+        "firstName": "Jayden",
+        "lastName": "Rivera",
+        "userID": "Surgedrift85",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 41,
+        "tid": 8,
+        "firstName": "Mason",
+        "lastName": "Bennett",
+        "userID": "Hazeshift95",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 42,
+        "tid": 8,
+        "firstName": "Noah",
+        "lastName": "Hayes",
+        "userID": "Ciphercrest53",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 43,
+        "tid": 8,
+        "firstName": "Liam",
+        "lastName": "Kim",
+        "userID": "Fluxcrest",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 44,
+        "tid": 8,
+        "firstName": "Liam",
+        "lastName": "Bennett",
+        "userID": "Beryllow",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 45,
+        "tid": 9,
+        "firstName": "Elijah",
+        "lastName": "Bennett",
+        "userID": "Fluxpeak5",
+        "country": "United States",
+        "residency": "NA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 46,
+        "tid": 9,
+        "firstName": "Carter",
+        "lastName": "Morgan",
+        "userID": "Novaglint",
+        "country": "United States",
+        "residency": "NA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 47,
+        "tid": 9,
+        "firstName": "Noah",
+        "lastName": "Carter",
+        "userID": "Aetherarc",
+        "country": "United States",
+        "residency": "NA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 48,
+        "tid": 9,
+        "firstName": "Jayden",
+        "lastName": "Hayes",
+        "userID": "Crux",
+        "country": "United States",
+        "residency": "NA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 49,
+        "tid": 9,
+        "firstName": "Carter",
+        "lastName": "Rivera",
+        "userID": "Pulsenova",
+        "country": "United States",
+        "residency": "NA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 50,
+        "tid": 10,
+        "firstName": "Julian",
+        "lastName": "Klein",
+        "userID": "Onyx",
+        "country": "Germany",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "German"
+        ]
+      },
+      {
+        "pid": 51,
+        "tid": 10,
+        "firstName": "Julian",
+        "lastName": "Weber",
+        "userID": "Ledgerise",
+        "country": "Germany",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "German"
+        ]
+      },
+      {
+        "pid": 52,
+        "tid": 10,
+        "firstName": "Finn",
+        "lastName": "Wolf",
+        "userID": "Heliofrost",
+        "country": "Germany",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "German"
+        ]
+      },
+      {
+        "pid": 53,
+        "tid": 10,
+        "firstName": "Jonas",
+        "lastName": "Weber",
+        "userID": "Heliotide",
+        "country": "Germany",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "German"
+        ]
+      },
+      {
+        "pid": 54,
+        "tid": 10,
+        "firstName": "Jonas",
+        "lastName": "Fischer",
+        "userID": "Sereincrest",
+        "country": "Germany",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "German"
+        ]
+      },
+      {
+        "pid": 55,
+        "tid": 11,
+        "firstName": "Filip",
+        "lastName": "Lindberg",
+        "userID": "Covespark",
+        "country": "Sweden",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Swedish"
+        ]
+      },
+      {
+        "pid": 56,
+        "tid": 11,
+        "firstName": "Axel",
+        "lastName": "Andersson",
+        "userID": "Fablefrost10",
+        "country": "Sweden",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Swedish"
+        ]
+      },
+      {
+        "pid": 57,
+        "tid": 11,
+        "firstName": "Elias",
+        "lastName": "Berg",
+        "userID": "Phasesignal",
+        "country": "Sweden",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Swedish"
+        ]
+      },
+      {
+        "pid": 58,
+        "tid": 11,
+        "firstName": "Elias",
+        "lastName": "Johansson",
+        "userID": "Halodrift34",
+        "country": "Sweden",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Swedish"
+        ]
+      },
+      {
+        "pid": 59,
+        "tid": 11,
+        "firstName": "Hugo",
+        "lastName": "Lindberg",
+        "userID": "Phasenova",
+        "country": "Sweden",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Swedish"
+        ]
+      },
+      {
+        "pid": 60,
+        "tid": 12,
+        "firstName": "Gabriel",
+        "lastName": "Laurent",
+        "userID": "Aerodusk",
+        "country": "France",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "French"
+        ]
+      },
+      {
+        "pid": 61,
+        "tid": 12,
+        "firstName": "Louis",
+        "lastName": "Moreau",
+        "userID": "Beryllow79",
+        "country": "France",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "French"
+        ]
+      },
+      {
+        "pid": 62,
+        "tid": 12,
+        "firstName": "Hugo",
+        "lastName": "Robert",
+        "userID": "Oxidemist",
+        "country": "France",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "French"
+        ]
+      },
+      {
+        "pid": 63,
+        "tid": 12,
+        "firstName": "Arthur",
+        "lastName": "Dubois",
+        "userID": "Kairopath20",
+        "country": "France",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "French"
+        ]
+      },
+      {
+        "pid": 64,
+        "tid": 12,
+        "firstName": "Jules",
+        "lastName": "Laurent",
+        "userID": "Phasedash46",
+        "country": "France",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "French"
+        ]
+      },
+      {
+        "pid": 65,
+        "tid": 13,
+        "firstName": "Pablo",
+        "lastName": "Torres",
+        "userID": "Pearlfrost57",
+        "country": "Spain",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 66,
+        "tid": 13,
+        "firstName": "Diego",
+        "lastName": "Romero",
+        "userID": "Omenforge",
+        "country": "Spain",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 67,
+        "tid": 13,
+        "firstName": "Hugo",
+        "lastName": "García",
+        "userID": "Cobaltpeak",
+        "country": "Spain",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 68,
+        "tid": 13,
+        "firstName": "Hugo",
+        "lastName": "García",
+        "userID": "Stellarveil34",
+        "country": "Spain",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 69,
+        "tid": 13,
+        "firstName": "Martín",
+        "lastName": "López",
+        "userID": "Fennzen9",
+        "country": "Spain",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 70,
+        "tid": 14,
+        "firstName": "Alfie",
+        "lastName": "Clarke",
+        "userID": "Hexrise",
+        "country": "England",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 71,
+        "tid": 14,
+        "firstName": "Alfie",
+        "lastName": "Clarke",
+        "userID": "Sagesignal17",
+        "country": "England",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 72,
+        "tid": 14,
+        "firstName": "Jack",
+        "lastName": "Wright",
+        "userID": "Shardshift",
+        "country": "England",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 73,
+        "tid": 14,
+        "firstName": "Alfie",
+        "lastName": "Cooper",
+        "userID": "Orchiddrift26",
+        "country": "England",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 74,
+        "tid": 14,
+        "firstName": "Harry",
+        "lastName": "Wood",
+        "userID": "Silkwave46",
+        "country": "England",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 75,
+        "tid": 15,
+        "firstName": "Tiago",
+        "lastName": "Oliveira",
+        "userID": "Silksignal52",
+        "country": "Portugal",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 76,
+        "tid": 15,
+        "firstName": "Diogo",
+        "lastName": "Costa",
+        "userID": "Cometorbit",
+        "country": "Portugal",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 77,
+        "tid": 15,
+        "firstName": "Diogo",
+        "lastName": "Rodrigues",
+        "userID": "Vegarune",
+        "country": "Portugal",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 78,
+        "tid": 15,
+        "firstName": "Diogo",
+        "lastName": "Costa",
+        "userID": "Wavefrost",
+        "country": "Portugal",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 79,
+        "tid": 15,
+        "firstName": "Diogo",
+        "lastName": "Silva",
+        "userID": "Nexusframe57",
+        "country": "Portugal",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 80,
+        "tid": 16,
+        "firstName": "Jan",
+        "lastName": "Szymański",
+        "userID": "Koadusk",
+        "country": "Poland",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Polish"
+        ]
+      },
+      {
+        "pid": 81,
+        "tid": 16,
+        "firstName": "Piotr",
+        "lastName": "Zieliński",
+        "userID": "Shadedash",
+        "country": "Poland",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Polish"
+        ]
+      },
+      {
+        "pid": 82,
+        "tid": 16,
+        "firstName": "Oskar",
+        "lastName": "Nowak",
+        "userID": "Mistglint",
+        "country": "Poland",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Polish"
+        ]
+      },
+      {
+        "pid": 83,
+        "tid": 16,
+        "firstName": "Oskar",
+        "lastName": "Zieliński",
+        "userID": "Sorakite",
+        "country": "Poland",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Polish"
+        ]
+      },
+      {
+        "pid": 84,
+        "tid": 16,
+        "firstName": "Oskar",
+        "lastName": "Kowalski",
+        "userID": "Wavesignal71",
+        "country": "Poland",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Polish"
+        ]
+      },
+      {
+        "pid": 85,
+        "tid": 17,
+        "firstName": "Matteo",
+        "lastName": "Esposito",
+        "userID": "Indigofield",
+        "country": "Italy",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Italian"
+        ]
+      },
+      {
+        "pid": 86,
+        "tid": 17,
+        "firstName": "Matteo",
+        "lastName": "Bianchi",
+        "userID": "Mistbit",
+        "country": "Italy",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Italian"
+        ]
+      },
+      {
+        "pid": 87,
+        "tid": 17,
+        "firstName": "Alessandro",
+        "lastName": "Ferrari",
+        "userID": "Thornrune",
+        "country": "Italy",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Italian"
+        ]
+      },
+      {
+        "pid": 88,
+        "tid": 17,
+        "firstName": "Luca",
+        "lastName": "Russo",
+        "userID": "Aurabeam",
+        "country": "Italy",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Italian"
+        ]
+      },
+      {
+        "pid": 89,
+        "tid": 17,
+        "firstName": "Leonardo",
+        "lastName": "Marino",
+        "userID": "Surgeline57",
+        "country": "Italy",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Italian"
+        ]
+      },
+      {
+        "pid": 90,
+        "tid": 18,
+        "firstName": "Matěj",
+        "lastName": "Černý",
+        "userID": "Reedmist22",
+        "country": "Czech Republic",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Czech"
+        ]
+      },
+      {
+        "pid": 91,
+        "tid": 18,
+        "firstName": "Filip",
+        "lastName": "Veselý",
+        "userID": "Cantoline15",
+        "country": "Czech Republic",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Czech"
+        ]
+      },
+      {
+        "pid": 92,
+        "tid": 18,
+        "firstName": "Filip",
+        "lastName": "Novák",
+        "userID": "Micamark54",
+        "country": "Czech Republic",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Czech"
+        ]
+      },
+      {
+        "pid": 93,
+        "tid": 18,
+        "firstName": "Ondřej",
+        "lastName": "Kučera",
+        "userID": "Slateglint",
+        "country": "Czech Republic",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Czech"
+        ]
+      },
+      {
+        "pid": 94,
+        "tid": 18,
+        "firstName": "Matěj",
+        "lastName": "Dvořák",
+        "userID": "Ravelpath",
+        "country": "Czech Republic",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Czech"
+        ]
+      },
+      {
+        "pid": 95,
+        "tid": 19,
+        "firstName": "Magnus",
+        "lastName": "Nilsen",
+        "userID": "Hazescope53",
+        "country": "Norway",
+        "residency": "EU",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Norwegian"
+        ]
+      },
+      {
+        "pid": 96,
+        "tid": 19,
+        "firstName": "Henrik",
+        "lastName": "Andersen",
+        "userID": "Thornbloom93",
+        "country": "Norway",
+        "residency": "EU",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Norwegian"
+        ]
+      },
+      {
+        "pid": 97,
+        "tid": 19,
+        "firstName": "Emil",
+        "lastName": "Berg",
+        "userID": "Driftpath",
+        "country": "Norway",
+        "residency": "EU",
+        "role": "MID",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Norwegian"
+        ]
+      },
+      {
+        "pid": 98,
+        "tid": 19,
+        "firstName": "Lars",
+        "lastName": "Hansen",
+        "userID": "Prismtide73",
+        "country": "Norway",
+        "residency": "EU",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Norwegian"
+        ]
+      },
+      {
+        "pid": 99,
+        "tid": 19,
+        "firstName": "Henrik",
+        "lastName": "Berg",
+        "userID": "Rainflux",
+        "country": "Norway",
+        "residency": "EU",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Norwegian"
+        ]
+      },
+      {
+        "pid": 100,
+        "tid": 20,
+        "firstName": "Ji-ho",
+        "lastName": "Kang",
+        "userID": "Onyxorbit74",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 101,
+        "tid": 20,
+        "firstName": "Jun-seo",
+        "lastName": "Han",
+        "userID": "Cedarsignal",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 102,
+        "tid": 20,
+        "firstName": "Hyun-woo",
+        "lastName": "Han",
+        "userID": "Ionframe",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 103,
+        "tid": 20,
+        "firstName": "Min-jun",
+        "lastName": "Kim",
+        "userID": "Duskgrid",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 104,
+        "tid": 20,
+        "firstName": "Jun-seo",
+        "lastName": "Park",
+        "userID": "Yukishift27",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 105,
+        "tid": 21,
+        "firstName": "Do-yun",
+        "lastName": "Jung",
+        "userID": "Driftsignal",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 106,
+        "tid": 21,
+        "firstName": "Min-jun",
+        "lastName": "Kang",
+        "userID": "Sereinecho",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 107,
+        "tid": 21,
+        "firstName": "Si-woo",
+        "lastName": "Choi",
+        "userID": "Cobaltscope80",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 108,
+        "tid": 21,
+        "firstName": "Si-woo",
+        "lastName": "Yoon",
+        "userID": "Anchorlow32",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 109,
+        "tid": 21,
+        "firstName": "Ji-ho",
+        "lastName": "Kim",
+        "userID": "Raindrift",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 110,
+        "tid": 22,
+        "firstName": "Seo-jun",
+        "lastName": "Lee",
+        "userID": "Sparkwave",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 111,
+        "tid": 22,
+        "firstName": "Do-yun",
+        "lastName": "Han",
+        "userID": "Fabledash",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 112,
+        "tid": 22,
+        "firstName": "Jun-seo",
+        "lastName": "Kang",
+        "userID": "Prismbloom",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 113,
+        "tid": 22,
+        "firstName": "Ji-ho",
+        "lastName": "Kang",
+        "userID": "Omenshade58",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 114,
+        "tid": 22,
+        "firstName": "Do-yun",
+        "lastName": "Kim",
+        "userID": "Spirebloom",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 115,
+        "tid": 23,
+        "firstName": "Tae-hyun",
+        "lastName": "Yoon",
+        "userID": "Serein",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 116,
+        "tid": 23,
+        "firstName": "Ji-ho",
+        "lastName": "Han",
+        "userID": "Thorndrift",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 117,
+        "tid": 23,
+        "firstName": "Si-woo",
+        "lastName": "Kim",
+        "userID": "Akariorbit81",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 118,
+        "tid": 23,
+        "firstName": "Hyun-woo",
+        "lastName": "Choi",
+        "userID": "Pivotfrost97",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 119,
+        "tid": 23,
+        "firstName": "Hyun-woo",
+        "lastName": "Park",
+        "userID": "Neonfrost71",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 120,
+        "tid": 24,
+        "firstName": "Tae-hyun",
+        "lastName": "Choi",
+        "userID": "Sagebloom",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 121,
+        "tid": 24,
+        "firstName": "Tae-hyun",
+        "lastName": "Lee",
+        "userID": "Epochshift",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 122,
+        "tid": 24,
+        "firstName": "Jun-seo",
+        "lastName": "Jung",
+        "userID": "Kairoveil",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 123,
+        "tid": 24,
+        "firstName": "Hyun-woo",
+        "lastName": "Yoon",
+        "userID": "Wrenshift61",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 124,
+        "tid": 24,
+        "firstName": "Jun-seo",
+        "lastName": "Kim",
+        "userID": "Kairokite",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 125,
+        "tid": 25,
+        "firstName": "Jun-seo",
+        "lastName": "Lee",
+        "userID": "Larkloop86",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 126,
+        "tid": 25,
+        "firstName": "Tae-hyun",
+        "lastName": "Han",
+        "userID": "Duskglint61",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 127,
+        "tid": 25,
+        "firstName": "Do-yun",
+        "lastName": "Park",
+        "userID": "Somadash94",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 128,
+        "tid": 25,
+        "firstName": "Do-yun",
+        "lastName": "Jung",
+        "userID": "Larksignal",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 129,
+        "tid": 25,
+        "firstName": "Ji-ho",
+        "lastName": "Lee",
+        "userID": "Apexwave",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 130,
+        "tid": 26,
+        "firstName": "Hyun-woo",
+        "lastName": "Kim",
+        "userID": "Halo",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 131,
+        "tid": 26,
+        "firstName": "Min-jun",
+        "lastName": "Jung",
+        "userID": "Kitehue",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 132,
+        "tid": 26,
+        "firstName": "Jun-seo",
+        "lastName": "Park",
+        "userID": "Boltcrest95",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 133,
+        "tid": 26,
+        "firstName": "Ji-ho",
+        "lastName": "Park",
+        "userID": "Onyxframe10",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 134,
+        "tid": 26,
+        "firstName": "Si-woo",
+        "lastName": "Kim",
+        "userID": "Vergeiris52",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 135,
+        "tid": 27,
+        "firstName": "Min-jun",
+        "lastName": "Jung",
+        "userID": "Pearlshift36",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 136,
+        "tid": 27,
+        "firstName": "Ji-ho",
+        "lastName": "Park",
+        "userID": "Atlasrune",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 137,
+        "tid": 27,
+        "firstName": "Ji-ho",
+        "lastName": "Kim",
+        "userID": "Waveline",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 138,
+        "tid": 27,
+        "firstName": "Min-jun",
+        "lastName": "Yoon",
+        "userID": "Yukiecho",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 139,
+        "tid": 27,
+        "firstName": "Jun-seo",
+        "lastName": "Yoon",
+        "userID": "Tideflux79",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 140,
+        "tid": 28,
+        "firstName": "Ji-ho",
+        "lastName": "Kang",
+        "userID": "Stratakite",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 141,
+        "tid": 28,
+        "firstName": "Seo-jun",
+        "lastName": "Choi",
+        "userID": "Cairnfield",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 142,
+        "tid": 28,
+        "firstName": "Min-jun",
+        "lastName": "Han",
+        "userID": "Altosignal",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 143,
+        "tid": 28,
+        "firstName": "Hyun-woo",
+        "lastName": "Park",
+        "userID": "Zenithtide",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 144,
+        "tid": 28,
+        "firstName": "Ji-ho",
+        "lastName": "Lee",
+        "userID": "Azureshade",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 145,
+        "tid": 29,
+        "firstName": "Hyun-woo",
+        "lastName": "Yoon",
+        "userID": "Ambermark",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 146,
+        "tid": 29,
+        "firstName": "Tae-hyun",
+        "lastName": "Kim",
+        "userID": "Rimeforge",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 147,
+        "tid": 29,
+        "firstName": "Si-woo",
+        "lastName": "Kang",
+        "userID": "Prismdrift32",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 148,
+        "tid": 29,
+        "firstName": "Ji-ho",
+        "lastName": "Choi",
+        "userID": "Cedarhue78",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 149,
+        "tid": 29,
+        "firstName": "Tae-hyun",
+        "lastName": "Choi",
+        "userID": "Sableshift",
+        "country": "Korea",
+        "residency": "KR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Korean"
+        ]
+      },
+      {
+        "pid": 150,
+        "tid": 30,
+        "firstName": "Junjie",
+        "lastName": "Zhao",
+        "userID": "Cedarpath",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 151,
+        "tid": 30,
+        "firstName": "Yuchen",
+        "lastName": "Zhang",
+        "userID": "Motemist",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 152,
+        "tid": 30,
+        "firstName": "Jiahao",
+        "lastName": "Liu",
+        "userID": "Lunarframe",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 153,
+        "tid": 30,
+        "firstName": "Zihan",
+        "lastName": "Wang",
+        "userID": "Zephyrframe",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 154,
+        "tid": 30,
+        "firstName": "Zeyu",
+        "lastName": "Liu",
+        "userID": "Pearlgrid88",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 155,
+        "tid": 31,
+        "firstName": "Yuchen",
+        "lastName": "Chen",
+        "userID": "Tracebeam42",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 156,
+        "tid": 31,
+        "firstName": "Jiahao",
+        "lastName": "Wang",
+        "userID": "Mesaarc",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 157,
+        "tid": 31,
+        "firstName": "Junjie",
+        "lastName": "Zhang",
+        "userID": "Irisorbit",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 158,
+        "tid": 31,
+        "firstName": "Junjie",
+        "lastName": "Chen",
+        "userID": "Namipath36",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 159,
+        "tid": 31,
+        "firstName": "Zihan",
+        "lastName": "Chen",
+        "userID": "Novamark",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 160,
+        "tid": 32,
+        "firstName": "Yuchen",
+        "lastName": "Yang",
+        "userID": "Solrise",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 161,
+        "tid": 32,
+        "firstName": "Yuchen",
+        "lastName": "Wang",
+        "userID": "Brimfield53",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 162,
+        "tid": 32,
+        "firstName": "Jiahao",
+        "lastName": "Zhao",
+        "userID": "Mistshade",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 163,
+        "tid": 32,
+        "firstName": "Zeyu",
+        "lastName": "Chen",
+        "userID": "Quillline85",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 164,
+        "tid": 32,
+        "firstName": "Junjie",
+        "lastName": "Li",
+        "userID": "Jolt",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 165,
+        "tid": 33,
+        "firstName": "Jiahao",
+        "lastName": "Chen",
+        "userID": "Orchidglint",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 166,
+        "tid": 33,
+        "firstName": "Mingyu",
+        "lastName": "Chen",
+        "userID": "Nami",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 167,
+        "tid": 33,
+        "firstName": "Zihan",
+        "lastName": "Liu",
+        "userID": "Taroscope53",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 168,
+        "tid": 33,
+        "firstName": "Zeyu",
+        "lastName": "Yang",
+        "userID": "Lumeniris",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 169,
+        "tid": 33,
+        "firstName": "Yifan",
+        "lastName": "Chen",
+        "userID": "Fableglint",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 170,
+        "tid": 34,
+        "firstName": "Zihan",
+        "lastName": "Zhang",
+        "userID": "Amberiris36",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 171,
+        "tid": 34,
+        "firstName": "Jiahao",
+        "lastName": "Liu",
+        "userID": "Apexrise",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 172,
+        "tid": 34,
+        "firstName": "Jiahao",
+        "lastName": "Wang",
+        "userID": "Noctcore82",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 173,
+        "tid": 34,
+        "firstName": "Junjie",
+        "lastName": "Wang",
+        "userID": "Hexmist",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 174,
+        "tid": 34,
+        "firstName": "Jiahao",
+        "lastName": "Yang",
+        "userID": "Galemark52",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 175,
+        "tid": 35,
+        "firstName": "Zihan",
+        "lastName": "Liu",
+        "userID": "Onyxbit16",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 176,
+        "tid": 35,
+        "firstName": "Haoran",
+        "lastName": "Wang",
+        "userID": "Mistrune",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 177,
+        "tid": 35,
+        "firstName": "Yuchen",
+        "lastName": "Zhao",
+        "userID": "Nimbuscrest21",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 178,
+        "tid": 35,
+        "firstName": "Zeyu",
+        "lastName": "Liu",
+        "userID": "Valeveil",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 179,
+        "tid": 35,
+        "firstName": "Zihan",
+        "lastName": "Chen",
+        "userID": "Staticflux72",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 180,
+        "tid": 36,
+        "firstName": "Junjie",
+        "lastName": "Huang",
+        "userID": "Quartzrise",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 181,
+        "tid": 36,
+        "firstName": "Zihan",
+        "lastName": "Yang",
+        "userID": "Cometrune",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 182,
+        "tid": 36,
+        "firstName": "Jiahao",
+        "lastName": "Liu",
+        "userID": "Tidesignal78",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 183,
+        "tid": 36,
+        "firstName": "Zeyu",
+        "lastName": "Huang",
+        "userID": "Zephyrfrost91",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 184,
+        "tid": 36,
+        "firstName": "Junjie",
+        "lastName": "Liu",
+        "userID": "Wispbit",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 185,
+        "tid": 37,
+        "firstName": "Haoran",
+        "lastName": "Zhao",
+        "userID": "Nexusiris79",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 186,
+        "tid": 37,
+        "firstName": "Yuchen",
+        "lastName": "Li",
+        "userID": "Relayglint",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 187,
+        "tid": 37,
+        "firstName": "Zihan",
+        "lastName": "Yang",
+        "userID": "Solscope",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 188,
+        "tid": 37,
+        "firstName": "Yifan",
+        "lastName": "Wang",
+        "userID": "Fluxnova97",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 189,
+        "tid": 37,
+        "firstName": "Jiahao",
+        "lastName": "Zhang",
+        "userID": "Mantisflux69",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 190,
+        "tid": 38,
+        "firstName": "Haoran",
+        "lastName": "Huang",
+        "userID": "Aether",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 191,
+        "tid": 38,
+        "firstName": "Yifan",
+        "lastName": "Huang",
+        "userID": "Deltakite36",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 192,
+        "tid": 38,
+        "firstName": "Zeyu",
+        "lastName": "Yang",
+        "userID": "Lunar",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 193,
+        "tid": 38,
+        "firstName": "Junjie",
+        "lastName": "Liu",
+        "userID": "Orchidbeam",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 194,
+        "tid": 38,
+        "firstName": "Junjie",
+        "lastName": "Wang",
+        "userID": "Azurebit",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 195,
+        "tid": 39,
+        "firstName": "Haoran",
+        "lastName": "Li",
+        "userID": "Bolttide",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 196,
+        "tid": 39,
+        "firstName": "Zihan",
+        "lastName": "Zhang",
+        "userID": "Heliohue13",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 197,
+        "tid": 39,
+        "firstName": "Jiahao",
+        "lastName": "Liu",
+        "userID": "Nacrepeak",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 198,
+        "tid": 39,
+        "firstName": "Haoran",
+        "lastName": "Huang",
+        "userID": "Ledgeglint21",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 199,
+        "tid": 39,
+        "firstName": "Jiahao",
+        "lastName": "Li",
+        "userID": "Asterhue50",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 200,
+        "tid": 40,
+        "firstName": "Yifan",
+        "lastName": "Li",
+        "userID": "Flare",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 201,
+        "tid": 40,
+        "firstName": "Yuchen",
+        "lastName": "Wang",
+        "userID": "Lynxzen42",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 202,
+        "tid": 40,
+        "firstName": "Zihan",
+        "lastName": "Liu",
+        "userID": "Latchspark",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 203,
+        "tid": 40,
+        "firstName": "Zihan",
+        "lastName": "Zhao",
+        "userID": "Larkfield",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 204,
+        "tid": 40,
+        "firstName": "Yuchen",
+        "lastName": "Li",
+        "userID": "Iriskite",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 205,
+        "tid": 41,
+        "firstName": "Zeyu",
+        "lastName": "Chen",
+        "userID": "Azureframe",
+        "country": "China",
+        "residency": "CN",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 206,
+        "tid": 41,
+        "firstName": "Yuchen",
+        "lastName": "Wang",
+        "userID": "Xenon",
+        "country": "China",
+        "residency": "CN",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 207,
+        "tid": 41,
+        "firstName": "Jiahao",
+        "lastName": "Chen",
+        "userID": "Xenonveil84",
+        "country": "China",
+        "residency": "CN",
+        "role": "MID",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 208,
+        "tid": 41,
+        "firstName": "Zeyu",
+        "lastName": "Zhao",
+        "userID": "Yukicrest78",
+        "country": "China",
+        "residency": "CN",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 209,
+        "tid": 41,
+        "firstName": "Mingyu",
+        "lastName": "Li",
+        "userID": "Horizonpulse51",
+        "country": "China",
+        "residency": "CN",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 210,
+        "tid": 42,
+        "firstName": "Yu-ting",
+        "lastName": "Lin",
+        "userID": "Cairncore",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 211,
+        "tid": 42,
+        "firstName": "Po-yu",
+        "lastName": "Lee",
+        "userID": "Lunarglint",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 212,
+        "tid": 42,
+        "firstName": "Tzu-hao",
+        "lastName": "Lee",
+        "userID": "Flaremist38",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 213,
+        "tid": 42,
+        "firstName": "Yen-hsiang",
+        "lastName": "Wu",
+        "userID": "Beryliris",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 214,
+        "tid": 42,
+        "firstName": "Tzu-hao",
+        "lastName": "Huang",
+        "userID": "Vergebeam",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 215,
+        "tid": 43,
+        "firstName": "Yu-ting",
+        "lastName": "Chen",
+        "userID": "Tidedash95",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 216,
+        "tid": 43,
+        "firstName": "Yu-ting",
+        "lastName": "Tsai",
+        "userID": "Solrune26",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 217,
+        "tid": 43,
+        "firstName": "Chih-hao",
+        "lastName": "Hsu",
+        "userID": "Flarepeak77",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 218,
+        "tid": 43,
+        "firstName": "Tzu-hao",
+        "lastName": "Lin",
+        "userID": "Vaporlow20",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 219,
+        "tid": 43,
+        "firstName": "Chih-hao",
+        "lastName": "Lin",
+        "userID": "Orbitrune",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 220,
+        "tid": 44,
+        "firstName": "Tin-yat",
+        "lastName": "Cheung",
+        "userID": "Vespermist",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 221,
+        "tid": 44,
+        "firstName": "Ho-yin",
+        "lastName": "Ho",
+        "userID": "Epochlow",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 222,
+        "tid": 44,
+        "firstName": "Ho-yin",
+        "lastName": "Leung",
+        "userID": "Aeroline",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 223,
+        "tid": 44,
+        "firstName": "Chun-kit",
+        "lastName": "Leung",
+        "userID": "Focallow61",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 224,
+        "tid": 44,
+        "firstName": "Chun-kit",
+        "lastName": "Lau",
+        "userID": "Fluxlow50",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 225,
+        "tid": 45,
+        "firstName": "Po-yu",
+        "lastName": "Chang",
+        "userID": "Ravelscope80",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 226,
+        "tid": 45,
+        "firstName": "Yu-ting",
+        "lastName": "Lee",
+        "userID": "Berylpath7",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 227,
+        "tid": 45,
+        "firstName": "Yen-hsiang",
+        "lastName": "Hsu",
+        "userID": "Aetherpeak",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 228,
+        "tid": 45,
+        "firstName": "Chih-hao",
+        "lastName": "Chang",
+        "userID": "Asterrise92",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 229,
+        "tid": 45,
+        "firstName": "Wei-lun",
+        "lastName": "Tsai",
+        "userID": "Vireosignal",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 230,
+        "tid": 46,
+        "firstName": "Chi-kin",
+        "lastName": "Lou",
+        "userID": "Bloomsignal90",
+        "country": "Macao",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 231,
+        "tid": 46,
+        "firstName": "Iat-hou",
+        "lastName": "Lou",
+        "userID": "Radarrise34",
+        "country": "Macao",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 232,
+        "tid": 46,
+        "firstName": "Tin-lok",
+        "lastName": "Chan",
+        "userID": "Reedtide",
+        "country": "Macao",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 233,
+        "tid": 46,
+        "firstName": "Ka-chun",
+        "lastName": "Wong",
+        "userID": "Tidekite36",
+        "country": "Macao",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 234,
+        "tid": 46,
+        "firstName": "Wai-hong",
+        "lastName": "Wong",
+        "userID": "Mistdusk",
+        "country": "Macao",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 235,
+        "tid": 47,
+        "firstName": "Yen-hsiang",
+        "lastName": "Lin",
+        "userID": "Kumofrost",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 236,
+        "tid": 47,
+        "firstName": "Tzu-hao",
+        "lastName": "Hsu",
+        "userID": "Quartzsignal",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 237,
+        "tid": 47,
+        "firstName": "Tzu-hao",
+        "lastName": "Lee",
+        "userID": "Cairnbloom97",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 238,
+        "tid": 47,
+        "firstName": "Chih-hao",
+        "lastName": "Huang",
+        "userID": "Cipherline22",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 239,
+        "tid": 47,
+        "firstName": "Yen-hsiang",
+        "lastName": "Huang",
+        "userID": "Voidbit65",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 240,
+        "tid": 48,
+        "firstName": "Tzu-hao",
+        "lastName": "Wu",
+        "userID": "Finchgrid",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 241,
+        "tid": 48,
+        "firstName": "Chia-wei",
+        "lastName": "Huang",
+        "userID": "Frostscope77",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 242,
+        "tid": 48,
+        "firstName": "Yu-ting",
+        "lastName": "Chang",
+        "userID": "Bishopdrift86",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 243,
+        "tid": 48,
+        "firstName": "Chia-wei",
+        "lastName": "Lin",
+        "userID": "Irisdusk",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 244,
+        "tid": 48,
+        "firstName": "Yu-hsuan",
+        "lastName": "Huang",
+        "userID": "Prismshade",
+        "country": "Taiwan",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 245,
+        "tid": 49,
+        "firstName": "Ho-yin",
+        "lastName": "Leung",
+        "userID": "Fadeveil",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 246,
+        "tid": 49,
+        "firstName": "Wai-lun",
+        "lastName": "Cheung",
+        "userID": "Joltforge60",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 247,
+        "tid": 49,
+        "firstName": "Chi-hin",
+        "lastName": "Leung",
+        "userID": "Moteline",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "MID",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 248,
+        "tid": 49,
+        "firstName": "Chun-kit",
+        "lastName": "Lee",
+        "userID": "Koa",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 249,
+        "tid": 49,
+        "firstName": "Tin-yat",
+        "lastName": "Wong",
+        "userID": "Wispbit7",
+        "country": "Hong Kong",
+        "residency": "TW",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Chinese"
+        ]
+      },
+      {
+        "pid": 250,
+        "tid": 50,
+        "firstName": "Carlo",
+        "lastName": "Reyes",
+        "userID": "Ravelecho9",
+        "country": "Philippines",
+        "residency": "SEA",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Filipino"
+        ]
+      },
+      {
+        "pid": 251,
+        "tid": 50,
+        "firstName": "Gabriel",
+        "lastName": "Aquino",
+        "userID": "Silkforge",
+        "country": "Philippines",
+        "residency": "SEA",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Filipino"
+        ]
+      },
+      {
+        "pid": 252,
+        "tid": 50,
+        "firstName": "Carlo",
+        "lastName": "Aquino",
+        "userID": "Nacreframe",
+        "country": "Philippines",
+        "residency": "SEA",
+        "role": "MID",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Filipino"
+        ]
+      },
+      {
+        "pid": 253,
+        "tid": 50,
+        "firstName": "Rafael",
+        "lastName": "Mendoza",
+        "userID": "Koalow53",
+        "country": "Philippines",
+        "residency": "SEA",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Filipino"
+        ]
+      },
+      {
+        "pid": 254,
+        "tid": 50,
+        "firstName": "Angelo",
+        "lastName": "Aquino",
+        "userID": "Vexdusk45",
+        "country": "Philippines",
+        "residency": "SEA",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 21,
+        "languages": [
+          "Filipino"
+        ]
+      },
+      {
+        "pid": 255,
+        "tid": 51,
+        "firstName": "Kaito",
+        "lastName": "Yamamoto",
+        "userID": "Ibisarc",
+        "country": "Japan",
+        "residency": "JP",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Japanese"
+        ]
+      },
+      {
+        "pid": 256,
+        "tid": 51,
+        "firstName": "Haruto",
+        "lastName": "Tanaka",
+        "userID": "Ashrise77",
+        "country": "Japan",
+        "residency": "JP",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Japanese"
+        ]
+      },
+      {
+        "pid": 257,
+        "tid": 51,
+        "firstName": "Kaito",
+        "lastName": "Yamamoto",
+        "userID": "Vaporbeam",
+        "country": "Japan",
+        "residency": "JP",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Japanese"
+        ]
+      },
+      {
+        "pid": 258,
+        "tid": 51,
+        "firstName": "Sota",
+        "lastName": "Takahashi",
+        "userID": "Akarirune85",
+        "country": "Japan",
+        "residency": "JP",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Japanese"
+        ]
+      },
+      {
+        "pid": 259,
+        "tid": 51,
+        "firstName": "Riku",
+        "lastName": "Sato",
+        "userID": "Slateveil",
+        "country": "Japan",
+        "residency": "JP",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Japanese"
+        ]
+      },
+      {
+        "pid": 260,
+        "tid": 52,
+        "firstName": "Sebastián",
+        "lastName": "Sánchez",
+        "userID": "Horizonbeam96",
+        "country": "Mexico",
+        "residency": "LatAm",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 261,
+        "tid": 52,
+        "firstName": "Gael",
+        "lastName": "García",
+        "userID": "Nexuslow50",
+        "country": "Mexico",
+        "residency": "LatAm",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 262,
+        "tid": 52,
+        "firstName": "Sebastián",
+        "lastName": "Martínez",
+        "userID": "Staticlow55",
+        "country": "Mexico",
+        "residency": "LatAm",
+        "role": "MID",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 263,
+        "tid": 52,
+        "firstName": "Ángel",
+        "lastName": "Hernández",
+        "userID": "Akarihue",
+        "country": "Mexico",
+        "residency": "LatAm",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 264,
+        "tid": 52,
+        "firstName": "Emiliano",
+        "lastName": "Sánchez",
+        "userID": "Finchdusk",
+        "country": "Mexico",
+        "residency": "LatAm",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Spanish"
+        ]
+      },
+      {
+        "pid": 265,
+        "tid": 53,
+        "firstName": "Arda",
+        "lastName": "Yılmaz",
+        "userID": "Raveltide67",
+        "country": "Turkey",
+        "residency": "TR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Turkish"
+        ]
+      },
+      {
+        "pid": 266,
+        "tid": 53,
+        "firstName": "Kaan",
+        "lastName": "Çelik",
+        "userID": "Velaveil",
+        "country": "Turkey",
+        "residency": "TR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Turkish"
+        ]
+      },
+      {
+        "pid": 267,
+        "tid": 53,
+        "firstName": "Deniz",
+        "lastName": "Arslan",
+        "userID": "Fluxbloom",
+        "country": "Turkey",
+        "residency": "TR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Turkish"
+        ]
+      },
+      {
+        "pid": 268,
+        "tid": 53,
+        "firstName": "Arda",
+        "lastName": "Şahin",
+        "userID": "Kitezen",
+        "country": "Turkey",
+        "residency": "TR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Turkish"
+        ]
+      },
+      {
+        "pid": 269,
+        "tid": 53,
+        "firstName": "Arda",
+        "lastName": "Arslan",
+        "userID": "Shadetide",
+        "country": "Turkey",
+        "residency": "TR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Turkish"
+        ]
+      },
+      {
+        "pid": 270,
+        "tid": 54,
+        "firstName": "Noah",
+        "lastName": "Wilson",
+        "userID": "Ciphercrest",
+        "country": "Australia",
+        "residency": "OCE",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 271,
+        "tid": 54,
+        "firstName": "Henry",
+        "lastName": "Walker",
+        "userID": "Prismlow",
+        "country": "Australia",
+        "residency": "OCE",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 272,
+        "tid": 54,
+        "firstName": "Archie",
+        "lastName": "Mitchell",
+        "userID": "Surgeflux",
+        "country": "Australia",
+        "residency": "OCE",
+        "role": "MID",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 273,
+        "tid": 54,
+        "firstName": "Noah",
+        "lastName": "Wilson",
+        "userID": "Vergefrost",
+        "country": "Australia",
+        "residency": "OCE",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 274,
+        "tid": 54,
+        "firstName": "Lachlan",
+        "lastName": "Kelly",
+        "userID": "Bishopgrid54",
+        "country": "Australia",
+        "residency": "OCE",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "English"
+        ]
+      },
+      {
+        "pid": 275,
+        "tid": 55,
+        "firstName": "João",
+        "lastName": "Silva",
+        "userID": "Vegaloop46",
+        "country": "Brazil",
+        "residency": "BR",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 276,
+        "tid": 55,
+        "firstName": "Lucas",
+        "lastName": "Lima",
+        "userID": "Bloombloom",
+        "country": "Brazil",
+        "residency": "BR",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 22,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 277,
+        "tid": 55,
+        "firstName": "Rafael",
+        "lastName": "Costa",
+        "userID": "Tarohue70",
+        "country": "Brazil",
+        "residency": "BR",
+        "role": "MID",
+        "gender": "Male",
+        "age": 18,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 278,
+        "tid": 55,
+        "firstName": "João",
+        "lastName": "Souza",
+        "userID": "Focalline66",
+        "country": "Brazil",
+        "residency": "BR",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 23,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 279,
+        "tid": 55,
+        "firstName": "Gabriel",
+        "lastName": "Silva",
+        "userID": "Emberbit45",
+        "country": "Brazil",
+        "residency": "BR",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Portuguese"
+        ]
+      },
+      {
+        "pid": 280,
+        "tid": 56,
+        "firstName": "Nikita",
+        "lastName": "Smirnov",
+        "userID": "Tidelock16",
+        "country": "Russia",
+        "residency": "CIS",
+        "role": "TOP",
+        "gender": "Male",
+        "age": 25,
+        "languages": [
+          "Russian"
+        ]
+      },
+      {
+        "pid": 281,
+        "tid": 56,
+        "firstName": "Ivan",
+        "lastName": "Volkov",
+        "userID": "Fableorbit",
+        "country": "Russia",
+        "residency": "CIS",
+        "role": "JGL",
+        "gender": "Male",
+        "age": 24,
+        "languages": [
+          "Russian"
+        ]
+      },
+      {
+        "pid": 282,
+        "tid": 56,
+        "firstName": "Maksim",
+        "lastName": "Volkov",
+        "userID": "Crestpulse42",
+        "country": "Russia",
+        "residency": "CIS",
+        "role": "MID",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Russian"
+        ]
+      },
+      {
+        "pid": 283,
+        "tid": 56,
+        "firstName": "Aleksandr",
+        "lastName": "Lebedev",
+        "userID": "Phaseiris",
+        "country": "Russia",
+        "residency": "CIS",
+        "role": "ADC",
+        "gender": "Male",
+        "age": 19,
+        "languages": [
+          "Russian"
+        ]
+      },
+      {
+        "pid": 284,
+        "tid": 56,
+        "firstName": "Artyom",
+        "lastName": "Lebedev",
+        "userID": "Kite",
+        "country": "Russia",
+        "residency": "CIS",
+        "role": "SUP",
+        "gender": "Male",
+        "age": 20,
+        "languages": [
+          "Russian"
+        ]
+      }
+    ]
+  },
+  "studioProject": {
+    "version": 12,
+    "name": "Regional Gauntlet Circuit · Modular calendar",
+    "profiles": [
+      {
+        "id": "regional-gauntlets",
+        "name": "Regional Gauntlet Circuit",
+        "mode": "double",
+        "from": 1900,
+        "to": 9999,
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "x": 40,
+            "y": 40
+          },
+          {
+            "id": "spring",
+            "type": "spring",
+            "x": 295,
+            "y": 40
+          },
+          {
+            "id": "spring-schedule",
+            "type": "roundRobin",
+            "x": 550,
+            "y": 40,
+            "rounds": 2,
+            "scope": "conference",
+            "conference": null
+          },
+          {
+            "id": "springPlayoffs",
+            "type": "springPlayoffs",
+            "x": 550,
+            "y": 562,
+            "replaceNative": true,
+            "extraTournament": {
+              "competitionId": "msi",
+              "name": "Mid-Season Invitational",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "roundRobin",
+                    "groups": 1,
+                    "meetings": 2,
+                    "bestOf": 1,
+                    "advance": 4
+                  },
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 6,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-na",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-eu",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-kr",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-cn",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-lms",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "spring-wc",
+                    "take": 1
+                  }
+                ]
+              },
+              "prestige": 4
+            }
+          },
+          {
+            "id": "midseason",
+            "type": "midseason",
+            "x": 295,
+            "y": 562
+          },
+          {
+            "id": "summer",
+            "type": "summer",
+            "x": 40,
+            "y": 562
+          },
+          {
+            "id": "summer-schedule",
+            "type": "roundRobin",
+            "x": 40,
+            "y": 736,
+            "rounds": 2,
+            "scope": "conference",
+            "conference": null
+          },
+          {
+            "id": "summerPlayoffs",
+            "type": "summerPlayoffs",
+            "x": 295,
+            "y": 1432,
+            "replaceNative": true,
+            "extraTournament": {
+              "competitionId": "worlds",
+              "name": "World Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "roundRobin",
+                    "groups": 4,
+                    "meetings": 2,
+                    "bestOf": 1,
+                    "advance": 8
+                  },
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 16,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-na",
+                    "take": 1
+                  },
+                  {
+                    "scope": "points",
+                    "conference": 0,
+                    "take": 1,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-na",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-na",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-na",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-na",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-eu",
+                    "take": 1
+                  },
+                  {
+                    "scope": "points",
+                    "conference": 1,
+                    "take": 1,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-eu",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-eu",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-eu",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-eu",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-kr",
+                    "take": 1
+                  },
+                  {
+                    "scope": "points",
+                    "conference": 2,
+                    "take": 1,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-kr",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-kr",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-kr",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-kr",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-cn",
+                    "take": 1
+                  },
+                  {
+                    "scope": "points",
+                    "conference": 3,
+                    "take": 1,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-cn",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10,
+                          0,
+                          0
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-cn",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20,
+                          0,
+                          0
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-cn",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-cn",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-lms",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-lms",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "summer-wc",
+                    "take": 1
+                  },
+                  {
+                    "scope": "prior",
+                    "sourceId": "gauntlet-wc",
+                    "take": 1
+                  }
+                ]
+              },
+              "prestige": 5
+            }
+          },
+          {
+            "id": "awards",
+            "type": "awards",
+            "x": 550,
+            "y": 1432
+          },
+          {
+            "id": "resign",
+            "type": "resign",
+            "x": 550,
+            "y": 1606
+          },
+          {
+            "id": "freeAgency",
+            "type": "freeAgency",
+            "x": 295,
+            "y": 1606,
+            "days": 30
+          },
+          {
+            "id": "end",
+            "type": "end",
+            "x": 40,
+            "y": 1606
+          },
+          {
+            "id": "spring-na",
+            "type": "competition",
+            "x": 550,
+            "y": 214,
+            "extraTournament": {
+              "competitionId": "spring-na",
+              "name": "NA LCS Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 6,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 0,
+                    "take": 6
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "spring-eu",
+            "type": "competition",
+            "x": 295,
+            "y": 214,
+            "extraTournament": {
+              "competitionId": "spring-eu",
+              "name": "EU LCS Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 6,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 1,
+                    "take": 6
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "spring-kr",
+            "type": "competition",
+            "x": 40,
+            "y": 214,
+            "extraTournament": {
+              "competitionId": "spring-kr",
+              "name": "LCK Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 5,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 2,
+                    "take": 5
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "spring-cn",
+            "type": "competition",
+            "x": 40,
+            "y": 388,
+            "extraTournament": {
+              "competitionId": "spring-cn",
+              "name": "LPL Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 8,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 3,
+                    "take": 8
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "spring-lms",
+            "type": "competition",
+            "x": 295,
+            "y": 388,
+            "extraTournament": {
+              "competitionId": "spring-lms",
+              "name": "LMS Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 4,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 4,
+                    "take": 4
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "spring-wc",
+            "type": "competition",
+            "x": 550,
+            "y": 388,
+            "extraTournament": {
+              "competitionId": "spring-wc",
+              "name": "Wildcard Spring Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 4,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 5,
+                    "take": 4
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "spring-regionals"
+            }
+          },
+          {
+            "id": "summer-na",
+            "type": "competition",
+            "x": 295,
+            "y": 736,
+            "extraTournament": {
+              "competitionId": "summer-na",
+              "name": "NA LCS Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 6,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 0,
+                    "take": 6
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "summer-eu",
+            "type": "competition",
+            "x": 550,
+            "y": 736,
+            "extraTournament": {
+              "competitionId": "summer-eu",
+              "name": "EU LCS Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 6,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 1,
+                    "take": 6
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "summer-kr",
+            "type": "competition",
+            "x": 550,
+            "y": 910,
+            "extraTournament": {
+              "competitionId": "summer-kr",
+              "name": "LCK Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 5,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 2,
+                    "take": 5
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "summer-cn",
+            "type": "competition",
+            "x": 295,
+            "y": 910,
+            "extraTournament": {
+              "competitionId": "summer-cn",
+              "name": "LPL Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 8,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 3,
+                    "take": 8
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "summer-lms",
+            "type": "competition",
+            "x": 40,
+            "y": 910,
+            "extraTournament": {
+              "competitionId": "summer-lms",
+              "name": "LMS Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 4,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 4,
+                    "take": 4
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "summer-wc",
+            "type": "competition",
+            "x": 40,
+            "y": 1084,
+            "extraTournament": {
+              "competitionId": "summer-wc",
+              "name": "Wildcard Summer Championship",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "singleElimination",
+                    "bestOf": 5,
+                    "advance": 1,
+                    "thirdPlace": true
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 4,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "conference",
+                    "conference": 5,
+                    "take": 4
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-regionals"
+            }
+          },
+          {
+            "id": "gauntlet-na",
+            "type": "competition",
+            "x": 295,
+            "y": 1084,
+            "extraTournament": {
+              "competitionId": "gauntlet-na",
+              "name": "NA LCS Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 0,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-na",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-na",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-na",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 1
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          },
+          {
+            "id": "gauntlet-eu",
+            "type": "competition",
+            "x": 550,
+            "y": 1084,
+            "extraTournament": {
+              "competitionId": "gauntlet-eu",
+              "name": "EU LCS Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 1,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-eu",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-eu",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-eu",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 1
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          },
+          {
+            "id": "gauntlet-kr",
+            "type": "competition",
+            "x": 550,
+            "y": 1258,
+            "extraTournament": {
+              "competitionId": "gauntlet-kr",
+              "name": "LCK Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 2,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-kr",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-kr",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-kr",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 1
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          },
+          {
+            "id": "gauntlet-cn",
+            "type": "competition",
+            "x": 295,
+            "y": 1258,
+            "extraTournament": {
+              "competitionId": "gauntlet-cn",
+              "name": "LPL Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 3,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-cn",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30,
+                          10,
+                          10,
+                          0,
+                          0
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-cn",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40,
+                          20,
+                          20,
+                          0,
+                          0
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-cn",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 1
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          },
+          {
+            "id": "gauntlet-lms",
+            "type": "competition",
+            "x": 40,
+            "y": 1258,
+            "extraTournament": {
+              "competitionId": "gauntlet-lms",
+              "name": "LMS Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 4,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-lms",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-lms",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-lms",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          },
+          {
+            "id": "gauntlet-wc",
+            "type": "competition",
+            "x": 40,
+            "y": 1432,
+            "extraTournament": {
+              "competitionId": "gauntlet-wc",
+              "name": "Wildcard Regional Gauntlet",
+              "plan": {
+                "version": 1,
+                "stages": [
+                  {
+                    "type": "stepladder",
+                    "bestOf": 5,
+                    "advance": 1
+                  }
+                ]
+              },
+              "selection": {
+                "scope": "pool",
+                "limit": 3,
+                "perConference": 0,
+                "sources": [
+                  {
+                    "scope": "points",
+                    "conference": 5,
+                    "take": 3,
+                    "rankings": [
+                      {
+                        "sourceId": "spring-wc",
+                        "points": [
+                          90,
+                          70,
+                          50,
+                          30
+                        ]
+                      },
+                      {
+                        "sourceId": "summer-wc",
+                        "points": [
+                          120,
+                          90,
+                          70,
+                          40
+                        ]
+                      }
+                    ],
+                    "exclude": [
+                      {
+                        "sourceId": "summer-wc",
+                        "take": 1
+                      }
+                    ],
+                    "skip": 0
+                  }
+                ]
+              },
+              "prestige": 2,
+              "parallelGroup": "summer-gauntlets"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "start",
+            "to": "spring"
+          },
+          {
+            "from": "spring",
+            "to": "spring-schedule"
+          },
+          {
+            "from": "springPlayoffs",
+            "to": "midseason"
+          },
+          {
+            "from": "midseason",
+            "to": "summer"
+          },
+          {
+            "from": "summer",
+            "to": "summer-schedule"
+          },
+          {
+            "from": "summerPlayoffs",
+            "to": "awards"
+          },
+          {
+            "from": "awards",
+            "to": "resign"
+          },
+          {
+            "from": "resign",
+            "to": "freeAgency"
+          },
+          {
+            "from": "freeAgency",
+            "to": "end"
+          },
+          {
+            "from": "spring-schedule",
+            "to": "spring-na"
+          },
+          {
+            "from": "spring-na",
+            "to": "spring-eu"
+          },
+          {
+            "from": "spring-eu",
+            "to": "spring-kr"
+          },
+          {
+            "from": "spring-kr",
+            "to": "spring-cn"
+          },
+          {
+            "from": "spring-cn",
+            "to": "spring-lms"
+          },
+          {
+            "from": "spring-lms",
+            "to": "spring-wc"
+          },
+          {
+            "from": "spring-wc",
+            "to": "springPlayoffs"
+          },
+          {
+            "from": "summer-schedule",
+            "to": "summer-na"
+          },
+          {
+            "from": "summer-na",
+            "to": "summer-eu"
+          },
+          {
+            "from": "summer-eu",
+            "to": "summer-kr"
+          },
+          {
+            "from": "summer-kr",
+            "to": "summer-cn"
+          },
+          {
+            "from": "summer-cn",
+            "to": "summer-lms"
+          },
+          {
+            "from": "summer-lms",
+            "to": "summer-wc"
+          },
+          {
+            "from": "summer-wc",
+            "to": "gauntlet-na"
+          },
+          {
+            "from": "gauntlet-na",
+            "to": "gauntlet-eu"
+          },
+          {
+            "from": "gauntlet-eu",
+            "to": "gauntlet-kr"
+          },
+          {
+            "from": "gauntlet-kr",
+            "to": "gauntlet-cn"
+          },
+          {
+            "from": "gauntlet-cn",
+            "to": "gauntlet-lms"
+          },
+          {
+            "from": "gauntlet-lms",
+            "to": "gauntlet-wc"
+          },
+          {
+            "from": "gauntlet-wc",
+            "to": "summerPlayoffs"
+          }
+        ]
+      }
+    ]
+  },
+  "startingSeason": 2026,
+  "fillReserves": true,
+  "freeAgentsPerRegion": 5,
+  "seed": 222
+}
