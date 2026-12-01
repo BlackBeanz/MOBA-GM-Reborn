@@ -2,13 +2,14 @@
 // Presentation-only replay. The worker's saved final box score remains authoritative.
 const numeric=['min','fg','fga','fgp','fgAtRim','fgaAtRim','fgpAtRim','fgLowPost','fgaLowPost','fgMidRange','fgaMidRange','tp','tpa','ft','fta','orb','drb','trb','ast','tov','stl','blk','pf','pts','oppJM','riftKills','riftAssists','firstBlood'];
 const allowed=new Set(numeric);
+const Analysis=require('./matchAnalysis.cjs');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const isNumber=v=>typeof v==='number'&&Number.isFinite(v);
 const increment=(obj,key,amt)=>{obj[key]=(isNumber(obj[key])?obj[key]:0)+amt;};
 function initialize(final,events){
  const out=clone(final);
  // Strip results from the in-progress snapshot, even though the underlying match has already been saved.
- delete out.won;delete out.lost;delete out.winnerTid;delete out.matchFlow;delete out.coverage;
+ delete out.won;delete out.lost;delete out.winnerTid;delete out.matchFlow;delete out.coverage;delete out.draft;
  out.time='0:00';out.gameOver=false;out.stage='Draft';
  for(const t of out.teams||[]){
   for(const key of numeric)t[key]=0;
@@ -67,9 +68,9 @@ function apply(box,e,index){
  return {id:index,time:box.time,tid:team?.tid,abbrev:team?.abbrev,text,kind};
 }
 // Budget bounds both work per tick and DOM history. No Array.shift() or direct DOM mutation.
-function advance(box,events,cursor,{maxEvents=1200,stopAtText=true}={}){
+function advance(box,events,cursor,{maxEvents=1200,stopAtText=true,telemetry=null}={}){
  const feed=[];let count=0;
- while(cursor<events.length&&count<maxEvents){const row=apply(box,events[cursor],cursor);cursor++;count++;if(row){feed.push(row);if(stopAtText)break;}}
+ while(cursor<events.length&&count<maxEvents){const event=events[cursor],row=apply(box,event,cursor);if(telemetry)Analysis.observe(telemetry,box,event);cursor++;count++;if(row){feed.push(row);if(stopAtText)break;}}
  return {cursor,feed,done:cursor>=events.length};
 }
 function finalize(box,final){

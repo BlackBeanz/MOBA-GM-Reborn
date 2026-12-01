@@ -1,3 +1,7 @@
+## Development — Live telemetry and historical match reports
+
+Observed gold history and lane objective events, unified native/modular match reports, player leaders and searchable archive. Historical evidence retained; no simulated outcomes changed. CI/browser verification pending.
+
 ## Development — Live match broadcast workspace
 
 Event-driven replay, branded scoreboard, draft and objective comparison, pause/step/skip controls and bounded event rendering. Saved match results unchanged. CI and live browser verification pending.
