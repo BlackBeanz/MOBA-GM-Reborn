@@ -1,5 +1,6 @@
 import {compactDraft as compactDraftRows} from './fastData.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
+import {buildFastReplay} from './fastReplay.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
@@ -10,7 +11,7 @@ export function createFastPool(champions, patch) {
     for(const row of rows){if(!byChampion.has(row.champion))byChampion.set(row.champion,[]);byChampion.get(row.champion).push(row);}
     return {byName,rows,byRole,byChampion};
 }
-export function simulateFast(game, home, away, pool, rng=Math.random) {
+export function simulateFast(game, home, away, pool, rng=Math.random, captureReplay=false) {
     const teams=[home,away], draft=game.champions.drafted.map(d=>({...d,draft:{...d.draft}}));
     if (draft.length!==20 || teams.some(t=>t.player.length<5)) throw Error(`Invalid roster or draft for match ${game.gid}`);
     const used=new Set(), assigned=[new Set(),new Set()], reserved=new Set(draft.map(d=>d.draft.name).filter(Boolean));
@@ -74,12 +75,16 @@ export function simulateFast(game, home, away, pool, rng=Math.random) {
         for(let p=0;p<5;p++){const s=team.player[p].stat;s.min=minutes;const advantage=clamp((power[t][p]-power[1-t][p])*.006,-.18,.18);s.tp=Math.round(minutes*[7.5,5.5,8.1,8.7,1.35][p]*(0.85+rng()*.3+advantage));s.trb=0;s.ft=s.tp;s.courtTime=minutes;}
     }
     // Generate kills/deaths together, so every kill has exactly one opposing death.
+    const combat=captureReplay===true?[]:null;
     const firstBloodTeam=rng()<clamp(.5+early/75,.15,.85)?0:1;
     for(let t=0;t<2;t++)for(let k=0;k<kills[t];k++){
         const killer=weightedIndex(weights[t].kill,rng), victim=weightedIndex(weights[1-t].death,rng), s=teams[t].player[killer].stat;
         s.fg++;teams[1-t].player[victim].stat.fga++;
-        if(k===0&&t===firstBloodTeam)s.firstBlood=1;
-        for(let p=0;p<5;p++)if(p!==killer&&rng()<weights[t].assist[p])teams[t].player[p].stat.fgp++;
+        const firstBlood=k===0&&t===firstBloodTeam;
+        if(firstBlood)s.firstBlood=1;
+        const assists=combat?[]:null;
+        for(let p=0;p<5;p++)if(p!==killer&&rng()<weights[t].assist[p]){teams[t].player[p].stat.fgp++;if(assists)assists.push(p);}
+        if(combat)combat.push({t,killer,victim,assists,firstBlood});
     }
     for(let t=0;t<2;t++)for(let p=0;p<5;p++){const s=teams[t].player[p].stat;s.trb=+(minutes*.25+s.tp*.022+s.fg*.30+s.fgp*.075+(t===winner?1.5:0)).toFixed(2);}
     for(let t=0;t<2;t++){
@@ -94,5 +99,5 @@ export function simulateFast(game, home, away, pool, rng=Math.random) {
         delete team.coachPlan;delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
         for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;}
     }
-    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes}};
+    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:combat?buildFastReplay(teams,draft,combat,minutes,winner):undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes}};
 }

@@ -1297,7 +1297,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const playoffs = g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI;
         if (playoffs && g.studioTournament && studioCup.active(g)) {
             const over = await studioCup.saveDay(g,idb,season,league,results,true);
-            if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, false);
+            if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
             else { await updatePhase(); await toUI(['realtimeUpdate', ['gameSim']]); }
             if (numDays - 1 <= 0 || g.phase !== startingPhase || (target && await targetReached(g,idb,target))) await cbNoGames();
             else play(numDays - 1, conditions, false, undefined, target);
@@ -1401,21 +1401,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         // Legacy basketball PER/EWA calculator has its calculation disabled and
         // never writes any stats in MOBA. Avoid scanning every player and team.
 
-        // If there was a play by play done for one of these games, get it
-        let raw;
-        let url;
-        if (gidPlayByPlay !== undefined) {
-            const result = results.find(r => r.gid === gidPlayByPlay);
-            if (result) {
-                url = helpers.leagueUrl(["game_log", g.teamAbbrevsCache[g.userTid], g.season, gidPlayByPlay]);
-            }
-
-            await toUI(['realtimeUpdate', ['gameSim'], url, raw], conditions);
-        } else {
-            url = undefined;
-
-            await toUI(['realtimeUpdate', ['gameSim']]);
-        }
+        await toUI(['realtimeUpdate', ['gameSim']]);
 
         //if (g.phase === g.PHASE.PLAYOFFS) {
         if (g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI) {
@@ -1459,7 +1445,9 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid,
                 champions: {drafted: await draft.setDraftOrder([], game)},
             } : {gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid, champions:{drafted:compactDraft(game.champions.drafted)}};
-            jobs.push(makeJob(picksBans, teams[game.homeTid], teams[game.awayTid]));
+            const job=makeJob(picksBans, teams[game.homeTid], teams[game.awayTid]);
+            if(game.gid===gidPlayByPlay)job.captureReplay=true;
+            jobs.push(job);
         }
         const batch = await runSimulationBatch(jobs,pool);
         const results = batch.results;
@@ -1467,6 +1455,16 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const saveStart = performance.now();
         await updateStatus(`Saving ${results.length} matches...`);
         await cbSaveResults(results);
+        // Both native and Studio matches are persisted before opening the broadcast.
+        if(gidPlayByPlay!==undefined&&g.lid===lidAtStart){
+            const watched=results.find(r=>r.gid===gidPlayByPlay);
+            const saved=watched&&await idb.cache.games.get(watched.gid);
+            if(saved&&watched.playByPlay?.length){
+                await toUI(['realtimeUpdate',['gameSim'],helpers.leagueUrl(['live_game']),{fromAction:true,gidPlayByPlay:watched.gid,playByPlay:watched.playByPlay,replayMode:'aggregate'}],conditions);
+            }else if(saved){
+                await toUI(['realtimeUpdate',['gameSim'],helpers.leagueUrl(['game_log',g.teamAbbrevsCache[saved.teams[0].tid],saved.season,saved.gid])],conditions);
+            }
+        }
         recordBatch({matches:results.length,mode:batch.mode,preflight:preflightMs,setup:setupMs,engine:simMs,save:performance.now()-saveStart});
         console.info(`[Reborn performance] ${results.length} matches | roster/AI ${Math.round(preflightMs)} ms | setup ${Math.round(setupMs)} ms | matches ${Math.round(simMs)} ms (${batch.mode}, ${batch.workers} workers) | results/UI ${Math.round(performance.now() - saveStart)} ms`);
     };
@@ -1544,6 +1542,10 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 		//console.log("got here");
         if (schedule.length === 0 || (target && await targetReached(g,idb,target))) return cbNoGames();
         if ((g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI) && g.studioTournament && studioCup.active(g)) studioCup.Live.verifySchedule(studioCup.active(g),schedule,g.studioTournamentPeers);
+        if(gidPlayByPlay!==undefined&&!schedule.some(m=>m.gid===gidPlayByPlay)){
+            logEvent({type:'error',text:'The selected match is no longer on the next matchday.',saveToDb:false},conditions);
+            return cbNoGames();
+        }
         await updateStatus(`Preparing ${schedule.length} matches...`);
         const {teams, pool} = await loadTeams(schedule);
         await cbSimGames(schedule, teams, pool, performance.now() - setupStarted, preflightMs);
