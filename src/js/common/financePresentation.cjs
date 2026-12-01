@@ -1,0 +1,13 @@
+'use strict';
+// Raw stored money is in dollars; presentation values are in thousands, as in the existing finance views.
+const finite=v=>typeof v==='number'&&Number.isFinite(v);
+const k=v=>finite(v)?v/1000:null;
+const amount=(o,key)=>finite(o?.[key]?.amount)?o[key].amount:null;
+function total(o){if(!o||typeof o!=='object')return null;const values=Object.values(o);return values.every(v=>finite(v?.amount))?values.reduce((n,v)=>n+v.amount,0):null;}
+function payrollMap(players,released){const out=new Map();for(const p of [...players,...released]){if(!Number.isInteger(p.tid)||p.tid<0)continue;const old=out.get(p.tid)??0;out.set(p.tid,old+(finite(p.contract?.amount)?p.contract.amount:0));}return out;}
+function seasonRow(s){if(!s)return null;const base=total(s.revenues),expenses=total(s.expenses),prize=finite(s.studioPrizeMoney)?s.studioPrizeMoney:0;const revenue=base===null?null:base+prize;const home=finite(s.gpHome)?s.gpHome:finite(s.gp)?Math.round(s.gp/2):null;const viewers=home===null?null:home>0&&finite(s.att)?s.att/home:home===0?0:null;
+return {season:s.season,tid:s.tid,cid:s.cidMid??s.cidStart,viewers,revenue:k(revenue),expenses:k(expenses),profit:revenue===null||expenses===null?null:k(revenue-expenses),cash:k(s.cash),salaryPaid:k(amount(s.expenses,'salary')),prize:k(prize),commercial:k(finite(s.studioCommercialBonus)?s.studioCommercialBonus:0),transferPaid:k(finite(s.studioTransferFeesPaid)?s.studioTransferFeesPaid:0),transferReceived:k(finite(s.studioTransferFeesReceived)?s.studioTransferFeesReceived:0),hype:finite(s.hype)?s.hype:null,revenues:Object.fromEntries(Object.entries(s.revenues||{}).map(([key,v])=>[key,k(v?.amount)])),expenseItems:Object.fromEntries(Object.entries(s.expenses||{}).map(([key,v])=>[key,k(v?.amount)]))};}
+function leagueRows(teams,seasons,payrolls,current){const byTid=new Map(seasons.map(s=>[s.tid,s]));return teams.map(t=>{const s=seasonRow(byTid.get(t.tid));return {tid:t.tid,abbrev:t.abbrev,region:t.region,name:t.name,country:t.country,cid:s?.cid??t.cid,finance:s,payroll:current?k(payrolls.get(t.tid)??0):s?.salaryPaid??null};}).filter(t=>current||t.finance);}
+function sumKnown(rows,get){const values=rows.map(get).filter(finite);return {value:values.length?values.reduce((a,b)=>a+b,0):null,count:values.length};}
+function commitments(contracts,start){const years=Array.from({length:5},(_,i)=>start+i),totals=years.map(()=>0);const rows=contracts.map((p,i)=>{const amounts=years.map((y,j)=>{const v=Number.isInteger(p.exp)&&y<=p.exp?k(p.amount):null;if(v!==null)totals[j]+=v;return v;});return {...p,key:p.pid+':'+i,amounts};});return {years,totals,rows};}
+module.exports={finite,k,seasonRow,payrollMap,leagueRows,sumKnown,commitments};

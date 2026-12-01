@@ -1,42 +1,6 @@
-// @flow
-
 import React from 'react';
 import {helpers} from '../../common';
-import {NewWindowLink, SafeHtml} from '../components';
+import {SafeHtml} from '../components';
+import {WorkspaceHeader} from '../components/ManagementWorkspace';
 import {setTitle} from '../util';
-import type {Message as Message_} from '../../common/types';
-
-type MessageProps = {
-    message: void | Message_,
-};
-
-const Message = ({message}: MessageProps) => {
-    if (!message) {
-        setTitle('Message');
-
-        return <div>
-            <h1>Error</h1>
-            <p>Message not found.</p>
-        </div>;
-    }
-
-    setTitle(`Message From ${message.from}`);
-
-    return <div>
-        <h4 style={{marginTop: '23px'}}>From: {message.from}, {message.year} <NewWindowLink /></h4>
-
-        <SafeHtml dirty={message.text} />
-
-        <p><a href={helpers.leagueUrl(['inbox'])}>Return To Inbox</a></p>
-    </div>;
-};
-
-Message.propTypes = {
-    message: React.PropTypes.shape({
-        from: React.PropTypes.string.isRequired,
-        text: React.PropTypes.string.isRequired,
-        year: React.PropTypes.number.isRequired,
-    }),
-};
-
-export default Message;
+const Message=({message})=>{setTitle(message?'Message — '+message.from:'Message');return <div className="rb-management"><WorkspaceHeader kicker="CLUB · COMMUNICATIONS" title={message?message.from:'Message not found'} description={message?'Season '+message.year:'The selected message is no longer available.'} actions={<a className="btn btn-default" href={helpers.leagueUrl(['inbox'])}>Back to inbox</a>}/>{message?<section className="rb-panel rb-message-reader"><SafeHtml dirty={message.text}/></section>:null}</div>;};export default Message;
