@@ -2,6 +2,21 @@
 
 Release: **Reborn 0.23.0 / Studio 0.17.3**
 
+## Development — 0.24 coaching foundation (package remains 0.23.0 until release)
+
+### Audit
+- GodMode2 was a copied league-settings form that wrote unrelated global attributes when saving. Legacy API incorrectly assigned ADC values to both support fields; team generation reset coaching settings during import.
+- Detailed legacy GameSim.js contains aggression and gank-related logic, but the active game.js scheduler dispatches all matches through simBatch.mjs / fastSim.mjs. The accelerated engine formerly ignored coaching settings. A live-match request currently redirects to a saved match report; active fast simulation emits no play-by-play. The broadcast UI exists, but actual active-engine live telemetry requires a separate implementation. Do not claim both engines are active or equivalent.
+- Existing draft strength, natural role fit, champion mastery, stage scaling and seeded parallel simulation retained. Financial and contract regulations deferred.
+
+### First increment
+- Coaching & tactics moves from Commissioner into Club with role sliders, presets, explicit activation and save/discard. Links from roster/overview. Existing URL retained.
+- Validated 1–10 per-slot instructions reuse team coach keys with a boolean opt-in. Missing/invalid imported values normalize to neutral; valid imported settings preserved during team generation. Worker checks ownership and simulation/phase locks and writes only the team record. Support values independent.
+- Accelerated engine optionally reweights relative kill/death exposure and assist/kill participation by slot. Disabled and neutral plans preserve seeded outcomes; winner, duration, total kills and objective supply unchanged. Jungle focus is relative participation, not actual timed ganks. Detailed legacy engine remains unmodified.
+- Regression tests cover validation, ownership/locks, save isolation, legacy mapping, neutral/disabled equivalence, aggregate invariants and seeded serial/worker parity. CI/live verification pending.
+
+Next: active-engine live telemetry, then strategic tempo/objective/risk tradeoffs tied to personnel, player responsibilities, draft priorities, AI adaptation and coaching reports. No universal tactical win bonus.
+
 ## Development — Live telemetry and historical match reports
 
 - Live replay collects gold differential only from observed stat/clock events, bounded to 240 samples with adaptive interval; no interpolation from final totals. Lane objective tracker uses explicit event text, distinguishes destroyed structures from unobserved events, and displays recorded totals; includes a schematic two-sided map (not positional telemetry).

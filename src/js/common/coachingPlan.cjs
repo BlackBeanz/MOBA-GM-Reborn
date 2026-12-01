@@ -15,8 +15,8 @@ function validatePlan(input){
 function legacyCoach(changes){return Object.fromEntries(roles.flatMap(r=>[[r.toLowerCase(),changes?.['coach'+r]],[r.toLowerCase()+'JGL',changes?.['coach'+r+'jgl']]]));}
 const presets={
  balanced:{label:'Balanced',coach:neutral()},
- cautious:{label:'Cautious lanes',coach:{...neutral(),top:3,jgl:3,mid:3,adc:3,sup:3}},
- pressure:{label:'Early pressure',coach:{...neutral(),top:7,jgl:8,mid:7,adc:7,sup:7}},
+ cautious:{label:'Protect carries',coach:{...neutral(),top:4,jgl:6,mid:5,adc:3,sup:4}},
+ pressure:{label:'Mid-jungle pressure',coach:{...neutral(),top:5,jgl:8,mid:8,adc:5,sup:5}},
  bot:{label:'Bot-side focus',coach:{...neutral(),adc:7,sup:7,topJGL:3,midJGL:4,jglJGL:5,adcJGL:9,supJGL:9}},
  top:{label:'Top-side focus',coach:{...neutral(),top:8,topJGL:9,midJGL:6,jglJGL:5,adcJGL:3,supJGL:3}}
 };
