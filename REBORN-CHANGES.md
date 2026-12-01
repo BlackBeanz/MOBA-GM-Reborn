@@ -1,3 +1,7 @@
+## Development — Rules & Economy (first increment)
+
+God Mode supports region-specific residency and language-learning policy eras with season-based activation, using existing annual progression. Global defaults and prior career history remain intact. Local starter minimum now validates whole numbers 0–5. Per-region import quotas and financial rules remain future work. Not yet a released version.
+
 ## Reborn 0.22.2 / Studio 0.17.2 — compiled starts
 
 Studio Database can now export fresh-career specs containing a validated roster and calendar. Select one of seven templates, edit identities and generation inputs, validate, then export and import the `*-start.json` in New Career. Supported live topologies: 10 NA/EU, 57 and 116 international clubs. See [ROADMAP.md](ROADMAP.md) and [template library](data/starting-templates/README.md). Existing saves are unchanged. A rebuild is required.

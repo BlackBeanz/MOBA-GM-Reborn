@@ -1039,6 +1039,8 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     const residencyTeams = new Map((await idb.cache.teams.getAll()).map(t=>[t.tid,t]));
     const residencyRegions = Object.fromEntries([...residencyTeams].map(([tid,t])=>[tid,t.country]));
     const modularParticipation = Identity.participation(g.studioCareerLedger,g.season);
+    let policyEras=[];
+    try {policyEras=Identity.validateRegionalPolicyEras(g.studioRegionalPolicyEras??[]);} catch (err) {console.warn('Ignoring invalid regional policy eras:',err.message);}
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
     for (const p of players) {
         let update = false;
@@ -1050,7 +1052,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         const pot = p.ratings[p.ratings.length - 1].pot;
         const injRes = p.ratings[p.ratings.length - 1].reb;
         // Count one completed playing season, not roster tenure or duplicate split rows.
-        if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2)) update=true;
+        if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2,policyEras)) update=true;
 
         if (g.retirementPlayers && Math.random() < retirementProbability(age,pot,injRes)) {
             player.retire(p,playerStats,conditions);

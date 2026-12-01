@@ -332,6 +332,7 @@ export type GameAttributeKey = (
     'studioTournamentHistory' |
     'studioCompetitionArchive' |
     'studioCareerLedger' |
+    'studioRegionalPolicyEras' |
     'teamAbbrevsCache' |
     'teamNamesCache' |
     'teamRegionsCache' |
