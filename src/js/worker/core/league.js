@@ -977,7 +977,7 @@ console.log(randomizeRosters);*/
 
     if(studioInitialDefinitions)Object.assign(gameAttributes,studioInitialDefinitions);
     if (!Array.isArray(leagueFile.teams)) gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);
-    if(compiledStart)gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);
+    if(compiledStart){gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);gameAttributes.studioRegionalPolicyEras=leagueFile.regionalPolicyEras??[];}
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
     gameAttributes.studioProject = studioProject;
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);

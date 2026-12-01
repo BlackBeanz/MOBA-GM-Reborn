@@ -1,6 +1,7 @@
 // Reborn 0.21.0: deterministic roster utility. Scores are utility points, not dollars.
 import {roles,lineupOrder} from './gameplay.mjs';
 import {contractDemand,teamBudget} from './management.mjs';
+export {regionalStarterOverride} from './management.mjs';
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rating=p=>p.ratings?.at?.(-1)||p.ratings||{};
@@ -42,21 +43,22 @@ export function performanceIndex(ledger,season){
     const index=new Map([...totals].map(([k,x])=>[k,{games:x.games,bonus: x.games<5?0:clamp(3*x.sum/(x.weight+20),-3,3)}]));indexes.set(ledger,{season,index});return index;
 }
 // Use the same natural-slot order as AI rosterAutoSort; don't treat five mids as a lineup.
-export function projectedStarters(roster){
+export function projectedStarters(roster,s={}){
     const ordered=roster.slice().sort((a,b)=>mmr(b)-mmr(a)||a.pid-b.pid);
-    return lineupOrder(ordered.map(role)).slice(0,5).map(i=>ordered[i]);
+    const quota=s.regionalRestrictions?s.localStarterOverride??0:0;
+    return lineupOrder(ordered.map(role),ordered.map(p=>p.born?.loc===s.region),quota).slice(0,5).map(i=>ordered[i]);
 }
 export function rosterRestrictions(roster,s){
     const minimum=Math.max(5,finite(s.minimum,6)),maximum=Math.max(minimum,finite(s.maximum,10));
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
-    const starters=projectedStarters(roster),local=starters.filter(p=>region(p)===s.region).length;
+    const starters=projectedStarters(roster,s),local=starters.filter(p=>(s.localStarterOverride!=null?p.born?.loc:region(p))===s.region).length;
     return {short:Math.max(0,minimum-roster.length),excess:Math.max(0,roster.length-maximum),missing,
-        imports:s.regionalRestrictions&&s.region?Math.max(0,clamp(finite(s.importRestriction,3),0,5)-local):0};
+        imports:s.regionalRestrictions&&s.region?Math.max(0,clamp(finite(s.localStarterOverride??s.importRestriction,3),0,5)-local):0};
 }
 export function rosterUtility(roster,s){
     const rebuild=s.strategy==='rebuilding',minimum=Math.max(1,finite(s.minContract,15000));
     const components={starters:0,depth:0,development:0,contracts:0,performance:0,cohesion:0,coverage:0};
-    const scores={},starters=projectedStarters(roster),startIds=new Set(starters.map(p=>p.pid));
+    const scores={},starters=projectedStarters(roster,s),startIds=new Set(starters.map(p=>p.pid));
     const quality=v=>Math.max(0,v-25)*1.1+Math.max(0,v-50)**2/80;
     const ability=p=>Math.max(0,strength(p)-Math.min(12,Math.max(0,finite(p.injury?.gamesRemaining))*.35));
     const perf=p=>s.performance?.get(p.pid+':'+role(p))?.bonus||0;

@@ -519,9 +519,9 @@ class GodMode extends React.Component {
                     </div>
             </div>
             <div className="form-group">
-                <label htmlFor="regional-policy-eras">Regional residency &amp; language eras (advanced)</label>
-                <p className="small text-muted">Overrides both global thresholds from the specified season onward in that region. Zero disables the corresponding automatic change. Existing progress is retained; prior seasons are not replayed. Use [] to restore global defaults.</p>
-                <p className="small text-muted">Region codes: {Identity.regions.join(', ')}. Example: <code>{JSON.stringify([{region:'NA',fromYear:2027,residencyYears:3,languageYears:2}])}</code></p>
+                <label htmlFor="regional-policy-eras">Regional residency, language &amp; import eras (advanced)</label>
+                <p className="small text-muted">Overrides both global identity thresholds from the specified season onward in that region. Optional localStarters (0–5) sets the local starter minimum when regional restrictions are enabled; omission retains the previous regional quota. Zero disables the corresponding requirement. Existing progress is retained. A stricter quota may pause simulation until a legal lineup is available. Use [] to restore global defaults.</p>
+                <p className="small text-muted">Region codes: {Identity.regions.join(', ')}. Example: <code>{JSON.stringify([{region:'NA',fromYear:2027,residencyYears:3,languageYears:2,localStarters:4}])}</code></p>
                 <textarea id="regional-policy-eras" className="form-control" rows="5" disabled={!godMode} value={this.state.studioRegionalPolicyEras} onChange={this.handleChanges.studioRegionalPolicyEras}/>
             </div>
             <div className="row">
