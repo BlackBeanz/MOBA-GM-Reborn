@@ -1,104 +1,16 @@
 import React from 'react';
-import {g, helpers} from '../../common';
-import {getCols, setTitle} from '../util';
-import {DataTable,Dropdown, NewWindowLink} from '../components';
-
-const PowerRankings = ({teams,conferences,teamsConferences}) => {
-    setTitle('Power Rankings');
-
-    //const cols = getCols('O', 'P', 'T', 'Team', 'W', 'L', 'L10', 'Diff');
-    const colsT = getCols('O', 'P', 'T-MMR','T-OVR', 'Team', 'League', 'Region', 'W', 'L', 'L5', 'Diff','# Players');
-    colsT[3].width = '100%';
-
-    const rowsT = teams.map(t => {
-        const performanceRank = t.stats.gp > 0 ? t.performanceRank : "-";
-
-        return {
-            key: t.tid,
-            data: [
-                t.overallRank,
-                performanceRank,
-                t.talentRankMMR,
-				t.talentRank,
-                <a href={helpers.leagueUrl(["roster", t.abbrev])}>{t.region}</a>,
-				t.teamConf,
-				t.country,
-                t.seasonAttrs.won,
-                t.seasonAttrs.lost,
-                t.seasonAttrs.lastTen,
-                <span className={t.diff > 0 ? 'text-success' : 'text-danger'}>{t.diff.toFixed(1)}</span>,
-				t.numPlayers,
-
-            ],
-            classNames: {
-                info: t.tid === g.userTid,
-            },
-        };
-    });
-
-    const colsC = getCols('T-MMR','T-OVR', 'League', 'Region');
-    colsC[3].width = '100%';
-
-    const rowsC = conferences.map(t => {
-
-        return {
-            key: t.cid,
-            data: [
-                t.talentRankMMR,
-        				t.talentRank,
-        				t.teamConf,
-        				t.country,
-
-            ],
-            classNames: {
-                info: t.tid === g.userTid,
-            },
-        };
-    });
-
-   let cols, rows;
-   if (teamsConferences == 'teams') {
-     cols = colsT;
-     rows = rowsT;
-   } else {
-     cols = colsC;
-     rows = rowsC;
-   }
-
-    return <div>
-	<Dropdown view="power_rankings" fields={["teamsConferences"]} values={[teamsConferences]} />
-        <h1>Power Rankings <NewWindowLink /></h1>
-
-        <p>The "Performance" rating is based on tower differential. The "Talent" rating is based on player ratings. The "Overall" rating is a combination of the two.</p>
-
-        <DataTable
-            cols={cols}
-            defaultSort={[0, 'asc']}
-            name="PowerRankings"
-            rows={rows}
-        />
-    </div>;
-};
-
-PowerRankings.propTypes = {
-    teams: React.PropTypes.arrayOf(React.PropTypes.shape({
-        abbrev: React.PropTypes.string.isRequired,
-        name: React.PropTypes.string.isRequired,
-        overallRank: React.PropTypes.number.isRequired,
-        performanceRank: React.PropTypes.number.isRequired,
-        region: React.PropTypes.string.isRequired,
-        tid: React.PropTypes.number.isRequired,
-        seasonAttrs: React.PropTypes.shape({
-            lastTen: React.PropTypes.string.isRequired,
-            lost: React.PropTypes.number.isRequired,
-            won: React.PropTypes.number.isRequired,
-        }),
-        stats: React.PropTypes.shape({
-            diff: React.PropTypes.number.isRequired,
-        }),
-    })).isRequired,
-    conferences: React.PropTypes.array,
-    teamsConferences:  React.PropTypes.bool.isRequired,
-};
-
+import {g} from '../../common';
+import {DataTable,Dropdown} from '../components';
+import {setTitle} from '../util';
+import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
+import {clubCell} from '../components/FinanceWorkspace';
+const rankCol=title=>({title,sortType:'number',sortSequence:['asc','desc']});
+const rank=v=>({value:v??'—',sortValue:v??Infinity});
+class PowerRankings extends React.Component{
+ constructor(p){super(p);this.state={region:'all',query:''};}
+ render(){setTitle('Power rankings');const {teams=[],conferences=[],teamsConferences}=this.props,teamMode=teamsConferences==='teams',my=teams.find(t=>t.tid===g.userTid),leader=teams[0],q=this.state.query.trim().toLowerCase(),regions=Array.from(new Set(teams.map(t=>t.country).filter(Boolean))).sort(),filtered=teams.filter(t=>(this.state.region==='all'||t.country===this.state.region)&&(!q||[t.region,t.abbrev,t.teamConf,t.country].join(' ').toLowerCase().includes(q)));
+ const cols=teamMode?[rankCol('Overall'),{title:'Organization',sortSequence:['asc','desc']},{title:'League'},rankCol('Talent'),rankCol('MMR talent'),rankCol('Performance'),{title:'Record'},{title:'Recent form'},{title:'Tower diff/game',sortType:'number',sortSequence:['desc','asc']},{title:'Roster size',sortType:'number'}]:[rankCol('Talent'),{title:'League'},{title:'Region'},rankCol('MMR talent'),{title:'Clubs',sortType:'number'}];
+ const rows=teamMode?filtered.map(t=>({key:t.tid,classNames:{info:t.tid===g.userTid},data:[rank(t.overallRank),clubCell(t),t.teamConf,rank(t.talentRank),rank(t.talentRankMMR),rank(t.performanceRank),t.seasonAttrs?t.seasonAttrs.won+'–'+t.seasonAttrs.lost:'—',t.seasonAttrs?.lastTen||'—',{value:<span className={t.diff>0?'text-success':t.diff<0?'text-danger':''}>{Number.isFinite(t.diff)?(t.diff>0?'+':'')+t.diff.toFixed(1):'—'}</span>,sortValue:t.diff??-Infinity},t.numPlayers]})):conferences.map(c=>({key:c.cid,data:[rank(c.talentRank),c.teamConf,c.country,rank(c.talentRankMMR),c.teams]}));
+ return <div className="rb-management"><WorkspaceHeader kicker="COMPETITION · ANALYTICS" title="Power rankings" description="Compare roster talent and competitive performance across organizations." actions={<Dropdown view="power_rankings" fields={['teamsConferences']} values={[teamsConferences]}/>}/><div className="rb-metrics"><Metric label="Your overall rank" value={my?'#'+my.overallRank:'—'}/><Metric label="Your talent rank" value={my?'#'+my.talentRank:'—'}/><Metric label="Your performance rank" value={my?.performanceRank?'#'+my.performanceRank:'—'}/><Metric label="Overall leader" value={leader?.abbrev||'—'} detail={leader?.region}/></div><section className="rb-panel"><div className="rb-section-head"><h2>{teamMode?'Organization rankings':'League talent rankings'}</h2><span>{rows.length} entries</span></div>{teamMode?<div className="rb-market-filters"><label>Search clubs or leagues<input className="form-control" type="search" value={this.state.query} onChange={e=>this.setState({query:e.target.value})}/></label><label>Region<select className="form-control" value={this.state.region} onChange={e=>this.setState({region:e.target.value})}><option value="all">All regions</option>{regions.map(r=><option key={r}>{r}</option>)}</select></label></div>:null}<p className="small text-muted">Overall combines talent rank with tower differential, giving performance more weight after games are played. Talent uses the strongest natural-role players; MMR is a separate talent ranking. League rankings average club talent. Regional filters preserve global ranks. Different league schedules and opponents limit direct comparisons.</p>{rows.length?<DataTable key={teamMode?'team:'+this.state.region+':'+this.state.query:'league'} name={teamMode?'PowerOrganizationsV1':'PowerLeaguesV1'} cols={cols} rows={rows} defaultSort={[0,'asc']} pagination/>:<p className="rb-market-empty">No rankings available.</p>}</section></div>;
+ }}
 export default PowerRankings;

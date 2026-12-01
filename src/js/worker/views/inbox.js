@@ -1,26 +1,8 @@
-// @flow
-
 import {idb} from '../db';
-
-async function updateInbox(): void | {[key: string]: any} {
-    const messages = await idb.getCopies.messages();
-
-    messages.reverse();
-
-    let anyUnread = false;
-    for (const message of messages) {
-        message.text = message.text.replace(/<p>/g, "").replace(/<\/p>/g, " "); // Needs to be regex otherwise it's cumbersome to do global replace
-        if (!message.read) {
-            anyUnread = true;
-        }
-    }
-
-    return {
-        anyUnread,
-        messages,
-    };
+import Model from '../../common/inboxPresentation.cjs';
+async function updateInbox(){
+ const raw=await idb.getCopies.messages();
+ const messages=raw.slice().reverse().map(m=>({mid:m.mid,from:m.from,year:m.year,read:m.read,text:Model.preview(m.text)}));
+ return {anyUnread:messages.some(m=>!m.read),messages};
 }
-
-export default {
-    runBefore: [updateInbox],
-};
+export default {runBefore:[updateInbox]};

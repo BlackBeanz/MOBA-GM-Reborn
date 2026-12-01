@@ -1,81 +1,19 @@
 import React from 'react';
-import _ from 'underscore';
-import {g, helpers} from '../../common';
-import {getCols, setTitle} from '../util';
-import {DataTable, Dropdown, JumpTo, NewWindowLink} from '../components';
-
-const TeamStats = ({season, stats, teams}) => {
-    setTitle(`League Finances - ${season}`);
-
-  	
-    //const cols = getCols('Team', 'GP', 'W', 'L', 'W', 'L');
-const cols = getCols('Team', 'Avg Stream', 'Revenue (YTD)', 'Profit (YTD)', 'Cash', 'Payroll');
- //   const teamCount = teams.length;
-    const rows = teams.map((t) => {
-
-		const payroll = season === g.season ? t.seasonAttrs.payroll : t.seasonAttrs.salaryPaid;
-        // Create the cells for this row.
-        const data = {
-                 /*<a href={helpers.leagueUrl(["team_finances", t.abbrev])}>{t.region} {t.name}</a>,
-                 helpers.numberWithCommas(Math.round(t.seasonAttrs.att)),
-                helpers.formatCurrency(t.seasonAttrs.revenue, "K"),
-                helpers.formatCurrency(t.seasonAttrs.profit, "K"),
-                helpers.formatCurrency(t.seasonAttrs.cash, "K"),
-                helpers.formatCurrency(payroll, "K"),			*/
-			name: <a href={helpers.leagueUrl(["team_finances", t.abbrev])}>{t.region}</a>,
-            att: helpers.numberWithCommas(Math.round(t.seasonAttrs.att)),
-            revenue: helpers.formatCurrency(t.seasonAttrs.revenue, "K"),
-            profit: helpers.formatCurrency(t.seasonAttrs.profit, "K"),
-            cash: helpers.formatCurrency(t.seasonAttrs.cash, "K"),
-            payroll: helpers.formatCurrency(payroll, "K"),		
-      //      gp: helpers.numberWithCommas(Math.round(t.seasonAttrs.att)),
-      //      gp: helpers.numberWithCommas(Math.round(t.seasonAttrs.att)),
-			
-          //  abbrev: <a href={helpers.leagueUrl(["roster", t.abbrev, season])}>{t.abbrev}</a>,
-           // gp: t.stats.gp,
-            //won: t.seasonAttrs.won,
-            //lost: t.seasonAttrs.lost,
-        };
-
-
-        return {
-            key: t.tid,
-            data: _.values(data),
-        };
-    });
-
-    function legendSquare(className) {
-        const styles = {
-            bottom: '-2.5px',
-            display: 'inline-block',
-            height: '15px',
-            margin: '0 2.5px 0 10px',
-            position: 'relative',
-            width: '15px',
-        };
-
-        return <span className={`bg-${className}`} style={styles} />;
-    }
-
-    return <div>
-        <Dropdown view="league_finances" fields={["seasons"]} values={[season]} />
-        <JumpTo season={season} />
-        <h1>League Finances <NewWindowLink /></h1>
-
-        <DataTable
-            cols={cols}
-            defaultSort={[2, 'desc']}
-            name="TeamStats"
-            rows={rows}
-       //     superCols={superCols}
-        />
-    </div>;
-};
-
-TeamStats.propTypes = {
-    season: React.PropTypes.number.isRequired,
-    stats: React.PropTypes.object.isRequired,
-    teams: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
-};
-
-export default TeamStats;
+import {g,helpers} from '../../common';
+import {DataTable,Dropdown} from '../components';
+import {setTitle} from '../util';
+import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
+import {FinanceNav,money,number,cashCell,clubCell} from '../components/FinanceWorkspace';
+import Finance from '../../common/financePresentation.cjs';
+const numCol=(title,sortType='number')=>({title,sortType,sortSequence:['desc','asc']});
+class LeagueFinances extends React.Component{
+ constructor(p){super(p);this.state={region:'all',query:''};}
+ render(){const {season,teams=[],current}=this.props;setTitle('League finances — '+season);const {region,query}=this.state,q=query.trim().toLowerCase(),regions=Array.from(new Set(teams.map(t=>t.country).filter(Boolean))).sort(),filtered=teams.filter(t=>(region==='all'||t.country===region)&&(!q||[t.region,t.name,t.abbrev,t.country].join(' ').toLowerCase().includes(q)));
+ const revenue=Finance.sumKnown(filtered,t=>t.finance?.revenue),profit=Finance.sumKnown(filtered,t=>t.finance?.profit),cash=Finance.sumKnown(filtered,t=>t.finance?.cash),pay=Finance.sumKnown(filtered,t=>t.payroll);
+ const cols=[{title:'Organization',sortSequence:['asc','desc']},numCol('Avg viewers'),numCol('Revenue','currency'),numCol('Profit','currency'),numCol('Cash','currency'),numCol(current?'Annual payroll':'Salaries paid','currency'),{title:'Details',sortSequence:[]}];
+ const rows=filtered.map(t=>({key:t.tid,classNames:{info:t.tid===g.userTid},data:[clubCell(t),{value:number(t.finance?.viewers),sortValue:t.finance?.viewers??-Infinity},cashCell(t.finance?.revenue),cashCell(t.finance?.profit),cashCell(t.finance?.cash),cashCell(t.payroll),<a href={helpers.leagueUrl(['team_finances',t.abbrev])}>Open club ↗</a>]}));
+ return <div className="rb-management"><WorkspaceHeader kicker={'LEAGUE · '+season} title="League finances" description="Compare organization revenue, cash reserves and salary commitments." actions={<Dropdown view="league_finances" fields={['seasons']} values={[season]}/>}/><FinanceNav active="league"/>
+ <div className="rb-metrics">{[['Revenue',revenue],['Profit',profit],['Cash reserves',cash],[current?'Annual payroll':'Salaries paid',pay]].map(([label,m])=><Metric key={label} label={label} value={money(m.value)} detail={m.count+' of '+filtered.length+' clubs recorded'}/>)}</div>
+ <section className="rb-panel"><div className="rb-section-head"><h2>Organization comparison</h2><span>{filtered.length} clubs</span></div><div className="rb-market-filters"><label>Search organizations<input className="form-control" type="search" value={query} onChange={e=>this.setState({query:e.target.value})}/></label><label>Region<select className="form-control" value={region} onChange={e=>this.setState({region:e.target.value})}><option value="all">All regions</option>{regions.map(r=><option key={r}>{r}</option>)}</select></label></div><p className="small text-muted">Totals reflect the current filter. Profit follows existing revenue minus expenses accounting; transfers are tracked separately. Missing historical records are shown as dashes.</p>{rows.length?<DataTable key={season+':'+region+':'+query} name="LeagueFinanceComparisonV1" cols={cols} rows={rows} defaultSort={[2,'desc']} pagination/>:<p className="rb-market-empty">No recorded organizations match this selection.</p>}</section></div>;
+ }}
+export default LeagueFinances;

@@ -1,3 +1,10 @@
+## Development — Finance, communications and rankings refresh
+
+- League finances: remove unused match-stat queries, batch season and payroll reads (active and released commitments), isolate table sort key and validate cached sort indices globally. Missing historical records are guarded rather than fabricated. Finance calculation matches the existing season revenue/expense accounting and display units. No simulation finance rules changed.
+- Club finances: separate operating cash/profit, payroll, budget controls, revenue/expense breakdown, prize/transfer information and five-year salary commitments; compare recent seasons and retain paginated history. Existing budget worker action and rounding retained; only edited fields are submitted.
+- Inbox: plain-text preview, unread/read and season filters, search and bounded rendering; full message keeps sanitized HTML and original read acknowledgement. Power rankings: retain weighted natural-role talent and game-count weighting; handle sparse conference/team IDs, empty rosters and unavailable match performance. Separate team/league table preferences.
+- Automated regression tests and browser reproduction pending; finance freeze candidates identified, exact user-save trigger not yet verified. Financial/contract regulation changes still deferred.
+
 # MOBA GM Reborn / MOBAGM Studio — Development roadmap
 
 Release: **Reborn 0.22.2 / Studio 0.17.2**
