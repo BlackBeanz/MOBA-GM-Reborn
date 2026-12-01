@@ -153,6 +153,7 @@ const liveGame = (ctx) => {
     if (ctx.bbgm.playByPlay !== undefined) {
         obj.gidPlayByPlay = ctx.bbgm.gidPlayByPlay;
         obj.playByPlay = ctx.bbgm.playByPlay;
+        obj.replayMode = ctx.bbgm.replayMode;
     }
     return obj;
 };

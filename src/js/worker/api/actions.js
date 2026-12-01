@@ -7,7 +7,8 @@ import {local, lock, logEvent, toUI, updatePlayMenu, updateStatus} from '../util
 import type {Conditions} from '../../common/types';
 
 const liveGame = async (gid: number, conditions: Conditions) => {
-    // Fast mode opens the completed box score when the batch finishes.
+    if(lock.get('gameSim')||lock.get('newPhase')||local.autoPlaySeasons>0)throw Error('Stop simulation before watching a match.');
+    if(!Number.isSafeInteger(gid)||!(await season.getSchedule(true)).some(m=>m.gid===gid))throw Error('Choose a match from the next matchday.');
     await updateStatus('Preparing match...');
     game.play(1, conditions, true, gid);
 };
