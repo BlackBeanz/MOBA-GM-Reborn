@@ -10,7 +10,7 @@ const liveGame = async (gid: number, conditions: Conditions) => {
     if(lock.get('gameSim')||lock.get('newPhase')||local.autoPlaySeasons>0)throw Error('Stop simulation before watching a match.');
     if(!Number.isSafeInteger(gid)||!(await season.getSchedule(true)).some(m=>m.gid===gid))throw Error('Choose a match from the next matchday.');
     await updateStatus('Preparing match...');
-    game.play(1, conditions, true, gid);
+    await game.play(1, conditions, true, gid);
 };
 
 const negotiate = async (pid: number, conditions: Conditions) => {

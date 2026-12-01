@@ -29,6 +29,7 @@ export function buildFastReplay(teams,draft,combat,minutes,winner){
    queue.push({time,order:10+slot,objective:{t,p,slot}});
   }
  }
+ for(let t=0;t<2;t++)for(let p=0;p<5;p++)if(teams[t].player[p].stat.riftKills>0)queue.push({time:Math.round(end*.42),order:20,herald:{t,p,count:teams[t].player[p].stat.riftKills}});
  for(let time=120;time<end;time+=120)queue.push({time,order:100,sample:true});
  queue.push({time:end,order:100,sample:true});
  queue.sort((a,b)=>a.time-b.time||a.order-b.order);
@@ -46,8 +47,10 @@ export function buildFastReplay(teams,draft,combat,minutes,winner){
    if([0,1,2,4].includes(slot))events.push(stat(t,p,'pf',1),stat(1-t,p,'oppTw',1));
    if(slot===6)events.push(stat(t,1,'drb',1));
    if(slot===7)events.push(stat(t,1,'tov',1));
-   if(slot===5&&t===winner)events.push(stat(t,1,'riftKills',teams[t].player[1].stat.riftKills||0));
-   events.push(text(t,slot===5?'Club destroyed the base':slot>=6?'Club secured '+tiers[slot]:'Club destroyed an '+tiers[slot],time,slot===5?'finish':'objective',slot));
+   events.push(text(t,slot===5?'Club destroyed the base':slot>=6?'Club secured '+tiers[slot]:'Club destroyed a '+tiers[slot],time,slot===5?'finish':'objective',slot));
+  }else if(row.herald){
+   const {t,p,count}=row.herald;
+   events.push(stat(t,p,'riftKills',count),text(t,'Club secured Rift Herald'+(count>1?' ×'+count:''),time,'objective'));
   }else if(row.sample){
    const fraction=time/end;
    for(let t=0;t<2;t++)for(let p=0;p<5;p++){
