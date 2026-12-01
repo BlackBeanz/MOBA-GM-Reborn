@@ -4,6 +4,14 @@ Release: **Reborn 0.22.2 / Studio 0.17.2**
 
 This is the shared release-to-release handoff for contributors. Update it whenever a game, Studio-only, or hotfix release is packaged. Status describes implementation and verification, not a promised delivery date. Preserve previous careers unless the user explicitly opts into a new calendar.
 
+## Development priority pivot — Management workspace modernization
+
+Financial and contract regulations are deferred at the project owner's request. Prioritize UI/system cleanup, recruitment and contract presentation, roster, player and overview. Regional quota work remains an isolated pending integration (PR #3); do not merge it implicitly with UI work.
+
+- First UI increment: shared management headers, organization color marks, visible text-based negotiation willingness, market search/role/eligibility/need/affordability filters, compact and expanded scouting tables, closed-window browsing, upcoming and retention screens, responsive offer cards and payroll projections. Uses existing worker quotes, contract rules and scouting estimates; no salary or contract mechanics changed.
+- Roster now shows current starting slots separately from historical rosters, with eligibility, player identity, role and rating cards and retained drag sorting, release and transfer actions. Player profiles separate identity, current scouting ratings and career history; overview uses shared starter cards. Duplicate legacy organization creation shortcut hidden; edit organization routes point to the consolidated editor. Unused draft bio markup removed; actual prospect/draft mechanics, native championship fallback, historic records and old URLs remain supported pending deeper audit. 
+- Next: audit all remaining pages and legacy routes (prospect workflows, championship fallback, coach tools, analytics labels, old account UI and historical views); retire only confirmed obsolete systems, preserve save compatibility and verify mobile/desktop browser behavior. Browser validation and CI pending for this increment.
+
 ## 0.23.x development — Rules & Economy, first increment
 
 - Regional residency and language policy eras: optional `studioRegionalPolicyEras` array in career game attributes. Each entry sets both thresholds for one recognized region beginning in a specified season. Most recent applicable era wins; missing eras retain existing global defaults. God Mode advanced JSON editor validates the same structure as the worker (maximum 256 eras, unique region/year, whole-number thresholds 0–50). Zero disables automatic grants, not existing eligibility or learned languages. Existing accrued playing seasons are retained, including before an era change; no historical replay. Invalid imported era data falls back to global rules at annual processing. No new save-store schema or default rule changes.

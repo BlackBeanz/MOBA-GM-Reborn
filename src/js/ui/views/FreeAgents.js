@@ -1,106 +1,39 @@
 import React from 'react';
-import {reputationScore,economyEffects} from '../../common/competitiveEconomy.mjs';
-import {PHASE, g, helpers} from '../../common';
-import {DataTable, HelpPopover, NewWindowLink, PlayerNameLabels} from '../components';
-import {getCols, setTitle, toWorker} from '../util';
-
+import {reputationScore} from '../../common/competitiveEconomy.mjs';
+import {g,helpers} from '../../common';
+import {DataTable} from '../components';
+import {getCols,setTitle,toWorker,logEvent} from '../util';
+import {WorkspaceHeader,MarketNav,Metric,Mood,PlayerIdentity} from '../components/ManagementWorkspace';
+import Model from '../components/managementPresentation.cjs';
 class FreeAgents extends React.Component {
-    constructor(props){super(props);this.state={role:'All',needsOnly:false};}
-    render(){
-    const {capSpace,gamesInProgress,minContract,numRosterSpots,phase,players,missing=[],uncertainty=5}=this.props;
-    setTitle('Free Agents');
-    const reputation=reputationScore(g,g.userTid);
-    const effects=economyEffects(reputation);
-
-    if (phase >= g.PHASE.AFTER_TRADE_DEADLINE && phase <= g.PHASE.RESIGN_PLAYERS) {
-        return <div>
-            <h1>Error</h1>
-            <p>You're not allowed to sign free agents now.</p>
-        </div>;
-    }
-
-    const cols = getCols('Name', 'Pos', 'Age', 'Region', 'MMR', 'Ovr', 'Pot', 'Min', 'K', 'D', 'A','KDA', 'CS', 'Asking For', 'Mood', 'Negotiate','Country', 'Languages', 'Ovr');
-    cols[18]={...cols[18],title:'Fit',desc:'Roster need, estimated ability, potential and salary value'};
-
-    const rows = players.filter(p=>(this.state.role==='All'||p.ratings.pos===this.state.role)&&(!this.state.needsOnly||p.fillsNeed)).map(p => {
-        let negotiateButton;
-        if (helpers.refuseToNegotiate(p.contract.amount, (p.negotiationMood??p.freeAgentMood[g.userTid])) && g.refuseToSign) {
-            negotiateButton = "Refuses!";
-        } else {
-            negotiateButton = <button
-                className="btn btn-default btn-xs"
-                disabled={gamesInProgress}
-                onClick={() => toWorker('actions.negotiate', p.pid)}
-            >Negotiate</button>;
-        }
-        return {
-            key: p.pid,
-            data: [
-                <PlayerNameLabels
-                    pid={p.pid}
-                    injury={p.injury}
-                    skills={p.ratings.skills}
-                    watch={p.watch}
-                >{p.name}</PlayerNameLabels>,
-                p.ratings.pos,
-                p.age,
-                p.born.loc,
-                p.ratings.MMR,
-                p.ratings.ovr,
-                p.ratings.pot,
-                p.stats.min.toFixed(1),
-                p.stats.fg.toFixed(1),
-                p.stats.fga.toFixed(1),
-                p.stats.fgp.toFixed(1),
-                p.stats.kda.toFixed(1),
-                p.stats.tp.toFixed(1),
-                <span>{helpers.formatCurrency(p.contract.amount, "K")} thru {p.contract.exp}</span>,
-                <div title={p.mood.text} style={{width: '100%', height: '21px', backgroundColor: p.mood.color}}><span style={{display: 'none'}}>
-                    {(p.negotiationMood??p.freeAgentMood[g.userTid])}
-                </span></div>,
-                negotiateButton,
-                p.born.country,
-                p.ratings.languagesGrouped,
-                p.fitScore,
-            ],
-        };
-    });
-
-    return <div>
-        <h1>Free Agents <NewWindowLink /></h1>
-        <p>More: <a href={helpers.leagueUrl(['upcoming_free_agents'])}>Upcoming Free Agents</a></p>
-
-        <div className="rb-recruitment-desk">
-            <div className="rb-kicker">SCOUTING &amp; RECRUITMENT</div><h2>Recruitment desk</h2>
-            <div className="rb-metrics"><div className="rb-metric"><span>Open roster spots</span><strong>{numRosterSpots}</strong></div><div className="rb-metric"><span>Missing natural roles</span><strong>{missing.length}</strong><small>{missing.join(', ')||'None'}</small></div><div className="rb-metric"><span>Cap room</span><strong>{helpers.formatCurrency(capSpace,'K')}</strong></div><div className="rb-metric"><span>Scouting uncertainty</span><strong>±{uncertainty}</strong><small>Estimated rating points</small></div></div>
-            <p><strong>Competitive reputation: {reputation.toFixed(1)}/100.</strong> Player resistance relief: {effects.moodRelief.toFixed(3)} on the existing mood scale. Asking prices and negotiation willingness include this effect; the actual benefit depends on each player.</p>
-            <p>Scouting uncertainty: approximately ±{uncertainty} rating points based on your scouting budget rank (not a guaranteed range). Default ordering favors roster fit, projected upside and salary value.</p>
-            <div className="rb-filter-line"><label>Position: <select className="form-control input-sm" value={this.state.role} onChange={e=>this.setState({role:e.target.value})}>{['All','TOP','JGL','MID','ADC','SUP'].map(r=><option key={r} value={r}>{r}</option>)}</select></label>{' '}
-            <label><input type="checkbox" checked={this.state.needsOnly} onChange={e=>this.setState({needsOnly:e.target.checked})}/> Missing roles only</label></div>
-        </div>
-
-        {gamesInProgress ? <p className="text-danger">Stop game simulation to sign free agents.</p> : null}
-
-        <DataTable
-            cols={cols}
-            defaultSort={[18, 'desc']}
-            name="FreeAgentsRecruitment"
-            pagination
-            rows={rows}
-        />
-    </div>;
-    }
+ constructor(props){super(props);this.state={role:'All',eligibility:'All',query:'',needsOnly:false,affordableOnly:false,detail:false,busy:null};}
+ async negotiate(pid){if(this.state.busy!==null)return;this.setState({busy:pid});try{await toWorker('actions.negotiate',pid);}catch(e){logEvent({type:'error',text:String(e.message||e),saveToDb:false});}finally{this.setState({busy:null});}}
+ render(){
+ const {capSpace,gamesInProgress,minContract,numRosterSpots,phase,players,missing=[],uncertainty=5,teamRegion}=this.props;
+ const region=teamRegion||g.teamCountryCache?.[g.userTid],reputation=reputationScore(g,g.userTid);
+ const closed=phase>=g.PHASE.AFTER_TRADE_DEADLINE&&phase<=g.PHASE.RESIGN_PLAYERS;
+ const filtered=Model.filterMarket(players,this.state,region,capSpace,minContract/1000);
+ setTitle('Free agents');
+ const cols=getCols('Name','Pos','Age','Region','Ovr','Pot','Asking For','Mood','Ovr','Negotiate');
+ cols[0]={...cols[0],title:'Player',sortType:'string'};cols[3]={...cols[3],title:'Eligibility'};cols[8]={...cols[8],title:'Fit',desc:'Estimated role need, ability, upside and salary value'};cols[9]={...cols[9],sortSequence:[]};
+ if(this.state.detail)cols.splice(6,0,...getCols('MMR','KDA','Languages'));
+ const rows=filtered.map(p=>{
+ const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
+ const data=[<PlayerIdentity p={p} region={region}/>,p.ratings.pos,p.age,p.born?.loc||'—',p.ratings.ovr,p.ratings.pot,<span>{helpers.formatCurrency(p.contract.amount,'K')}/yr <small className="text-muted">· {p.contract.exp}</small></span>,<Mood value={mood}/>,p.fitScore,refuses?<span className="text-warning">Declines talks</span>:<button type="button" className="btn btn-default btn-sm" disabled={closed||gamesInProgress||numRosterSpots<=0||this.state.busy!==null} onClick={()=>this.negotiate(p.pid)}>{this.state.busy===p.pid?'Opening…':'Negotiate'}</button>];
+ if(this.state.detail)data.splice(6,0,p.ratings.MMR,Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',p.ratings.languagesGrouped||'—');
+ return {key:p.pid,data};
+ });
+ return <div className="rb-management rb-market">
+ <WorkspaceHeader kicker="RECRUITMENT · PLAYER MARKET" title="Free agents" description="Discover available players, compare scouting estimates and open contract talks." tid={g.userTid} abbrev={g.teamAbbrevsCache?.[g.userTid]}/>
+ <MarketNav active="free_agents"/>
+ <div className="rb-metrics"><Metric label="Roster spaces" value={Math.max(0,numRosterSpots)} detail={numRosterSpots<=0?'Roster full':'Available places'}/><Metric label="Missing roles" value={missing.length} detail={missing.join(', ')||'All natural roles covered'}/><Metric label="Cap room" value={helpers.formatCurrency(capSpace,'K')}/><Metric label="Club reputation" value={reputation.toFixed(1)} detail={'Scouting uncertainty ±'+uncertainty+' rating points'}/></div>
+ {closed?<p className="alert alert-warning">The signing window is closed. Browse the market now and negotiate when it reopens.</p>:gamesInProgress?<p className="alert alert-warning">Pause simulation to negotiate.</p>:numRosterSpots<=0?<p className="alert alert-warning">Your roster is full. Release or transfer a player before signing.</p>:null}
+ <section className="rb-panel rb-market-panel"><div className="rb-section-head"><h2>Player directory</h2><span className="text-muted">{filtered.length} of {players.length} available</span></div>
+ <div className="rb-market-filters"><label>Search<input className="form-control" type="search" placeholder="Handle, name, country…" value={this.state.query} onChange={e=>this.setState({query:e.target.value})}/></label><label>Role<select className="form-control" value={this.state.role} onChange={e=>this.setState({role:e.target.value})}>{['All',...Model.roles].map(x=><option key={x}>{x}</option>)}</select></label><label>Eligibility<select className="form-control" value={this.state.eligibility} onChange={e=>this.setState({eligibility:e.target.value})}>{['All','Local','Import','Unknown'].map(x=><option key={x}>{x}</option>)}</select></label></div>
+ <div className="rb-market-toggles"><label><input type="checkbox" checked={this.state.needsOnly} onChange={e=>this.setState({needsOnly:e.target.checked})}/> Missing roles only</label><label><input type="checkbox" checked={this.state.affordableOnly} onChange={e=>this.setState({affordableOnly:e.target.checked})}/> Within cap or minimum salary</label><label><input type="checkbox" checked={this.state.detail} onChange={e=>this.setState({detail:e.target.checked})}/> Additional scouting detail</label><button className="btn btn-default btn-sm" onClick={()=>this.setState({query:'',role:'All',eligibility:'All',needsOnly:false,affordableOnly:false})}>Reset filters</button></div>
+ <p className="small text-muted">Fit is a scouting estimate, not a hidden rating or guarantee. Local/import describes eligibility relative to your club; it does not certify a legal lineup.</p>
+ {rows.length?<DataTable key={JSON.stringify([this.state.role,this.state.eligibility,this.state.query,this.state.needsOnly,this.state.affordableOnly,this.state.detail])} cols={cols} defaultSort={[this.state.detail?11:8,'desc']} name={this.state.detail?'MarketScoutingV1':'MarketCompactV1'} pagination rows={rows}/>:<div className="rb-market-empty">No players match these filters.</div>}
+ </section></div>;
+ }
 }
-
-FreeAgents.propTypes = {
-    capSpace: React.PropTypes.number.isRequired,
-    gamesInProgress: React.PropTypes.bool.isRequired,
-    minContract: React.PropTypes.number.isRequired,
-    numRosterSpots: React.PropTypes.number.isRequired,
-    phase: React.PropTypes.number.isRequired,
-    players: React.PropTypes.arrayOf(React.PropTypes.object).isRequired,
-    missing: React.PropTypes.arrayOf(React.PropTypes.string),
-    uncertainty: React.PropTypes.number,
-};
-
 export default FreeAgents;

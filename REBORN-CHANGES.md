@@ -1,3 +1,7 @@
+## Development — Management workspace refresh
+
+Modernized recruitment, retention and negotiation presentation, player and roster overview, organization identity and shared responsive workspace styles. Financial and contract rule changes deferred. CI and browser checks pending.
+
 ## Development — Rules & Economy (first increment)
 
 God Mode supports region-specific residency and language-learning policy eras with season-based activation, using existing annual progression. Global defaults and prior career history remain intact. Local starter minimum now validates whole numbers 0–5. Per-region import quotas and financial rules remain future work. Not yet a released version.

@@ -7,6 +7,7 @@ import {PHASE, g, helpers} from '../../common';
 import {logEvent, realtimeUpdate, setTitle, toWorker} from '../util';
 import {Dropdown, HelpPopover, NewWindowLink, PlayerNameLabels, RatingWithChange, RecordAndPlayoffs} from '../components';
 import clickable from '../wrappers/clickable';
+import {WorkspaceHeader,Metric,StarterCards,PlayerIdentity} from '../components/ManagementWorkspace';
 
 const ptStyles = {
     0: {
@@ -132,18 +133,13 @@ const RosterRow = SortableElement(clickable(props => {
     const {clicked, editable, i, p, season, selectedPid, showTradeFor, toggleClicked} = props;
     return <tr
         key={p.pid}
-        className={classNames({separator: i === 4, warning: clicked})}
+        className={classNames({separator: i === 4, warning: clicked, "rb-roster-starter":season===g.season&&i<5})}
         data-pid={p.pid}
     >
         {editable ? <ReorderHandle i={i} pid={p.pid} selectedPid={selectedPid} /> : null}
 
         <td onClick={toggleClicked}>
-            <PlayerNameLabels
-                pid={p.pid}
-                injury={p.injury}
-                skills={p.ratings.skills}
-                watch={p.watch}
-            >{p.name}</PlayerNameLabels>
+            <PlayerIdentity p={p}/>
         </td>
         <td onClick={toggleClicked}>{p.ratings.pos}</td>
         <td onClick={toggleClicked}>{p.age}</td>
@@ -177,7 +173,7 @@ const RosterRow = SortableElement(clickable(props => {
                 className="btn btn-default btn-xs"
                 disabled={p.untradable}
                 onClick={() => toWorker('actions.tradeFor', {pid: p.pid})}
-            >Trade For</button>
+            >Transfer</button>
         </td> : null}
         <td onClick={toggleClicked}>{p.ratings.languagesGrouped}</td>
         <td onClick={toggleClicked}>{p.born.country}</td>
@@ -278,71 +274,31 @@ class Roster extends React.Component {
         if (this.state.sortedPids !== undefined) {
             playersSorted = this.state.sortedPids.map((pid) => {
                 return players.find((p) => p.pid === pid);
-            });
+            }).filter(Boolean);
+            if(playersSorted.length!==players.length)playersSorted=players;
         } else {
             playersSorted = players;
         }
 
-        return <div>
-            <Dropdown view="roster" fields={["teams", "seasons"]} values={[abbrev, season]} />
-            <div className="pull-right">
-                <DropdownButton id="dropdown-more-info" title="More Info">
-                    <MenuItem href={helpers.leagueUrl(['player_stats', abbrev, season])}>Player Stats</MenuItem>
-                    <MenuItem href={helpers.leagueUrl(['player_ratings', abbrev, season])}>Player Ratings</MenuItem>
-                </DropdownButton>
-            </div>
-
-            <h1>{t.region} Roster <NewWindowLink /></h1>
-            <p>More: <a href={helpers.leagueUrl(['team_finances', abbrev])}>Finances</a> | <a href={helpers.leagueUrl(['game_log', abbrev, season])}>Game Log</a> | <a href={helpers.leagueUrl(['team_history', abbrev])}>History</a> | <a href={helpers.leagueUrl(['transactions', abbrev])}>Transactions</a></p>
-            <div className="rb-roster-summary clearfix">
-            <div className="team-picture" style={logoStyle} />
-            <div className="team-picture" style={countryStyle} />
-
-            <div>
-                <h3>
-                    Record: <RecordAndPlayoffs
-                        abbrev={abbrev}
-                        season={season}
-                        wonSpring={t.seasonAttrs.wonSpring}
-                        lostSpring={t.seasonAttrs.lostSpring}
-						levelStart={t.seasonAttrs.levelStart}
-						levelMid={t.seasonAttrs.levelMid}
-                        won={t.seasonAttrs.wonSummer}
-                        lost={t.seasonAttrs.lostSummer}
-                        playoffRoundsWon={t.seasonAttrs.playoffRoundsWon}
-						playoffRoundsWonWorldsGr={t.seasonAttrs.playoffRoundsWonWorldsGr}
-                        option="noSeason"
-                    />
-
-                </h3>
-
-				Region:   {t.country} <br />
-				Country:  {t.countrySpecific}
-
-
-                {season === g.season ? <p>
-                    {maxRosterSize - players.length} open roster spots<br />
-                    Payroll: {helpers.formatCurrency(payroll, 'K')}<br />
-                    Profit: {helpers.formatCurrency(t.seasonAttrs.profit, 'K')}<br />
-					{godMode ? <div><a href={helpers.leagueUrl(['customize_team', t.tid])} className="god-mode god-mode-text">Edit Team</a><br /></div> : null}<br />
-
-                </p> : null}
-
-            </div>
-            </div>
-            {editable ? <p>Drag row handles to move players between the starting lineup (<span className="roster-starter">&#9632;</span>) and the bench (<span className="roster-bench">&#9632;</span>).</p> : null}
-            {editable ? <p><button className="btn btn-default" onClick={handleAutoSort}>Auto sort roster</button>
-            </p> : null}
-
+        const current=season===g.season;
+        const home=t.studioHomeCountry;
+        const starterCount=playersSorted.slice(0,5).filter(p=>p.born?.loc===t.country).length;
+        return <div className="rb-management rb-roster-workspace">
+            <WorkspaceHeader kicker={'ORGANIZATION · '+season} title={t.region+' roster'} description={t.country+(home?' · '+home:'')} tid={t.tid} abbrev={abbrev} actions={<Dropdown view="roster" fields={['teams','seasons']} values={[abbrev,season]}/>}/>
+            <nav className="rb-market-nav" aria-label="Organization pages">{[['team_finances','Finances'],['game_log','Match reports'],['team_history','History'],['transactions','Transactions'],['player_stats','Player stats'],['player_ratings','Player ratings']].map(([path,label])=><a key={path} href={helpers.leagueUrl(['game_log','player_stats','player_ratings'].includes(path)?[path,abbrev,season]:[path,abbrev])}>{label}</a>)}{godMode?<a href={helpers.leagueUrl(['edit_team_info'])}>Edit organizations</a>:null}</nav>
+            <div className="rb-metrics"><Metric label="Roster size" value={players.length} detail={current?Math.max(0,maxRosterSize-players.length)+' open places':'Recorded season players'}/><Metric label="Eligibility region" value={t.country||'—'}/>{current?<Metric label="Local starters" value={starterCount+'/'+Math.min(5,playersSorted.length)} detail="Current ordered lineup"/>:null}{current?<Metric label="Annual payroll" value={helpers.formatCurrency(payroll,'K')}/>:null}</div>
+            {current?<section className="rb-panel rb-lineup"><div className="rb-section-head"><h2>Starting five</h2>{editable?<a href={helpers.leagueUrl(['free_agents'])}>Recruitment ↗</a>:null}</div><StarterCards players={playersSorted} region={t.country}/></section>:null}
+            <section className="rb-panel"><div className="rb-section-head"><h2>{current?'Full roster & lineup order':'Historical roster'}</h2>{editable?<button className="btn btn-default" onClick={handleAutoSort}>Auto sort roster</button>:null}</div>
+            {editable?<p className="small text-muted">Drag the row handles to change the starting five and reserve order. The first five rows are starters.</p>:null}
             <div className="table-responsive">
-                <table className="table table-striped table-bordered table-condensed table-hover">
+                <table className="table table-striped table-condensed table-hover rb-roster-table">
                     <thead>
                         <tr>
                             {editable ? <th /> : null}
-                            <th>Name</th>
+                            <th>Player</th>
                             <th title="Position">Pos</th>
                             <th>Age</th>
-                            <th>Region</th>
+                            <th>Eligibility</th>
                             <th title="Years With Team">YWT</th>
 							<th title="Ranked Match Making Rating">MMR</th>
                             <th title="Overall Rating">Ovr</th>
@@ -373,7 +329,7 @@ class Roster extends React.Component {
                         useDragHandle
                     />
                 </table>
-            </div>
+            </div></section>
         </div>;
     }
 }
