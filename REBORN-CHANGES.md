@@ -1,3 +1,7 @@
+## Development — Team tactical identity
+
+Six opt-in team-level strategy dimensions, composition-dependent stage tradeoffs, bounded objective contests and farm redistribution, integrated with the active fast engine and replay. Initial experimental tuning; pending CI and gameplay validation.
+
 ## Development — Active-engine watched match telemetry
 
 Optional aggregate replay for selected native/Studio fixtures, actual combat and draft allocations, estimated timing/economy, authoritative final result and a modern watch selector. No simulation outcome changes or persistent timeline history. CI/browser verification pending.

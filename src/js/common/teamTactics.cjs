@@ -50,8 +50,8 @@ function build(plans,power,picks){
 function redistributeFarm(values,carry){
  if(!carry||!Array.isArray(values)||values.length!==5)return values;
  const out=values.slice(),other=[0,1,2],pool=other.reduce((s,i)=>s+out[i],0);
- if(carry>0&&pool>0){const take=Math.min(pool,Math.round(pool*.065*carry));let left=take;for(let i=0;i<other.length;i++){const k=other[i],n=i===other.length-1?left:Math.min(left,Math.floor(take*out[k]/pool));out[k]-=n;left-=n;}out[3]+=take;}
- else if(carry<0){const take=Math.min(out[3],Math.round(out[3]*.16*-carry));out[3]-=take;for(let i=0;i<take;i++)out[other[i%3]]++;}
+ if(carry>0&&pool>0){const take=Math.min(pool,Math.round(pool*.065*carry));let left=take;for(const k of other){const n=Math.min(left,out[k],Math.floor(take*out[k]/pool));out[k]-=n;left-=n;}for(const k of other){const n=Math.min(left,out[k]);out[k]-=n;left-=n;}out[3]+=take-left;}
+ else if(carry<0){const take=Math.min(out[3],Math.round(out[3]*.16*-carry));out[3]-=take;for(let i=0;i<other.length;i++)out[other[i]]+=Math.floor(take/3)+Number(i<take%3);}
  return out;
 }
 module.exports={fields,neutral,normalize,validate,vector,presets,build,redistributeFarm};
