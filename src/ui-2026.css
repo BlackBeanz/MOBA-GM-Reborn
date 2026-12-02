@@ -166,3 +166,21 @@ a{color:var(--rb-accent)} a:hover,a:focus{color:#b5f4e7} h1,h2,h3,h4,h5{color:va
 .rb-rating-pop-row strong{font-variant-numeric:tabular-nums;flex:none}
 .rb-standing-detail{display:block;color:inherit!important;opacity:.85;margin-left:0;font-size:11px}
 .rb-cup-panel .rb-standing-table thead th{background:color-mix(in srgb,var(--rb-org-accent,var(--rb-accent)) 10%,var(--rb-panel))!important}
+
+/* Shared standings identity: position | region | crest | organization. */
+.rb-standing-table .rb-standing-club{position:relative;isolation:isolate;overflow:hidden;min-width:340px}
+.rb-standing-table .rb-standing-identity{position:relative;z-index:1;display:flex;align-items:center;gap:8px;min-height:28px;max-width:270px}
+.rb-standing-table .rb-standing-region{display:inline-block;flex:0 0 56px;white-space:normal;overflow-wrap:anywhere;font-size:11px;font-weight:700;line-height:1.15;color:inherit;opacity:.9}
+.rb-standing-table .rb-standing-name{min-width:0;flex:1}
+.rb-standing-table .rb-standing-name .rb-club-link{display:flex;align-items:center;gap:7px;max-width:none;white-space:normal;overflow-wrap:anywhere}
+.rb-standing-table .rb-standing-name .rb-club-link img{flex:0 0 24px;width:24px;height:24px;margin:0!important;object-fit:contain}
+.rb-standing-table .rb-standing-name .rb-your-club{display:block;margin-left:31px}
+.rb-standing-table .rb-standing-name .rb-standing-detail{margin-left:31px}
+.rb-standing-table .rb-standing-watermark{position:absolute;z-index:0;pointer-events:none;right:8px;top:50%;transform:translateY(-50%);width:108px;height:108px;max-width:none;margin:0;object-fit:contain;opacity:.12;filter:grayscale(1)}
+.rb-app .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club,#screenshot-league .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club{background:linear-gradient(90deg,var(--rb-standing-tint) 0,var(--rb-standing-tint) 280px,var(--rb-panel) max(320px,var(--rb-standing-fade)))!important}
+.rb-standing-table.rb-standing-compact .rb-standing-club{min-width:250px}
+.rb-standing-compact .rb-standing-identity{max-width:210px}
+.rb-standing-compact .rb-standing-region{flex-basis:42px;font-size:10px}
+.rb-standing-compact .rb-standing-watermark{width:86px;height:86px;right:3px}
+.rb-app .rb-standing-table.rb-standing-compact>tbody>tr.rb-standing-branded>td.rb-standing-club,#screenshot-league .rb-standing-table.rb-standing-compact>tbody>tr.rb-standing-branded>td.rb-standing-club{background:linear-gradient(90deg,var(--rb-standing-tint) 0,var(--rb-standing-tint) 220px,var(--rb-panel) max(245px,var(--rb-standing-fade)))!important}
+@media(max-width:767px){.rb-standing-table .rb-standing-club{min-width:250px}.rb-standing-table .rb-standing-identity{max-width:210px;gap:5px}.rb-standing-table .rb-standing-region{flex-basis:42px;font-size:10px}.rb-standing-table .rb-standing-watermark{width:86px;height:86px;right:3px}.rb-app .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club,#screenshot-league .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club{background:linear-gradient(90deg,var(--rb-standing-tint) 0,var(--rb-standing-tint) 220px,var(--rb-panel) max(245px,var(--rb-standing-fade)))!important}}
