@@ -33,7 +33,7 @@ class NewWindowLink extends React.Component {
                 height="16"
                 width="16"
                 onClick={this.handleClick}
-                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAaVBMVEUAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AAAD8pYtkAAAAInRSTlMABIAfFSkMCT1TbC5fRxAFC2JCTB1EZAMOTyhqBntuGg0TfbcOWAAAAAFiS0dEAIgFHUgAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAB7SURBVBjTVc/bEoMgDATQzYIo1tpqq73f/v8nS3BgYJ8yZ5JMAkBYBgrGpjSEiGMbuPPe9ztLaJvCoMVewYwRDseJnBWsRIBnX8GJw7mEhevlertn6Ph46lwC93rHPRnw+aKEX5tiNqh+oQ3XbxnpRMAmf2YoYU3VH+APeMEEiOzi4DMAAAAASUVORK5CYII="
+                src="/ico/new_window.svg"
             />
         );
     }
