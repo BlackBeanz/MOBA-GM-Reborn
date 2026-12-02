@@ -5,6 +5,7 @@ import {evaluateRosterTrade,performanceIndex,regionalStarterOverride} from './tr
 import {rosterNeeds} from './fastData.mjs';
 import {lineupOrder} from './gameplay.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
+import Tactics from '../../common/teamTactics.cjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {player} from '../core';
 import {idb} from '../db';
@@ -412,6 +413,7 @@ function generate(tm: any) {
         strategy,
         coach: Coaching.normalizeCoach(tm.coach),
         studioCoachEnabled: tm.studioCoachEnabled===true,
+        studioTeamTactics: Tactics.normalize(tm.studioTeamTactics),
     };
 }
 

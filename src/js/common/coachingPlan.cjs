@@ -1,16 +1,17 @@
 'use strict';
+const Tactics=require('./teamTactics.cjs');
 const roles=['TOP','JGL','MID','ADC','SUP'];
 const keys=roles.map(r=>r.toLowerCase());
 const fields=[...keys,...keys.map(k=>k+'JGL')];
 const valid=v=>Number.isInteger(v)&&v>=1&&v<=10;
 const neutral=()=>Object.fromEntries(fields.map(k=>[k,5]));
 function normalizeCoach(input){return Object.fromEntries(fields.map(k=>[k,valid(input?.[k])?input[k]:5]));}
-function readPlan(team){return {enabled:team?.studioCoachEnabled===true,coach:normalizeCoach(team?.coach)};}
+function readPlan(team){return {enabled:team?.studioCoachEnabled===true,coach:normalizeCoach(team?.coach),tactics:Tactics.normalize(team?.studioTeamTactics)};}
 function validatePlan(input){
- if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.enabled!=='boolean'||Object.keys(input).some(k=>!['enabled','coach'].includes(k)))throw Error('Invalid coaching plan.');
+ if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.enabled!=='boolean'||Object.keys(input).some(k=>!['enabled','coach','tactics'].includes(k)))throw Error('Invalid coaching plan.');
  const c=input.coach;
  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).length!==fields.length||Object.keys(c).some(k=>!fields.includes(k))||fields.some(k=>!Object.hasOwn(c,k)||!valid(c[k])))throw Error('Every coaching instruction must be a whole number from 1 to 10.');
- return {enabled:input.enabled,coach:normalizeCoach(c)};
+ return {enabled:input.enabled,coach:normalizeCoach(c),...(Object.hasOwn(input,'tactics')?{tactics:Tactics.validate(input.tactics)}:{})};
 }
 function legacyCoach(changes){return Object.fromEntries(roles.flatMap(r=>[[r.toLowerCase(),changes?.['coach'+r]],[r.toLowerCase()+'JGL',changes?.['coach'+r+'jgl']]]));}
 const presets={
@@ -39,7 +40,8 @@ async function persist({g,lock,teams},tid,input){
  const plan=validatePlan(input);checkAccess(g,lock,tid);
  const t=await teams.get(tid);checkAccess(g,lock,tid);
  if(!t||t.tid!==tid)throw Error('Organization not found.');
- await teams.put({...t,coach:{...t.coach,...plan.coach},studioCoachEnabled:plan.enabled});
- return plan;
+ const tactics=plan.tactics||Tactics.normalize(t.studioTeamTactics);
+ await teams.put({...t,coach:{...t.coach,...plan.coach},studioCoachEnabled:plan.enabled,studioTeamTactics:tactics});
+ return {...plan,tactics};
 }
 module.exports={roles,keys,fields,neutral,normalizeCoach,readPlan,validatePlan,legacyCoach,presets,applyCombatPlan,checkAccess,persist};
