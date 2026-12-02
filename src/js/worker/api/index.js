@@ -954,6 +954,12 @@ const lockSet = async (name: LockName, value: boolean) => {
     lock.set(name, value);
 };
 
+// Read-only presentation lookup for competition editions that predate logo snapshots.
+const competitionTeamLogos = async () => {
+    const teams = await idb.cache.teams.getAll();
+    return Object.fromEntries(teams.filter(t=>typeof t.imgURL==='string'&&t.imgURL).map(t=>[t.tid,t.imgURL]));
+};
+
 const ratingsStatsPopoverInfo = async (pid: number) => {
     const p = await idb.getCopy.players({pid});
     if (p === undefined) {
@@ -1955,6 +1961,7 @@ export default {
     init,
     lockSet,
     proposeTrade,
+    competitionTeamLogos,
     ratingsStatsPopoverInfo,
 	ratingsStatsPopoverInfoChampions,
     releasePlayer,

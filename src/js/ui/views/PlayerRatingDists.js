@@ -1,4 +1,5 @@
 import React from 'react';
+import Scouting from '../util/scoutingRatings.cjs';
 import {helpers} from '../../common';
 import {BoxPlot, Dropdown, NewWindowLink} from '../components';
 import {setTitle} from '../util';
@@ -17,7 +18,7 @@ const PlayerRatingDists = ({ratingsAll, season}) => {
         <table>
             <tbody>
                 {Object.keys(ratingsAll).map(rating => {
-                    return <tr key={rating}><td style={{textAlign: 'right', paddingRight: '1em'}}>{rating}</td><td width="100%">
+                    return <tr key={rating}><td style={{textAlign: 'right', paddingRight: '1em'}}>{Scouting.ratingLabel(rating)}</td><td width="100%">
                         <BoxPlot data={ratingsAll[rating]} scale={[0, 100]} />
                     </td></tr>;
                 })}
