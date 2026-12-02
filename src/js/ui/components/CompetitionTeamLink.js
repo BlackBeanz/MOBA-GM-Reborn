@@ -8,7 +8,18 @@ export const readColors=()=>settings().colors;
 export function legacyColors(){try{return Presentation.normalize({colors:JSON.parse(localStorage.getItem(`reborn.clubColors.${g.lid}`)||'{}')},g.numTeams).colors;}catch(e){return {};}}
 export const teamName=(team)=>Presentation.teamLabel(team,settings(),g);
 export function clubUrl(tid,season){const path=History.teamPath(tid,g.teamAbbrevsCache,season);return path?helpers.leagueUrl(path):null;}
-export function ClubLink({tid, label, team, season, color, title, prefix, plain = false}) {
+// Use actual club art for every visual team marker; never depend on abbreviations as icons.
+export function ClubLogo({tid,team,size=20,className='',decorative=true}){
+    const id=tid??team?.tid;
+    const known=Number.isInteger(id)&&id>=0;
+    if(!known)return null;
+    const fallback=Crest.crestPath(team?.region||g.teamRegionsCache?.[id]||team?.name,id);
+    const custom=team?.imgURL||g.teamImgURLsCache?.[id];
+    const name=team?.region||g.teamRegionsCache?.[id]||team?.name||team?.abbrev||g.teamAbbrevsCache?.[id]||'Organization';
+    return <img alt={decorative?'':name} className={('rb-club-logo-mark '+className).trim()} width={size} height={size} src={custom||fallback}
+        onError={event=>{if(event.target.getAttribute('src')!==fallback)event.target.src=fallback;}}/>;
+}
+export function ClubLink({tid, label, team, season, color, title, prefix, plain = false, showLogo=true}) {
     const href = clubUrl(tid, season);
     const known = Number.isInteger(tid) && tid >= 0;
     const c = color === undefined ? readColors()[tid] : color;
@@ -17,13 +28,7 @@ export function ClubLink({tid, label, team, season, color, title, prefix, plain 
     const style = !plain && History.validColor(c)
         ? {backgroundColor: c, color: History.colorInk(c), borderRadius: 3, padding: '1px 4px'}
         : undefined;
-    const fallback = Crest.crestPath(team?.region || team?.name || g.teamRegionsCache?.[tid], tid);
-    const custom = team?.imgURL || g.teamImgURLsCache?.[tid];
-    const badge = known ? <img alt="" width="20" height="20"
-        style={{verticalAlign: 'middle', objectFit: 'contain', marginRight: 5}}
-        src={custom || fallback} onError={custom ? event => {
-            if (event.target.getAttribute('src') !== fallback) event.target.src = fallback;
-        } : undefined}/> : null;
+    const badge = known && showLogo ? <ClubLogo tid={tid} team={team}/> : null;
     return href
         ? <a className="rb-club-link" href={href} style={style} title={title || text}>{badge}{text}</a>
         : <span style={style} title={title || text}>{badge}{text}</span>;
