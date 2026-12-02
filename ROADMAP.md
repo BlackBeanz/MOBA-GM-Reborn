@@ -2,6 +2,15 @@
 
 Release: **Reborn 0.23.0 / Studio 0.17.3**
 
+## Development — Active-engine watched match telemetry
+
+- Watch Match now selects one fixture on the next matchday, simulates that day normally, and enables capture only for the requested game. Actual draft choices, killer/victim/assist attribution, first blood and objective totals come from the active fast engine. Playback is opened only after native or Studio matchday saves/phase transitions finish.
+- Aggregate match timing and economy checkpoints are deterministic estimates, not measured events. The replay identifies this mode explicitly; hide lane schematic for aggregate matches because the engine does not record lane locations. Recorded-event replay path remains supported. No interactive tactics or persistent timeline archive yet.
+- Capture uses no additional match RNG and does not change match outcomes. The regular path allocates no timeline; serial and parallel jobs use the same capture flag. Final box score remains authoritative. Stale fixture IDs and concurrent simulation are guarded. New watch fixture selection screen, with Club navigation link in Analytics.
+- Tests verify captured participant attribution, first blood ordering, objective counters, final economy, draft fidelity, bounded streams, unchanged seeded results and worker transport. Browser/IndexedDB flow still requires playtesting; performance benchmarks for long careers remain separate.
+
+Next: calibrated tempo, risk and objective priorities with strategic tradeoffs, then tactical player responsibilities and draft plans.
+
 ## Development — 0.24 coaching foundation (package remains 0.23.0 until release)
 
 ### Audit

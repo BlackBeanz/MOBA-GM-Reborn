@@ -20,7 +20,7 @@ const groups = [
         ['draftScouting','Prospects',['draft_scouting'],'education'], ['watchList','Watch list',['watch_list'],'star'], ['hallOfFame','Hall of fame',['hall_of_fame'],'star'],
     ]],
     ['Analytics', [
-        ['gameLog','Match reports',['game_log'],'list-alt'], ['leaders','League leaders',['leaders'],'signal'],
+        ['gameLog','Match reports',['game_log'],'list-alt'], ['live','Watch match',['live'],'play'], ['leaders','League leaders',['leaders'],'signal'],
         ['playerRatings','Player ratings',['player_ratings'],'stats'], ['playerStats','Player stats',['player_stats'],'stats'],
         ['teamStats','Team stats',['team_stats'],'stats'], ['championBasic','Champions',['champion_basic'],'fire'],
         ['championStats','Champion stats',['champion_stats'],'stats'], ['playerFeats','Statistical feats',['player_feats'],'star'],
