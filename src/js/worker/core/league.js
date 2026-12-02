@@ -2,6 +2,7 @@
 
 import backboard from 'backboard';
 import defaultTeams from '../../common/defaultLeagueTeams.cjs';
+import Crest from '../../common/clubCrest.cjs';
 import DatabaseCompiler from '../../../editor/database-compiler.js';
 import RosterModel from '../../../editor/roster-model.js';
 import liveTournament from '../../../editor/live-tournament.js';
@@ -1171,6 +1172,7 @@ console.log(randomizeRosters);*/
     for (let i = 0; i < g.numTeams; i++) {
 	//	console.log(i);
         const t = team.generate(teams[i]);
+        if (!t.imgURL) t.imgURL = Crest.crestPath(t.region || t.name,t.tid);
 	//	console.log(t);
     //    console.log(t.country);
         if (t.country == '000') {
