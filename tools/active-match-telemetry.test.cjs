@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),R=require('../src/js/common/liveMatchReplay.cjs'),M=require('../src/js/common/matchAnalysis.cjs');
 function box(result){const teams=result.team.map(t=>({...t.stat,tid:t.id,ban:t.ban,players:t.player.map(p=>({...p.stat,pid:p.id,name:p.name,pos:p.posPlayed||p.pos}))}));const w=teams[0].pts>teams[1].pts?0:1;return {gid:result.gid,teams,won:{tid:teams[w].tid},lost:{tid:teams[1-w].tid},matchFlow:result.matchFlow};}
-const close=(a,b)=>A.ok(Math.abs(a-b)<1e-7,'Expected '+a+' to equal '+b);
+const close=(a,b,label='')=>A.ok(Math.abs(a-b)<1e-7,label+': expected '+a+' to equal '+b);
 test('watched aggregate matches replay exact draft, combat, objectives and economy, without changing seeded outcomes',async()=>{
  const {fixture}=await import('./benchmark-sim.mjs'),{runMatch}=await import('../src/js/worker/core/simBatch.mjs'),{pool,jobs}=fixture();
  for(let i=0;i<80;i++){
@@ -12,7 +12,7 @@ test('watched aggregate matches replay exact draft, combat, objectives and econo
   while(cursor<events.length){const step=R.advance(b,events,cursor,{maxEvents:37,stopAtText:false,telemetry});A.ok(step.cursor>cursor);cursor=step.cursor;feed.push(...step.feed);}
   const combat=feed.filter(e=>e.kind==='combat');A.match(combat[0].text,/First blood/);A.equal(combat.length,final.teams[0].fg+final.teams[1].fg);
   const times=feed.map(e=>M.seconds(e.time));A.ok(times.every((v,i)=>i===0||v>=times[i-1]));
-  for(let t=0;t<2;t++){const a=b.teams[t],z=final.teams[t];A.deepEqual(a.ban,z.ban);A.deepEqual(a.ptsQtrs,z.ptsQtrs);for(const key of ['fg','fga','fgp','pf','oppTw','drb','tov','riftKills','tp','trb','min','firstBlood'])close(a[key],z[key]);for(let p=0;p<5;p++){A.equal(a.players[p].champPicked,z.players[p].champPicked);for(const key of ['fg','fga','fgp','pf','oppTw','drb','tov','riftKills','tp','trb','min','firstBlood'])close(a.players[p][key],z.players[p][key]);}}
+  for(let t=0;t<2;t++){const a=b.teams[t],z=final.teams[t];A.equal(z.oppTw,final.teams[1-t].pf);A.deepEqual(a.ban,z.ban);A.deepEqual(a.ptsQtrs,z.ptsQtrs);for(const key of ['fg','fga','fgp','pf','oppTw','drb','tov','riftKills','tp','trb','min','firstBlood'])close(a[key],z[key],'team '+t+' '+key+' seed '+job.seed);for(let p=0;p<5;p++){A.equal(a.players[p].champPicked,z.players[p].champPicked);for(const key of ['fg','fga','fgp','pf','oppTw','drb','tov','riftKills','tp','trb','min','firstBlood'])close(a.players[p][key],z.players[p][key],'team '+t+' player '+p+' '+key+' seed '+job.seed);}}
   A.ok(telemetry.gold.length>1);close(telemetry.gold.at(-1).value,final.teams[0].trb-final.teams[1].trb);A.deepEqual(telemetry.lanes,[{},{}]);A.equal(b.won,undefined);A.deepEqual(R.finalize(b,final).won,final.won);
  }
 });

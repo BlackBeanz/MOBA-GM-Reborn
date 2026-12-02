@@ -87,9 +87,10 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         if(combat)combat.push({t,killer,victim,assists,firstBlood});
     }
     for(let t=0;t<2;t++)for(let p=0;p<5;p++){const s=teams[t].player[p].stat;s.trb=+(minutes*.25+s.tp*.022+s.fg*.30+s.fgp*.075+(t===winner?1.5:0)).toFixed(2);}
+    // Allocate both sides' towers before aggregating either side's player totals.
+    for(let t=0;t<2;t++)for(let k=0;k<towers[t];k++){teams[t].player[k%5].stat.pf++;teams[1-t].player[k%5].stat.oppTw++;}
     for(let t=0;t<2;t++){
         const team=teams[t];
-        for(let k=0;k<towers[t];k++){team.player[k%5].stat.pf++;teams[1-t].player[k%5].stat.oppTw++;}
         team.player[1].stat.drb=dragons[t];team.player[1].stat.tov=barons[t];team.player[1].stat.riftKills=t===winner?1:0;
         for(let p=0;p<5;p++){const s=team.player[p].stat, opp=teams[1-t].player[p].stat;s.stl=opp.trb;s.fta=opp.tp;}
         for(const key of Object.keys(team.stat))if(typeof team.stat[key]==='number')team.stat[key]=team.player.reduce((a,p)=>a+num(p.stat[key]),0);
