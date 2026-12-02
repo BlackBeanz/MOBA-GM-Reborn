@@ -3,6 +3,7 @@
 import backboard from 'backboard';
 import defaultTeams from '../../common/defaultLeagueTeams.cjs';
 import Crest from '../../common/clubCrest.cjs';
+import Logo from '../../common/clubLogoUrl.cjs';
 import DatabaseCompiler from '../../../editor/database-compiler.js';
 import RosterModel from '../../../editor/roster-model.js';
 import liveTournament from '../../../editor/live-tournament.js';
@@ -980,6 +981,7 @@ console.log(randomizeRosters);*/
     if (!Array.isArray(leagueFile.teams)) gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);
     if(compiledStart){gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);gameAttributes.studioRegionalPolicyEras=leagueFile.regionalPolicyEras??[];}
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
+    gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
@@ -2286,6 +2288,8 @@ async function loadGameAttributes() {
 
     if(!gameAttributes.some(a=>a.key==='studioRegionalPolicyEras'))g.studioRegionalPolicyEras=[];
     g.clubPresentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
+    // Rebuild presentation cache from authoritative club records, including older careers.
+    g.teamImgURLsCache=Logo.cache(await idb.cache.teams.getAll());
 
     // Backfill existing saved editions once, without replaying financial rewards.
     const ledger = liveTournament.careerLedger(g.studioCareerLedger,g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory);

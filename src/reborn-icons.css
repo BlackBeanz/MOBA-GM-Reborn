@@ -1,0 +1,94 @@
+/* Reborn UI pictograms, public-test 0.24.0-alpha.1 */
+.glyphicon-calendar{--rb-pictogram:url("img/ui/calendar.svg")}
+.glyphicon-cog{--rb-pictogram:url("img/ui/cog.svg")}
+.glyphicon-download-alt{--rb-pictogram:url("img/ui/download-alt.svg")}
+.glyphicon-edit{--rb-pictogram:url("img/ui/edit.svg")}
+.glyphicon-education{--rb-pictogram:url("img/ui/education.svg")}
+.glyphicon-envelope{--rb-pictogram:url("img/ui/envelope.svg")}
+.glyphicon-filter{--rb-pictogram:url("img/ui/filter.svg")}
+.glyphicon-fire{--rb-pictogram:url("img/ui/fire.svg")}
+.glyphicon-flag{--rb-pictogram:url("img/ui/flag.svg")}
+.glyphicon-globe{--rb-pictogram:url("img/ui/globe.svg")}
+.glyphicon-home{--rb-pictogram:url("img/ui/home.svg")}
+.glyphicon-list{--rb-pictogram:url("img/ui/list.svg")}
+.glyphicon-list-alt{--rb-pictogram:url("img/ui/list-alt.svg")}
+.glyphicon-lock{--rb-pictogram:url("img/ui/lock.svg")}
+.glyphicon-menu-hamburger{--rb-pictogram:url("img/ui/menu-hamburger.svg")}
+.glyphicon-ok{--rb-pictogram:url("img/ui/ok.svg")}
+.glyphicon-play{--rb-pictogram:url("img/ui/play.svg")}
+.glyphicon-question-sign{--rb-pictogram:url("img/ui/question-sign.svg")}
+.glyphicon-remove{--rb-pictogram:url("img/ui/remove.svg")}
+.glyphicon-search{--rb-pictogram:url("img/ui/search.svg")}
+.glyphicon-signal{--rb-pictogram:url("img/ui/signal.svg")}
+.glyphicon-star{--rb-pictogram:url("img/ui/star.svg")}
+.glyphicon-stats{--rb-pictogram:url("img/ui/stats.svg")}
+.glyphicon-time{--rb-pictogram:url("img/ui/time.svg")}
+.glyphicon-transfer{--rb-pictogram:url("img/ui/transfer.svg")}
+.glyphicon-trash{--rb-pictogram:url("img/ui/trash.svg")}
+.glyphicon-user{--rb-pictogram:url("img/ui/user.svg")}
+.glyphicon-wrench{--rb-pictogram:url("img/ui/wrench.svg")}
+.glyphicon.glyphicon-calendar::before,
+.glyphicon.glyphicon-cog::before,
+.glyphicon.glyphicon-download-alt::before,
+.glyphicon.glyphicon-edit::before,
+.glyphicon.glyphicon-education::before,
+.glyphicon.glyphicon-envelope::before,
+.glyphicon.glyphicon-filter::before,
+.glyphicon.glyphicon-fire::before,
+.glyphicon.glyphicon-flag::before,
+.glyphicon.glyphicon-globe::before,
+.glyphicon.glyphicon-home::before,
+.glyphicon.glyphicon-list::before,
+.glyphicon.glyphicon-list-alt::before,
+.glyphicon.glyphicon-lock::before,
+.glyphicon.glyphicon-menu-hamburger::before,
+.glyphicon.glyphicon-ok::before,
+.glyphicon.glyphicon-play::before,
+.glyphicon.glyphicon-question-sign::before,
+.glyphicon.glyphicon-remove::before,
+.glyphicon.glyphicon-search::before,
+.glyphicon.glyphicon-signal::before,
+.glyphicon.glyphicon-star::before,
+.glyphicon.glyphicon-stats::before,
+.glyphicon.glyphicon-time::before,
+.glyphicon.glyphicon-transfer::before,
+.glyphicon.glyphicon-trash::before,
+.glyphicon.glyphicon-user::before,
+.glyphicon.glyphicon-wrench::before {
+  content:""; display:inline-block; width:1em; height:1em; vertical-align:-.08em;
+  background-color:currentColor;
+  -webkit-mask:var(--rb-pictogram) center / contain no-repeat;
+  mask:var(--rb-pictogram) center / contain no-repeat;
+}
+.glyphicon.glyphicon-calendar,
+.glyphicon.glyphicon-cog,
+.glyphicon.glyphicon-download-alt,
+.glyphicon.glyphicon-edit,
+.glyphicon.glyphicon-education,
+.glyphicon.glyphicon-envelope,
+.glyphicon.glyphicon-filter,
+.glyphicon.glyphicon-fire,
+.glyphicon.glyphicon-flag,
+.glyphicon.glyphicon-globe,
+.glyphicon.glyphicon-home,
+.glyphicon.glyphicon-list,
+.glyphicon.glyphicon-list-alt,
+.glyphicon.glyphicon-lock,
+.glyphicon.glyphicon-menu-hamburger,
+.glyphicon.glyphicon-ok,
+.glyphicon.glyphicon-play,
+.glyphicon.glyphicon-question-sign,
+.glyphicon.glyphicon-remove,
+.glyphicon.glyphicon-search,
+.glyphicon.glyphicon-signal,
+.glyphicon.glyphicon-star,
+.glyphicon.glyphicon-stats,
+.glyphicon.glyphicon-time,
+.glyphicon.glyphicon-transfer,
+.glyphicon.glyphicon-trash,
+.glyphicon.glyphicon-user,
+.glyphicon.glyphicon-wrench{font-family:inherit;}
+.moba-logo1 img[src^="data:image/png"]{content:url("img/moba-logo1.png")}
+#screenshot-league .table>thead>tr>th.sorting::after{content:"";top:50%;transform:translateY(-50%);width:14px;height:14px;background-color:currentColor;-webkit-mask:url("img/ui/sort-neutral.svg") center/contain no-repeat;mask:url("img/ui/sort-neutral.svg") center/contain no-repeat}
+#screenshot-league .table>thead>tr>th.sorting_asc::after{content:"";top:50%;transform:translateY(-50%);width:14px;height:14px;background-color:currentColor;-webkit-mask:url("img/ui/sort-asc.svg") center/contain no-repeat;mask:url("img/ui/sort-asc.svg") center/contain no-repeat}
+#screenshot-league .table>thead>tr>th.sorting_desc::after{content:"";top:50%;transform:translateY(-50%);width:14px;height:14px;background-color:currentColor;-webkit-mask:url("img/ui/sort-desc.svg") center/contain no-repeat;mask:url("img/ui/sort-desc.svg") center/contain no-repeat}
