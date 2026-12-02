@@ -44,17 +44,17 @@ export function playerPower(player,champion,row,slot,skill,allies,enemies,roleEl
         clamp(num(row?.rank,.5)-.5,-.2,.2)*48+draftEdge(champion,allies,enemies)*40-(roleEligible?0:7);
 }
 // Three aggregate stages, with persistent but reversible leads. No per-tick or per-event simulation.
-export function resolveStages(power,picks,rng){
+export function resolveStages(power,picks,rng,tactics=null){
     const average=a=>a.reduce((s,v)=>s+v,0)/5;
     const base=average(power[0])-average(power[1])+.6;
     const stage=(key)=> (average(picks[0].map(c=>edge(c?.ratings?.[key])))-average(picks[1].map(c=>edge(c?.ratings?.[key]))))*65;
-    const noise=()=> (rng()-.5)*22;
-    const early=base+stage('early')+noise();
-    const mid=base+stage('mid')+early*.38+noise();
-    const late=base+stage('late')+mid*.45+noise();
+    const noise=()=> (rng()-.5)*22*(tactics?.noise??1);
+    const early=base+stage('early')+noise()+(tactics?.early??0);
+    const mid=base+stage('mid')+early*.38*(tactics?.persistence??1)+noise()+(tactics?.mid??0);
+    const late=base+stage('late')+mid*.45*(tactics?.persistence??1)+noise()+(tactics?.late??0);
     const prob=1/(1+Math.exp(-(base*.65+early*.12+mid*.19+late*.22)/9));
     const winner=rng()<prob?0:1;
-    return {winner,early,mid,late,base,minutes:Math.round(clamp(32+(rng()-.5)*10-Math.abs(base)*.17-Math.abs(mid)*.08,18,43)*10)/10};
+    return {winner,early,mid,late,base,minutes:Math.round(clamp(32+(rng()-.5)*10-Math.abs(base)*.17-Math.abs(mid)*.08+(tactics?.duration??0),18,43)*10)/10};
 }
 const killBase=[1.0,1.0,1.35,1.55,.28];
 const deathBase=[1.08,1.03,.92,.92,1.2];

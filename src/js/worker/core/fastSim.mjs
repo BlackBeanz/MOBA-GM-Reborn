@@ -1,5 +1,6 @@
 import {compactDraft as compactDraftRows} from './fastData.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
+import Tactics from '../../common/teamTactics.cjs';
 import {buildFastReplay} from './fastReplay.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
@@ -55,24 +56,29 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(p,picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
-    const {winner,early,mid,late,base,minutes}=resolveStages(power,picks,rng), loser=1-winner;
+    const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
+    const {winner,early,mid,late,base,minutes}=resolveStages(power,picks,rng,tactics), loser=1-winner;
     const weights=power.map((p,t)=>Coaching.applyCombatPlan(combatWeights(p,power[1-t]),teams[t].coachPlan));
     const kills=[0,0], towers=[0,0], dragons=[0,0], barons=[0,0];
     const gap=clamp(Math.abs(base)/12,0,2), pace=clamp(minutes/30,.7,1.4);
-    kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace,5,38));
-    kills[loser]=Math.round(clamp((7+rng()*13-gap*2)*pace,2,35));
+    kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace*(tactics?.fight[winner]??1),5,38));
+    kills[loser]=Math.round(clamp((7+rng()*13-gap*2)*pace*(tactics?.fight[loser]??1),2,35));
     towers[winner]=Math.round(5+rng()*6);towers[loser]=Math.floor(rng()*8);
     // Objectives follow game tempo, with a shared bounded supply for both teams.
     const dragonTotal=clamp(Math.floor(minutes/6)-1,2,6);
-    const objectiveLead=clamp(.5+mid/80,.15,.85);
+    const objectiveLead=clamp(.5+mid/80+(tactics?.objectiveShift??0),.15,.85);
     for(let i=0;i<dragonTotal;i++)dragons[rng()<objectiveLead?0:1]++;
     const baronTotal=minutes>=33?2:1;
-    for(let i=0;i<baronTotal;i++)barons[rng()<(.25+(winner===0?.5:0))?0:1]++;
+    for(let i=0;i<baronTotal;i++)barons[rng()<clamp(.25+(winner===0?.5:0)+(tactics?.objectiveShift??0),.1,.9)?0:1]++;
     const compactDraft={gid:game.gid,homeTid:game.homeTid,awayTid:game.awayTid,champions:{drafted:compactDraftRows(draft)}};
     for(let t=0;t<2;t++){
         const team=teams[t];team.draft=compactDraft;team.ban=Array.from({length:5},()=>({ban:''}));
         for(const d of draft)if(d.draft.tid===team.id&&d.draft.pick==='BAN')team.ban[d.draft.round-1]={ban:d.draft.name};
         for(let p=0;p<5;p++){const s=team.player[p].stat;s.min=minutes;const advantage=clamp((power[t][p]-power[1-t][p])*.006,-.18,.18);s.tp=Math.round(minutes*[7.5,5.5,8.1,8.7,1.35][p]*(0.85+rng()*.3+advantage));s.trb=0;s.ft=s.tp;s.courtTime=minutes;}
+    }
+    if(tactics)for(let t=0;t<2;t++)if(tactics.carry[t]){
+        const cs=Tactics.redistributeFarm(teams[t].player.slice(0,5).map(p=>p.stat.tp),tactics.carry[t]);
+        for(let p=0;p<5;p++)teams[t].player[p].stat.tp=teams[t].player[p].stat.ft=cs[p];
     }
     // Generate kills/deaths together, so every kill has exactly one opposing death.
     const combat=captureReplay===true?[]:null;

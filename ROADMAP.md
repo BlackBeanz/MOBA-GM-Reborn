@@ -2,6 +2,15 @@
 
 Release: **Reborn 0.23.0 / Studio 0.17.3**
 
+## Development — Team tactical identity (0.24 cycle)
+
+- Six validated per-club instructions, 1–10 with neutral 5: tempo, combat frequency, objective priority, ADC resource priority, risk, and scaling preference. Independent team presets and role presets. Existing coaching activation controls both layers; old saves and imported missing fields normalize to neutral. Legacy role-only API preserves saved team strategy.
+- The active engine now models bounded stage tradeoffs: early pressure trades away late strength; composition early/late ratings modify fit; objective execution interacts with jungle/support matchup. Tempo alters duration, aggression and objectives compete for combat opportunities, risk affects shared variance/lead persistence, and carry priority reallocates integer CS without creating farm. Dragon/Baron contests use bounded relative objective preference. No extra RNG draws in stage resolution; no universal win bonus or automatic AI strategy yet.
+- Active aggregate replay is integrated on the validated baseline, including corrected opposing-tower aggregation. Playback still uses estimated timing/economic progression, not measured positions.
+- Regression coverage: validation/save compatibility, default/disabled equivalence, composition tradeoffs and symmetry, conserved resources, paired seed samples, parallel transport and replay compatibility. Coefficients are initial experimental values, not calibrated against professional match data. Browser testing, long-career performance and broader balance audits pending.
+
+Next: role responsibilities and shotcalling, champion preferences/draft strategy, AI club identity/adaptation, coaching reports and balancing.
+
 ## Development — Active-engine watched match telemetry
 
 - Watch Match now selects one fixture on the next matchday, simulates that day normally, and enables capture only for the requested game. Actual draft choices, killer/victim/assist attribution, first blood and objective totals come from the active fast engine. Playback is opened only after native or Studio matchday saves/phase transitions finish.
