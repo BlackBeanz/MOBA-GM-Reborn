@@ -59,6 +59,11 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        const bootPath=path.join(stage,'boot.js');
+        const boot=await fs.readFile(bootPath,'utf8');
+        await fs.writeFile(bootPath,boot.replace(/window\.bbgmVersion = '[^']*';/,"window.bbgmVersion = "+JSON.stringify(manifest.version)+";"));
+        // Internal development history is retained in source, not exposed in the test UI.
+        for(const name of ['ROADMAP.md','roadmap.js'])await fs.rm(path.join(stage,'editor',name),{force:true});
         console.log('Compiling CSS with Dart Sass...');
         const css = sass.compile(path.join(root, 'src/css/bbgm.scss'), {style: 'expanded', quietDeps: true});
         await fs.writeFile(path.join(stage, 'gen/bbgm.css'), css.css);

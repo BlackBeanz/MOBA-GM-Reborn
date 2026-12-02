@@ -1,6 +1,8 @@
 # MOBA GM Reborn / MOBAGM Studio — Development roadmap
 
-Release: **Reborn 0.23.0 / Studio 0.17.3**
+Release candidate: **Reborn 0.24.0-alpha.1 / Studio 0.17.3 — Public Test 1**
+
+Public test preparation: player-facing copy, release identity, help and distribution package. No new gameplay systems. Browser playtesting, rights review and hosting verification remain release gates.
 
 ## Development — Team tactical identity (0.24 cycle)
 

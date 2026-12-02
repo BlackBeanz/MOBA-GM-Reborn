@@ -1,3 +1,7 @@
+# Public Test 1 — 0.24.0-alpha.1
+
+Public-facing copy and navigation cleanup, current release identity, updated help and career backup guidance. Experimental coaching and estimated replays remain optional/test features. No new game mechanics in this pass.
+
 ## Development — Team tactical identity
 
 Six opt-in team-level strategy dimensions, composition-dependent stage tradeoffs, bounded objective contests and farm redistribution, integrated with the active fast engine and replay. Initial experimental tuning; pending CI and gameplay validation.

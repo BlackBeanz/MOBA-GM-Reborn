@@ -1,7 +1,7 @@
 /* Local-only startup. The existing React app replaces #content after worker initialization. */
 window.inCordova = false;
 window.bbgmPrefix = '/';
-window.bbgmVersion = '0.22.0';
+window.bbgmVersion = '0.24.0-alpha.1';
 try { if (localStorage.getItem('reborn.ui.density') === 'compact') document.documentElement.dataset.rebornDensity = 'compact'; } catch (e) {}
 window.useSharedWorker = typeof SharedWorker !== 'undefined';
 window.tld = 'com';
@@ -10,7 +10,7 @@ window.googletag = {cmd: []};
 window.bbgmAds = {cmd: {push() {}}, refresh() {}, init() { return Promise.resolve(); }};
 window.rebornStartupError = function(message) {
   const status = document.getElementById('startup-status');
-  if (status) { status.textContent = 'Startup failed: ' + message + '. Open F12 → Console for details. Check the launcher for build errors.'; status.setAttribute('role','alert'); }
+  if (status) { status.textContent = 'Unable to start the game. ' + message + '. See the troubleshooting guide below.'; status.setAttribute('role','alert'); }
 };
 window.addEventListener('error', e => { if (document.getElementById('loading-msg')) window.rebornStartupError(e.message || 'A game file could not load'); });
 window.addEventListener('unhandledrejection', e => { if (document.getElementById('loading-msg')) window.rebornStartupError(String(e.reason)); });
@@ -19,7 +19,7 @@ if (!window.indexedDB || !window.Worker || !window.IDBObjectStore || !window.IDB
 } else {
   const script = document.createElement('script');
   script.src = '/gen/ui.js';
-  script.onerror = () => window.rebornStartupError('UI bundle missing. Run npm run build');
+  script.onerror = () => window.rebornStartupError('A game file could not load. Reload the page or contact the test organizer');
   document.body.appendChild(script);
-  setTimeout(() => { const status=document.getElementById('startup-status'); if (status && status.getAttribute('role') !== 'alert') status.textContent = 'Still loading. If this persists, open F12 → Console and check the Node terminal. Do not clear browser data: it contains your saves.'; }, 20000);
+  setTimeout(() => { const status=document.getElementById('startup-status'); if (status && status.getAttribute('role') !== 'alert') status.textContent = 'Still loading? Reload the page once. Do not clear site data; it contains your careers.'; }, 20000);
 }
