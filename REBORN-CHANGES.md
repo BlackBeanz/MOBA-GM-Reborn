@@ -1,3 +1,27 @@
+# Public Test 1 — 0.24.0-alpha.1
+
+Public-facing copy and navigation cleanup, current release identity, updated help and career backup guidance. Experimental coaching and estimated replays remain optional/test features. No new game mechanics in this pass.
+
+## Development — Team tactical identity
+
+Six opt-in team-level strategy dimensions, composition-dependent stage tradeoffs, bounded objective contests and farm redistribution, integrated with the active fast engine and replay. Initial experimental tuning; pending CI and gameplay validation.
+
+## Development — Active-engine watched match telemetry
+
+Optional aggregate replay for selected native/Studio fixtures, actual combat and draft allocations, estimated timing/economy, authoritative final result and a modern watch selector. No simulation outcome changes or persistent timeline history. CI/browser verification pending.
+
+## Development — Coaching foundation
+
+Per-club opt-in tactical participation, corrected support instructions and save isolation, role controls and presets. Active fast simulation consumes the plan; default seeded outcomes preserved. Legacy detailed simulation and active live replay telemetry need separate integration. Pending CI/live verification.
+
+## Development — Live telemetry and historical match reports
+
+Observed gold history, schematic objective map and lane events, unified native/modular match reports, player leaders and searchable archive. Historical evidence retained; no simulated outcomes changed. CI/browser verification pending.
+
+## Development — Live match broadcast workspace
+
+Event-driven replay, branded scoreboard, draft and objective comparison, pause/step/skip controls and bounded event rendering. Saved match results unchanged. CI and live browser verification pending.
+
 # Reborn 0.23.0 / Studio 0.17.3 — Management workspace release
 
 Consolidated regional policy eras, recruitment/negotiation, organization and player presentation, league/club finances, staff communications, transfer market and statistics. No new financial or contract rules. Back up existing careers before upgrading. Individual feature builds passed; combined release CI and remaining live checks determine validation status. Known limitation: the original finance freeze was not independently reproduced with the affected save. Live match refresh is the next development increment.

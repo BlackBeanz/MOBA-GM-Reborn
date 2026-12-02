@@ -3,6 +3,7 @@
 /* eslint quote-props: "off" */
 
 import {helpers} from '../../common';
+import Scouting from './scoutingRatings.cjs';
 import type {SortOrder, SortType} from '../../common/types';
 
 const cols: {
@@ -806,7 +807,9 @@ const cols: {
 };
 
 for (const key of Object.keys(cols)) {
-    cols[key].title = key.replace('rating:', '');
+    const rating = Scouting.byColumn[key];
+    cols[key].title = rating ? rating.label : key.replace('rating:', '');
+    if (rating) cols[key].desc = rating.description;
 }
 
 export default (...titles: string[]) => {

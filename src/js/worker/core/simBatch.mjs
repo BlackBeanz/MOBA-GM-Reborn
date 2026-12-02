@@ -6,7 +6,7 @@ export function seededRandom(seed) {
     return () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 export function runMatch(job, pool) {
-    return simulateFast(job.game, job.home, job.away, pool, seededRandom(job.seed));
+    return simulateFast(job.game, job.home, job.away, pool, seededRandom(job.seed), job.captureReplay===true);
 }
 export function makeJob(game, home, away, seed = Math.floor(Math.random() * 4294967296)) {
     return {game, home, away, seed};

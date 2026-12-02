@@ -689,6 +689,9 @@ export type Team = {
     imgURL?: string,
     budget: any,
     strategy: any,
+    coach?: {[key:string]: number},
+    studioCoachEnabled?: boolean,
+    studioTeamTactics?: {[key:string]: number},
 };
 
 export type TeamBasic = {

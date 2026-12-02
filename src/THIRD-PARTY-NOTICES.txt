@@ -1,0 +1,6 @@
+MOBA GM Reborn — Public Test 1
+Based on ZenGM legacy games, https://github.com/zengm-games/zengm-legacy
+Original code available under Apache License 2.0; see LICENSE.txt.
+Reborn modifies the original code. ZenGM and the original contributors are credited; this fork is independent.
+
+Bundled dependency license texts are appended during compilation from installed packages. This list is not a clearance of third-party artwork, logos, fonts, datasets or trademarks. Preserve all existing asset-specific notices. Before external distribution, the release organizer must verify asset provenance, all required notices and redistribution rights, and ensure that no code from the separately licensed current ZenGM source is included without authorization.

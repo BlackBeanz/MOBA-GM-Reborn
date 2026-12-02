@@ -1,6 +1,53 @@
 # MOBA GM Reborn / MOBAGM Studio — Development roadmap
 
-Release: **Reborn 0.23.0 / Studio 0.17.3**
+Release candidate: **Reborn 0.24.0-alpha.1 / Studio 0.17.3 — Public Test 1**
+
+Public test preparation: player-facing copy, release identity, help and distribution package. No new gameplay systems. Browser playtesting, rights review and hosting verification remain release gates.
+
+## Development — Team tactical identity (0.24 cycle)
+
+- Six validated per-club instructions, 1–10 with neutral 5: tempo, combat frequency, objective priority, ADC resource priority, risk, and scaling preference. Independent team presets and role presets. Existing coaching activation controls both layers; old saves and imported missing fields normalize to neutral. Legacy role-only API preserves saved team strategy.
+- The active engine now models bounded stage tradeoffs: early pressure trades away late strength; composition early/late ratings modify fit; objective execution interacts with jungle/support matchup. Tempo alters duration, aggression and objectives compete for combat opportunities, risk affects shared variance/lead persistence, and carry priority reallocates integer CS without creating farm. Dragon/Baron contests use bounded relative objective preference. No extra RNG draws in stage resolution; no universal win bonus or automatic AI strategy yet.
+- Active aggregate replay is integrated on the validated baseline, including corrected opposing-tower aggregation. Playback still uses estimated timing/economic progression, not measured positions.
+- Regression coverage: validation/save compatibility, default/disabled equivalence, composition tradeoffs and symmetry, conserved resources, paired seed samples, parallel transport and replay compatibility. Coefficients are initial experimental values, not calibrated against professional match data. Browser testing, long-career performance and broader balance audits pending.
+
+Next: role responsibilities and shotcalling, champion preferences/draft strategy, AI club identity/adaptation, coaching reports and balancing.
+
+## Development — Active-engine watched match telemetry
+
+- Watch Match now selects one fixture on the next matchday, simulates that day normally, and enables capture only for the requested game. Actual draft choices, killer/victim/assist attribution, first blood and objective totals come from the active fast engine. Playback is opened only after native or Studio matchday saves/phase transitions finish.
+- Aggregate match timing and economy checkpoints are deterministic estimates, not measured events. The replay identifies this mode explicitly; hide lane schematic for aggregate matches because the engine does not record lane locations. Recorded-event replay path remains supported. No interactive tactics or persistent timeline archive yet.
+- Capture uses no additional match RNG and does not change match outcomes. The regular path allocates no timeline; serial and parallel jobs use the same capture flag. Final box score remains authoritative. Stale fixture IDs and concurrent simulation are guarded. New watch fixture selection screen, with Club navigation link in Analytics.
+- Tests verify captured participant attribution, first blood ordering, objective counters, final economy, draft fidelity, bounded streams, unchanged seeded results and worker transport. Browser/IndexedDB flow still requires playtesting; performance benchmarks for long careers remain separate.
+
+Next: calibrated tempo, risk and objective priorities with strategic tradeoffs, then tactical player responsibilities and draft plans.
+
+## Development — 0.24 coaching foundation (package remains 0.23.0 until release)
+
+### Audit
+- GodMode2 was a copied league-settings form that wrote unrelated global attributes when saving. Legacy API incorrectly assigned ADC values to both support fields; team generation reset coaching settings during import.
+- Detailed legacy GameSim.js contains aggression and gank-related logic, but the active game.js scheduler dispatches all matches through simBatch.mjs / fastSim.mjs. The accelerated engine formerly ignored coaching settings. A live-match request currently redirects to a saved match report; active fast simulation emits no play-by-play. The broadcast UI exists, but actual active-engine live telemetry requires a separate implementation. Do not claim both engines are active or equivalent.
+- Existing draft strength, natural role fit, champion mastery, stage scaling and seeded parallel simulation retained. Financial and contract regulations deferred.
+
+### First increment
+- Coaching & tactics moves from Commissioner into Club with role sliders, presets, explicit activation and save/discard. Links from roster/overview. Existing URL retained.
+- Validated 1–10 per-slot instructions reuse team coach keys with a boolean opt-in. Missing/invalid imported values normalize to neutral; valid imported settings preserved during team generation. Worker checks ownership and simulation/phase locks and writes only the team record. Support values independent.
+- Accelerated engine optionally reweights relative kill/death exposure and assist/kill participation by slot. Disabled and neutral plans preserve seeded outcomes; winner, duration, total kills and objective supply unchanged. Jungle focus is relative participation, not actual timed ganks. Detailed legacy engine remains unmodified.
+- Regression tests cover validation, ownership/locks, save isolation, legacy mapping, neutral/disabled equivalence, aggregate invariants and seeded serial/worker parity. CI/live verification pending.
+
+Next: active-engine live telemetry, then strategic tempo/objective/risk tradeoffs tied to personnel, player responsibilities, draft priorities, AI adaptation and coaching reports. No universal tactical win bonus.
+
+## Development — Live telemetry and historical match reports
+
+- Live replay collects gold differential only from observed stat/clock events, bounded to 240 samples with adaptive interval; no interpolation from final totals. Lane objective tracker uses explicit event text, distinguishes destroyed structures from unobserved events, and displays recorded totals; includes a schematic two-sided map (not positional telemetry).
+- Native and modular historical reports share scoreboard, picks/bans, objective totals and recorded player leaders. Preserve substitutes and recorded minutes; remove inherited basketball four-factor and 240-minute transforms. Match archive adds search, result filters and pagination; previous/next navigation preserved.
+- Champion initials are a deliberate offline-safe placeholder (no portrait asset bundle exists in the repo). No persistent play-by-play storage, location tracking, or interactive coaching added. Fast-simulated historical matches do not have a time series; no invented lane events, timeline or MVP award. CI and browser validation pending.
+
+## Development — Live match broadcast workspace (post-0.23.0)
+
+- Shared branded head-to-head scoreboard, actual recorded kills/gold/objectives, draft room, player tables and categorized recent timeline. Pause/resume, single-event stepping, speed controls and chunked skip to final result.
+- Replay reducer consumes existing stat/text/sub events without re-simulating the match. Preserves player indices, guards malformed events, limits each tick and caps visible feed to 150 entries. The authoritative final saved box score replaces reconstructed stats at completion. No persistent replay storage or interactive match tactics introduced.
+- Browser validation pending. Native/modular historical match reports and deeper telemetry visualizations are follow-up work; old match-log routes remain available.
 
 ## 0.23.0 — Management workspace and regional policy release
 

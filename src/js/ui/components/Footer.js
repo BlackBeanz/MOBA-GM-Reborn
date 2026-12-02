@@ -62,7 +62,7 @@ class Footer extends React.Component {
             <div className="clearfix" />
 
             <div>
-                <p className="footer-version">MOBA GM Reborn · {window.bbgmVersion} · Local edition</p>
+                <p className="footer-version">MOBA GM Reborn · {window.bbgmVersion} · Public Test 1 {' · '}<a href="/test-guide.html">Help &amp; feedback</a>{' · '}<a href="/credits.html">Credits</a></p>
             </div>
         </footer>;
     }

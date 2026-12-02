@@ -4,6 +4,7 @@ const path = require('node:path');
 const {performance} = require('node:perf_hooks');
 const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
+const Notices=require('./release-notices.cjs');
 
 // Flow annotations must be stripped before esbuild reads the original JSX.
 // Do not transpile the simulation's JS to ES5 or transform node_modules.
@@ -59,10 +60,16 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        const bootPath=path.join(stage,'boot.js');
+        const boot=await fs.readFile(bootPath,'utf8');
+        await fs.writeFile(bootPath,boot.replace(/window\.bbgmVersion = '[^']*';/,"window.bbgmVersion = "+JSON.stringify(manifest.version)+";"));
+        // Internal development history is retained in source, not exposed in the test UI.
+        for(const name of ['ROADMAP.md','roadmap.js'])await fs.rm(path.join(stage,'editor',name),{force:true});
         console.log('Compiling CSS with Dart Sass...');
         const css = sass.compile(path.join(root, 'src/css/bbgm.scss'), {style: 'expanded', quietDeps: true});
         await fs.writeFile(path.join(stage, 'gen/bbgm.css'), css.css);
         const flow = flowPlugin(babel, stripFlow);
+        const bundledInputs=new Set();
         for (const name of ['ui', 'worker', 'sim-worker']) {
             const start = performance.now();
             console.log(`Bundling ${name} with esbuild (Flow strip only, native async/await)...`);
@@ -86,11 +93,14 @@ async function build() {
                 logLevel: 'warning',
                 plugins: [flow],
             });
+            for(const input of Object.keys(result.metafile.inputs))bundledInputs.add(input);
             const file = path.join(stage, 'gen', `${name}.js`);
             console.log(`  ${name}: ${(await fs.stat(file)).size.toLocaleString()} bytes, ${Object.keys(result.metafile.inputs).length} modules, ${((performance.now() - start) / 1000).toFixed(1)}s`);
             await fs.writeFile(path.join(stage, 'gen', `${name}-build.json`), JSON.stringify(result.metafile, null, 2));
         }
         await fs.writeFile(path.join(stage, 'gen/reborn-version.txt'), manifest.version + '\n');
+        const notices=await Notices.collect(root,bundledInputs);
+        await fs.appendFile(path.join(stage,'THIRD-PARTY-NOTICES.txt'),Notices.format(notices));
         // Preserve any working build until the replacement is complete.
         try {
             await fs.access(backup);

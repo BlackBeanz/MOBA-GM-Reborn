@@ -3,7 +3,7 @@
 // existing native Spring availability flag; Studio editions are rendered separately.
 const groups = [
     ['Club', [
-        ['leagueDashboard','Overview',[],'home'], ['roster','Roster & lineup',['roster'],'user'],
+        ['leagueDashboard','Overview',[],'home'], ['roster','Roster & lineup',['roster'],'user'], ['godMode2','Coaching & tactics',['god_mode2'],'cog'],
         ['schedule','Schedule',['schedule'],'calendar'], ['teamFinances','Club finances',['team_finances'],'stats'],
         ['teamHistory','Club history',['team_history'],'time'], ['inbox','Inbox',['inbox'],'envelope'],
     ]],
@@ -20,7 +20,7 @@ const groups = [
         ['draftScouting','Prospects',['draft_scouting'],'education'], ['watchList','Watch list',['watch_list'],'star'], ['hallOfFame','Hall of fame',['hall_of_fame'],'star'],
     ]],
     ['Analytics', [
-        ['gameLog','Match reports',['game_log'],'list-alt'], ['leaders','League leaders',['leaders'],'signal'],
+        ['gameLog','Match reports',['game_log'],'list-alt'], ['live','Watch match',['live'],'play'], ['leaders','League leaders',['leaders'],'signal'],
         ['playerRatings','Player ratings',['player_ratings'],'stats'], ['playerStats','Player stats',['player_stats'],'stats'],
         ['teamStats','Team stats',['team_stats'],'stats'], ['championBasic','Champions',['champion_basic'],'fire'],
         ['championStats','Champion stats',['champion_stats'],'stats'], ['playerFeats','Statistical feats',['player_feats'],'star'],
@@ -28,7 +28,7 @@ const groups = [
     ['Commissioner', [
         ['editor','Season & tournament Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
         ['editTeamInfo','Edit teams',['edit_team_info'],'edit'], ['godMode','God mode',['god_mode'],'lock'], ['exportLeague','Export league',['export_league'],'download-alt'], ['exportStats','Export statistics',['export_stats'],'download-alt'],
-        ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['godMode2','Coach options',['god_mode2'],'cog'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
+        ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
     ]],
 ];
 const mobile = ['leagueDashboard','roster','freeAgents','standings'];

@@ -28,7 +28,7 @@ const LocalAccount = <div className="container"><h1>Local edition</h1><p>Your le
 
 const Manual = <div>
     <h1>Manual</h1>
-    <p><a href="https://basketball-gm.com/manual/" rel="noopener noreferrer" target="_blank">Click here for an overview of MOBA GM.</a></p>
+    <p><a href="/manual">Open the manager guide</a></p>
 </div>;
 
 const genPage = (id, inLeague = true) => {

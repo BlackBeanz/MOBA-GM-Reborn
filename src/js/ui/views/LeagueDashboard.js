@@ -26,7 +26,7 @@ const LeagueDashboard = ({abbrev, ast, astRank, att, cash, completed, confTeams,
     });
     const rankText=Number.isFinite(rank)&&rank>0?helpers.ordinal(rank)+' in conference':'Not ranked';
     return <div className="rb-club-dashboard">
-        <WorkspaceHeader kicker={'CLUB OVERVIEW · '+season} title={region} description={rankText} tid={g.userTid} abbrev={abbrev} actions={<span><a className="btn btn-default" href={helpers.leagueUrl(['roster'])}>Manage roster</a>{' '}<a className="btn btn-primary" href={helpers.leagueUrl(['free_agents'])}>Recruitment</a></span>}/>
+        <WorkspaceHeader kicker={'CLUB OVERVIEW · '+season} title={region} description={rankText} tid={g.userTid} abbrev={abbrev} actions={<span><a className="btn btn-default" href={helpers.leagueUrl(['roster'])}>Manage roster</a>{' '}<a className="btn btn-default" href={helpers.leagueUrl(['god_mode2'])}>Coaching</a>{' '}<a className="btn btn-primary" href={helpers.leagueUrl(['free_agents'])}>Recruitment</a></span>}/>
         <div className="rb-metrics">
             <div className="rb-metric"><span>{g.gameType>5&&g.seasonSplit==='Spring'?'Spring record':'Summer record'}</span><strong>{g.gameType>5&&g.seasonSplit==='Spring'?`${wonSpring}–${lostSpring}`:`${wonSummer}–${lostSummer}`}</strong><small>{g.gameType>5?(g.seasonSplit==='Spring'?`Summer: ${wonSummer}–${lostSummer}`:`Spring: ${wonSpring}–${lostSpring}`):'Regular season'}</small></div>
             <div className="rb-metric"><span>Annual payroll</span><strong>{helpers.formatCurrency(payroll,'K')}</strong><small><a href={helpers.leagueUrl(['team_finances'])}>Club finances</a></small></div>

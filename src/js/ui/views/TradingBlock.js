@@ -208,11 +208,11 @@ class TradingBlock extends React.Component {
         });
 
         return <div className="rb-management">
-            <WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="Search compatible exchanges, cash sales and contracted recruits."/>
+            <WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="Find transfer offers or recruit by role."/>
             <MarketNav active="trading_block"/>
             <div className="rb-metrics"><Metric label="Search mode" value={this.state.mode==='buy'?'Recruit':'Sell / exchange'}/><Metric label="Selected players" value={this.state.mode==='sell'?this.state.pids.length:0}/><Metric label="Target role" value={this.state.mode==='buy'?this.state.role:'Any'}/><Metric label="Market results" value={this.state.searched?this.state.offers.length:'—'}/></div>
             <div className="rb-panel rb-toolbar"><label>Market search<select className="form-control" value={this.state.mode} disabled={this.state.asking} onChange={e=>this.setState({mode:e.target.value,offers:[],searched:false,error:null})}><option value="sell">Offer my players</option><option value="buy">Recruit by role (cash)</option></select></label>{this.state.mode==='buy'?<label>Desired role<select className="form-control" value={this.state.role} disabled={this.state.asking} onChange={e=>this.setState({role:e.target.value,offers:[],searched:false,error:null})}>{['TOP','JGL','MID','ADC','SUP'].map(r=><option key={r}>{r}</option>)}</select></label>:null}</div>
-            {this.state.mode==='buy'?<p className="text-muted small">Cash-only recruitment preserves your current players and existing contracts. If the roster is full or over the salary cap, negotiate a mixed exchange instead.</p>:null}
+            {this.state.mode==='buy'?<p className="text-muted small">Tip: Try a player exchange if cash recruitment is blocked.</p>:null}
 
             {this.state.mode==='sell'?<section className="rb-panel rb-transfer-roster"><div className="rb-section-head"><h2>Players available to offer</h2><span>{this.state.pids.length} selected</span></div>
                     <DataTable
@@ -232,7 +232,7 @@ class TradingBlock extends React.Component {
             </div>
 
             {this.state.error?<p className="alert alert-danger">{this.state.error}</p>:null}
-            {this.state.searched&&!this.state.offers.length?<p className="alert alert-info">No mutually beneficial legal offers found within the search budget.</p>:null}
+            {this.state.searched&&!this.state.offers.length?<p className="alert alert-info">No matching offers. Try changing your search.</p>:null}
             {this.state.offers.map((offer, i) => {
                 return <Offer
                     key={offer.tid}
