@@ -1,13 +1,13 @@
 import React from 'react';
 import {g,helpers} from '../../common';
 import {NewWindowLink,PlayerNameLabels} from './index';
-import {readColors} from './CompetitionTeamLink';
+import {ClubLogo,readColors} from './CompetitionTeamLink';
 import History from './unifiedHistory.cjs';
 import Model from './managementPresentation.cjs';
 export const Metric=({label,value,detail})=><div className="rb-metric"><span>{label}</span><strong>{value}</strong>{detail!=null?<small>{detail}</small>:null}</div>;
-export const WorkspaceHeader=({kicker,title,description,actions,tid,abbrev})=>{
+export const WorkspaceHeader=({kicker,title,description,actions,tid,abbrev,team})=>{
  const color=Number.isInteger(tid)?readColors()[tid]:null,valid=History.validColor(color);
- return <header className="rb-club-hero rb-management-hero" style={valid?{borderLeftColor:color}:undefined}>{abbrev?<div className="rb-club-mark" style={valid?{backgroundColor:color,color:History.colorInk(color),borderColor:color}:undefined}>{abbrev}</div>:null}<div className="rb-management-heading"><div className="rb-kicker">{kicker}</div><h1>{title} <NewWindowLink/></h1>{description?<p>{description}</p>:null}</div>{actions?<div className="rb-hero-actions">{actions}</div>:null}</header>;
+ return <header className="rb-club-hero rb-management-hero" style={valid?{borderLeftColor:color}:undefined}>{Number.isInteger(tid)&&tid>=0?<div className="rb-club-mark" style={valid?{borderColor:color}:undefined}><ClubLogo tid={tid} team={team} size={52} decorative={false}/></div>:null}<div className="rb-management-heading"><div className="rb-kicker">{kicker}</div><h1>{title} <NewWindowLink/></h1>{description?<p>{description}</p>:null}</div>{actions?<div className="rb-hero-actions">{actions}</div>:null}</header>;
 };
 export const MarketNav=({active})=><nav className="rb-market-nav" aria-label="Recruitment workspace">{[['free_agents','Free agents'],['upcoming_free_agents','Upcoming'],['negotiation','Negotiations'],['trade','Transfer market'],['trading_block','Market offers'],['draft_scouting','Prospects'],['watch_list','Watch list']].map(([id,label])=><a key={id} className={id===active?'active':''} aria-current={id===active?'page':undefined} href={helpers.leagueUrl([id])}>{label}</a>)}</nav>;
 export const Mood=({value})=>{const m=Model.mood(value);return <span className={'rb-market-mood rb-mood-'+m.tone}>{m.label}</span>;};
