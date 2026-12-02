@@ -1,3 +1,7 @@
+## Development — Active-engine watched match telemetry
+
+Optional aggregate replay for selected native/Studio fixtures, actual combat and draft allocations, estimated timing/economy, authoritative final result and a modern watch selector. No simulation outcome changes or persistent timeline history. CI/browser verification pending.
+
 ## Development — Coaching foundation
 
 Per-club opt-in tactical participation, corrected support instructions and save isolation, role controls and presets. Active fast simulation consumes the plan; default seeded outcomes preserved. Legacy detailed simulation and active live replay telemetry need separate integration. Pending CI/live verification.

@@ -1,6 +1,6 @@
 'use strict';
 // Presentation-only replay. The worker's saved final box score remains authoritative.
-const numeric=['min','fg','fga','fgp','fgAtRim','fgaAtRim','fgpAtRim','fgLowPost','fgaLowPost','fgMidRange','fgaMidRange','tp','tpa','ft','fta','orb','drb','trb','ast','tov','stl','blk','pf','pts','oppJM','riftKills','riftAssists','firstBlood'];
+const numeric=['min','fg','fga','fgp','fgAtRim','fgaAtRim','fgpAtRim','fgLowPost','fgaLowPost','fgMidRange','fgaMidRange','tp','tpa','ft','fta','orb','drb','trb','ast','tov','stl','blk','pf','pts','oppJM','oppTw','riftKills','riftAssists','firstBlood'];
 const allowed=new Set(numeric);
 const Analysis=require('./matchAnalysis.cjs');
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -60,7 +60,7 @@ function apply(box,e,index){
  }
  if(e.type==='sub'&&team){for(const player of team.players||[]){if(!player)continue;if(player.pid===e.on)player.inGame=true;else if(player.pid===e.off)player.inGame=false;}return null;}
  if(e.type!=='text')return null;
- const kind=category(e),text=String(e.text??''),slot=objectiveSlot(text);
+ const kind=['draft','combat','objective','finish','other'].includes(e.kind)?e.kind:category(e),text=String(e.text??''),slot=Number.isInteger(e.objectiveSlot)&&e.objectiveSlot>=0&&e.objectiveSlot<8?e.objectiveSlot:objectiveSlot(text);
  if(team&&slot>=0)team.ptsQtrs[slot]=(team.ptsQtrs[slot]||0)+1;
  if(typeof e.time==='string')box.time=e.time;
  if(kind!=='draft'&&text!=='time'&&box.stage==='Draft')box.stage='Match';
@@ -79,7 +79,7 @@ function finalize(box,final){
  // Preserve observed objective breakdown and last displayed clock if historical record lacks duration.
  for(const t of result.teams||[]){const played=box.teams?.find(x=>x.tid===t.tid);if(!Array.isArray(t.ptsQtrs)||t.ptsQtrs.length!==8)t.ptsQtrs=played?.ptsQtrs||[];}
  const duration=result.matchFlow?.minutes;
- result.time=isNumber(duration)?Math.floor(duration)+':'+String(Math.floor(duration%1*60)).padStart(2,'0'):box.time;
+ result.time=isNumber(duration)?Analysis.clock(Math.round(duration*60)):box.time;
  result.gameOver=true;result.stage='Final';return result;
 }
 function progress(cursor,total){return total>0?Math.min(100,Math.max(0,cursor/total*100)):0;}

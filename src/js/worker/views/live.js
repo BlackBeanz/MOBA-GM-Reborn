@@ -29,9 +29,9 @@ async function updateGamesInProgress(
     inputs: GetOutput,
     updateEvents: UpdateEvents,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('lock.gameSim')) {
+    if (updateEvents.includes('firstRun')||updateEvents.includes('lock.gameSim')||updateEvents.includes('newPhase')||updateEvents.includes('gameSim')) {
         return {
-            gamesInProgress: lock.get('gameSim'),
+            gamesInProgress: lock.get('gameSim')||lock.get('newPhase'),
         };
     }
 }
