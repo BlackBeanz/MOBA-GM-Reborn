@@ -8,3 +8,5 @@ npm-debug.log
 build
 .idea
 /build-reborn-tmp/
+
+/dist/

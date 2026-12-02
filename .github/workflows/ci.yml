@@ -42,6 +42,17 @@ jobs:
           path: moba-gm-browser.tar.gz
           if-no-files-found: error
           retention-days: 7
+      - name: Package public test archives
+        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/')
+        run: python3 tools/package-public-test.py
+      - name: Upload public test archives
+        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-test-1
+          path: dist/**
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload dependency lockfile
         uses: actions/upload-artifact@v4
         with:
