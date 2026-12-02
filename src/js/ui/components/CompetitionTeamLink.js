@@ -1,6 +1,7 @@
 import React from 'react';
 import {g,helpers} from '../../common';
 import Crest from '../../common/clubCrest.cjs';
+import Logo from '../../common/clubLogoUrl.cjs';
 import History from './unifiedHistory.cjs';
 import Presentation from '../../common/clubPresentation.cjs';
 export const settings=()=>Presentation.normalize(g.clubPresentation,g.numTeams||g.teamAbbrevsCache?.length||256);
@@ -14,9 +15,9 @@ export function ClubLogo({tid,team,size=20,className='',decorative=true}){
     const known=Number.isInteger(id)&&id>=0;
     if(!known)return null;
     const fallback=Crest.crestPath(team?.region||g.teamRegionsCache?.[id]||team?.name,id);
-    const custom=team?.imgURL||g.teamImgURLsCache?.[id];
+    const custom=Logo.normalize(team?.imgURL??g.teamImgURLsCache?.[id]);
     const name=team?.region||g.teamRegionsCache?.[id]||team?.name||team?.abbrev||g.teamAbbrevsCache?.[id]||'Organization';
-    return <img alt={decorative?'':name} className={('rb-club-logo-mark '+className).trim()} width={size} height={size} src={custom||fallback}
+    return <img alt={decorative?'':name} className={('rb-club-logo-mark '+className).trim()} width={size} height={size} key={custom||fallback} src={custom||fallback}
         onError={event=>{if(event.target.getAttribute('src')!==fallback)event.target.src=fallback;}}/>;
 }
 export function ClubLink({tid, label, team, season, color, title, prefix, plain = false, showLogo=true}) {

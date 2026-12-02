@@ -1,6 +1,7 @@
 // @flow
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
+import Logo from '../../common/clubLogoUrl.cjs';
 import Identity from '../../../editor/identity.js';
 import Coaching from '../../common/coachingPlan.cjs';
 
@@ -1214,7 +1215,7 @@ const saveOrganizationEdits = async (edits) => {
     for(const item of pending){await idb.cache.teams.put(item.t);if(item.season)await idb.cache.teamSeasons.put(item.season);}
     const updated=teams.map(t=>pending.find(x=>x.t.tid===t.tid)?.t||t).sort((a,b)=>a.tid-b.tid);
     if(pending.some(x=>x.t.tid===g.userTid)){const t=updated.find(x=>x.tid===g.userTid);await league.updateMetaNameRegion(t.name,t.region);}
-    await league.setGameAttributes({clubPresentation:presentation,...(pending.length?{teamCountryCache:updated.map(t=>t.country),teamAbbrevsCache:updated.map(t=>t.abbrev),teamRegionsCache:updated.map(t=>t.region),teamNamesCache:updated.map(t=>t.name)}:{})});
+    await league.setGameAttributes({clubPresentation:presentation,...(pending.length?{teamCountryCache:updated.map(t=>t.country),teamAbbrevsCache:updated.map(t=>t.abbrev),teamRegionsCache:updated.map(t=>t.region),teamNamesCache:updated.map(t=>t.name),teamImgURLsCache:Logo.cache(updated)}:{})});
 };
 
 const updateChampionInfo = async (newChampions: {
@@ -1554,6 +1555,7 @@ const upsertCustomizedTeam = async (
 			teamAbbrevsCache: teams.map(tt => tt.abbrev),
 			teamRegionsCache: teams.map(tt => tt.region),
 			teamNamesCache: teams.map(tt => tt.name),
+            teamImgURLsCache: Logo.cache(teams),
 		});	
 				
 		if (typeof t.tid !== 'number') {
