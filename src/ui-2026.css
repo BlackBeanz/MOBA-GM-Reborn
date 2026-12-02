@@ -181,3 +181,14 @@ a{color:var(--rb-accent)} a:hover,a:focus{color:#b5f4e7} h1,h2,h3,h4,h5{color:va
 .rb-standing-compact .rb-standing-watermark{width:86px;height:86px;right:3px}
 .rb-app .rb-standing-table.rb-standing-compact>tbody>tr.rb-standing-branded>td.rb-standing-club,#screenshot-league .rb-standing-table.rb-standing-compact>tbody>tr.rb-standing-branded>td.rb-standing-club{background:linear-gradient(90deg,var(--rb-standing-tint) 0,var(--rb-standing-tint) 220px,var(--rb-panel) max(245px,var(--rb-standing-fade)))!important}
 @media(max-width:767px){.rb-standing-table .rb-standing-club{min-width:250px}.rb-standing-table .rb-standing-identity{max-width:210px;gap:5px}.rb-standing-table .rb-standing-region{flex-basis:42px;font-size:10px}.rb-standing-table .rb-standing-watermark{width:86px;height:86px;right:3px}.rb-app .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club,#screenshot-league .rb-standing-table>tbody>tr.rb-standing-branded>td.rb-standing-club{background:linear-gradient(90deg,var(--rb-standing-tint) 0,var(--rb-standing-tint) 220px,var(--rb-panel) max(245px,var(--rb-standing-fade)))!important}}
+
+/* Club crest marks and a larger centered, rotated standings watermark. */
+.rb-club-logo-mark{display:inline-block;vertical-align:middle;object-fit:contain;flex-shrink:0}
+.rb-club-link>.rb-club-logo-mark{margin-right:5px}
+.rb-team-inline{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.rb-result-clubs{flex-wrap:wrap}
+.rb-club-mark,.rb-team-mark,.rb-match-abbrev{display:grid;place-items:center;background:var(--rb-raised);border:1px solid var(--rb-border);overflow:hidden;box-sizing:border-box}
+.rb-club-mark>.rb-club-logo-mark,.rb-team-mark>.rb-club-logo-mark,.rb-match-abbrev>.rb-club-logo-mark{max-width:80%;max-height:80%;object-fit:contain}
+.rb-standing-table .rb-standing-watermark{position:absolute;left:min(50%,145px);right:auto;top:50%;transform:translate(-50%,-50%) rotate(25deg);width:176px;height:176px;max-width:none;max-height:none;margin:0;opacity:.12;pointer-events:none;filter:grayscale(1)}
+.rb-standing-table.rb-standing-compact .rb-standing-watermark{left:min(50%,110px);right:auto;width:136px;height:136px}
+@media(max-width:767px){.rb-standing-table .rb-standing-watermark{left:min(50%,110px);right:auto;width:136px;height:136px}}
