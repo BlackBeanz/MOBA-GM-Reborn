@@ -6,6 +6,7 @@ import {getCols, setTitle, toWorker} from '../util';
 import Navigation from '../components/renaissance.cjs';
 import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
 import Model from '../components/managementPresentation.cjs';
+import Scouting from '../util/scoutingRatings.cjs';
 
 const DevelopmentChart=({ratings})=>{
     const data=Navigation.ratingSeries(ratings);
@@ -16,8 +17,8 @@ const DevelopmentChart=({ratings})=>{
 
 const RatingsOverview=({ratings})=>{
  const r=ratings[ratings.length-1]||{};
- const groups=[['Mental',[['Adaptability','hgt'],['Fortitude','stre'],['Consistency','spd'],['Team play','jmp'],['Leadership','endu']]],['Tactical',[['Awareness','ins'],['Laning','dnk'],['Team fighting','ft'],['Risk taking','fg'],['Stamina','pss']]],['Mechanical',[['Positioning','tp'],['Skill shots','blk'],['Last hitting','stl'],['Summoner spells','drb'],['Injury resistance','reb']]]];
- return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Scouting profile</h2><small>Displayed ratings</small></div><div className="rb-ability-grid">{groups.map(([label,fields])=><div key={label}><h3>{label}</h3>{fields.map(([name,key])=>{const value=r[key];return <div className="rb-ability-row" key={key}><span>{name}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0)+'%'}}/></div></div>})}</div>)}</div></section>;
+ const groups=Scouting.groups.map(group=>[group.label,group.fields.map(([key,,name,description])=>[name,key,description])]);
+ return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Scouting profile</h2><small>Displayed ratings</small></div><div className="rb-ability-grid">{groups.map(([label,fields])=><div key={label}><h3>{label}</h3>{fields.map(([name,key,description])=>{const value=r[key];return <div className="rb-ability-row" key={key}><span title={description}>{name}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0)+'%'}}/></div></div>})}</div>)}</div></section>;
 };
 RatingsOverview.propTypes = {
     ratings: React.PropTypes.arrayOf(React.PropTypes.shape({
