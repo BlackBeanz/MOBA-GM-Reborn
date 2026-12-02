@@ -1,31 +1,3 @@
-// @flow
-
 import React from 'react';
 import {setTitle} from '../util';
-import {NewWindowLink, SafeHtml} from '../components';
-
-const Changes = ({changes}: {changes: {date: string, msg: string}[]}) => {
-    setTitle('Changes');
-
-    return <div>
-        <h1>Changes <NewWindowLink /></h1>
-
-        <ul>
-            {changes.map((c, i) => {
-                return <li key={i}>
-                    <b>{c.date}</b>: <SafeHtml dirty={c.msg} />
-                </li>;
-            })}
-        </ul>
-
-        <p>Data only goes back to April 26, 2018. Only relatively significant user-facing changes are listed here, so you won't get bugged for every little new feature.</p>
-    </div>;
-};
-Changes.propTypes = {
-    changes: React.PropTypes.arrayOf(React.PropTypes.shape({
-        date: React.PropTypes.string.isRequired,
-        msg: React.PropTypes.string.isRequired,
-    })),
-};
-
-export default Changes;
+const Changes=()=>{setTitle('Release notes');return <div className="rb-management"><header className="rb-club-hero"><div><div className="rb-kicker">PUBLIC TEST 1 · {window.bbgmVersion}</div><h1>Release notes</h1><p>The first public test of MOBA GM Reborn.</p></div><div className="rb-hero-actions"><a className="btn btn-primary" href="/test-guide.html">Test guide &amp; feedback</a></div></header><div className="rb-dashboard-grid"><section className="rb-panel"><h2>Manage your organization</h2><p>Updated roster, player profiles, recruitment, contracts, finances and staff inbox.</p></section><section className="rb-panel"><h2>Compete across seasons</h2><p>Regional and international formats, editable calendars and tournaments in Studio.</p></section><section className="rb-panel"><h2>Watch and coach</h2><p>Match replays, detailed reports and optional experimental team tactics.</p></section><section className="rb-panel"><h2>Early test expectations</h2><p>Some systems and screens remain unfinished. Start a fresh career, keep backups and report problems.</p><a href="/test-guide.html">Known limitations and testing priorities</a></section></div></div>;};export default Changes;

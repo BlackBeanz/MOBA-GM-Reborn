@@ -179,7 +179,7 @@ class Trade extends React.Component {
             <div className="rb-metrics"><Metric label="Your outgoing players" value={this.props.userPids.length}/><Metric label="Incoming players" value={this.props.otherPids.length}/><Metric label="Applied fee" value={helpers.formatCurrency(this.props.userCash||this.props.otherCash||0,'K',0)} detail={this.props.otherCash?'Received':this.props.userCash?'Paid':'No fee'}/><Metric label="Counterparty" value={club?.region||club?.name||'—'} detail={won+'–'+lost}/></div>
             <p className="small text-muted">Existing salaries and expiration dates carry over. <a href="#trade-summary">Review current offer ↓</a></p>
 
-            {showResigningMsg ? <p>Players with expiring contracts cannot be traded until renewed.</p> : null}
+            {showResigningMsg ? <p>Players with expired contracts cannot be traded.</p> : null}
 
             <p>New signings must wait four games before a transfer.</p>
 
@@ -218,7 +218,7 @@ class Trade extends React.Component {
                         <label>Paying organization<select className="form-control" value={this.state.payer} onChange={e=>this.setState({payer:Number(e.target.value)})}><option value={0}>{userTeamName}</option><option value={1}>{teams.find(t=>t.tid===otherTid)?.region||'Other club'}</option></select></label>
                         <label>Amount in thousands<input className="form-control" type="number" min="0" max="100000" step="1" value={this.state.feeDraft} onChange={e=>this.setState({feeDraft:e.target.value})}/></label>
                         <button type="button" className="btn btn-default" disabled={this.state.busy||this.state.asking} onClick={()=>this.applyFee()}>Apply fee</button>
-                        <p className="small text-muted">Applied: {this.props.userCash||this.props.otherCash?`${helpers.formatCurrency(this.props.userCash||this.props.otherCash,'K',0)} from ${this.props.userCash?'your club':'other club'}`:'No fee'}. Set 0 and apply to remove. Cash budget is 25% of treasury, up to $100m.</p>
+                        <p className="small text-muted">Applied: {this.props.userCash||this.props.otherCash?`${helpers.formatCurrency(this.props.userCash||this.props.otherCash,'K',0)} from ${this.props.userCash?'your club':'other club'}`:'No fee'}. Apply 0 to remove the fee. Limit: 25% of treasury, up to $100m.</p>
                     </div>
                     <div className="row">
                         {summary.teams.map((t, i) => <div key={i} className="col-xs-12">
