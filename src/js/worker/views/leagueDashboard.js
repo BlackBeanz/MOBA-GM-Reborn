@@ -510,7 +510,7 @@ async function updateStandings(
 ): void | {[key: string]: any} {
     if (updateEvents.includes('firstRun') || updateEvents.includes('gameSim')) {
         const teams = helpers.orderBySplitWinp(await idb.getCopies.teamsPlus({
-			attrs: ["tid", "cid", "abbrev", "region","name"],
+			attrs: ["tid", "cid", "abbrev", "region","name","imgURL","country"],
 			seasonAttrs: ["won", "lost", "winp","cidMid","cidStart","wonSummer", "lostSpring","lostSummer", "wonSpring" ,"winpSpring", "winpSummer",],
 			stats: ["kda","fg","fga","fgp"],
 
