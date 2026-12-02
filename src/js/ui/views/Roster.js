@@ -290,7 +290,7 @@ class Roster extends React.Component {
             <section className="rb-panel rb-profile-section"><div className="rb-section-head"><h2>Season record</h2><a href={helpers.leagueUrl(['team_history',abbrev])}>Club history ↗</a></div><div className="rb-form-strip"><span className="rb-role">{g.bothSplits?'Spring '+(t.seasonAttrs?.wonSpring??'—')+'–'+(t.seasonAttrs?.lostSpring??'—'):'Season '+(t.seasonAttrs?.wonSummer??t.seasonAttrs?.won??'—')+'–'+(t.seasonAttrs?.lostSummer??t.seasonAttrs?.lost??'—')}</span>{g.bothSplits?<span className="rb-role">Summer {t.seasonAttrs?.wonSummer??'—'}–{t.seasonAttrs?.lostSummer??'—'}</span>:null}</div></section>
             {current?<section className="rb-panel rb-lineup"><div className="rb-section-head"><h2>Starting five</h2>{editable?<a href={helpers.leagueUrl(['free_agents'])}>Recruitment ↗</a>:null}</div><StarterCards players={playersSorted} region={t.country}/></section>:null}
             <section className="rb-panel"><div className="rb-section-head"><h2>{current?'Full roster & lineup order':'Historical roster'}</h2>{editable?<button className="btn btn-default" onClick={handleAutoSort}>Auto sort roster</button>:null}</div>
-            {editable?<p className="small text-muted">Drag the row handles to change the starting five and reserve order. The first five rows are starters.</p>:null}
+            {editable?<p className="small text-muted">Tip: Drag players to reorder your lineup. The first five start.</p>:null}
             <div className="table-responsive">
                 <table className="table table-striped table-condensed table-hover rb-roster-table">
                     <thead>
@@ -311,7 +311,7 @@ class Roster extends React.Component {
 							<th title="Gold in thousands">G(k)</th>
                             {editable ? <th>Release <HelpPopover placement="left" title="Release Player">
                                 <p>To free up a roster spot, you can release a player from your team. You will still have to pay his salary (and have it count against the salary cap) until his contract expires (you can view your released players' contracts in your <a href={helpers.leagueUrl(["team_finances"])}>Team Finances</a>).</p>
-                                <p>However, if you just drafted a player and the regular season has not started yet, his contract is not guaranteed and you can release him for free.</p>
+                                <p>Newly drafted players may be released without a salary charge before the season starts.</p>
                             </HelpPopover></th> : null}
                             {showTradeFor ? <th>Trade For</th> : null}
 							<th title="Languages Fluent In">Languages</th>

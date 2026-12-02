@@ -174,14 +174,14 @@ class Trade extends React.Component {
 
         const club=teams.find(t=>t.tid===otherTid);
         return <div className="rb-management">
-            <WorkspaceHeader kicker="RECRUITMENT · TRANSFERS" title="Transfer market" description="Build an offer for contracted players or search the market for compatible deals." tid={g.userTid} abbrev={g.teamAbbrevsCache?.[g.userTid]}/>
+            <WorkspaceHeader kicker="RECRUITMENT · TRANSFERS" title="Transfer market" description="Select players and fees to build a transfer offer." tid={g.userTid} abbrev={g.teamAbbrevsCache?.[g.userTid]}/>
             <MarketNav active="trade"/>
             <div className="rb-metrics"><Metric label="Your outgoing players" value={this.props.userPids.length}/><Metric label="Incoming players" value={this.props.otherPids.length}/><Metric label="Applied fee" value={helpers.formatCurrency(this.props.userCash||this.props.otherCash||0,'K',0)} detail={this.props.otherCash?'Received':this.props.userCash?'Paid':'No fee'}/><Metric label="Counterparty" value={club?.region||club?.name||'—'} detail={won+'–'+lost}/></div>
             <p className="small text-muted">Existing salaries and expiration dates carry over. <a href="#trade-summary">Review current offer ↓</a></p>
 
-            {showResigningMsg ? <p>You can't trade players whose contracts expired this season, but their old contracts still count against team salary caps until they are either re-signed or become free agents.</p> : null}
+            {showResigningMsg ? <p>Players with expiring contracts cannot be traded until renewed.</p> : null}
 
-            <p>If a player has been signed within the past 4 games, he is not allowed to be traded.</p>
+            <p>New signings must wait four games before a transfer.</p>
 
             <div className="row rb-transfer-layout">
                 <div className="col-md-8">
