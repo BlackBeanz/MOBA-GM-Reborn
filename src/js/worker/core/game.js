@@ -1638,8 +1638,8 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 								//console.log("got here");
                         await freeAgents.autoSign();
 							//	console.log("got here");
-                        // Fast mode: at most one AI trade pass, roughly every four batches.
-                        if (g.aiTrades && Math.random() < .25) {
+                        // V3 preserves lineup continuity during active competition; older engines retain their cadence.
+                        if (g.aiTrades && Math.random() < (g.studioProject?.matchEngineVersion===3?.015:.25)) {
                             await trade.betweenAiTeams();
                             await team.checkRosterSizes();
                         }
