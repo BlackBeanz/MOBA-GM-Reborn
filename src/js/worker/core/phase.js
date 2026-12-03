@@ -14,6 +14,7 @@ import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLife
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import {beginBoard,reviewBoard} from './boardGovernance.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team} from '../core';
@@ -249,8 +250,9 @@ if (g.autoDeleteOldBoxScores != undefined) {
         await season.setSchedule(season.newSchedule(teams));
     }
 
-    // First message from owner
-    if (g.showFirstOwnerMessage) {
+    // V3 uses a frozen season mandate rather than the inherited owner letter.
+    if(g.studioProject?.matchEngineVersion===3){await beginBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
+    else if (g.showFirstOwnerMessage) {
         await genMessage({wins: 0, playoffs: 0, money: 0});
     } else {
         const nagged = await idb.meta.attributes.get('nagged');
@@ -1053,6 +1055,9 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
+    // Complete V3 board assessment before random retirements change the final competitive roster.
+    if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
+
     // Do annual tasks for each player, like checking for retirement
 
     // Players meeting one of these cutoffs might retire
@@ -1126,8 +1131,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     account.checkAchievement.hardware_store(conditions);
  //   account.checkAchievement.sleeper_pick(conditions);
 
-    const deltas = await season.updateOwnerMood();
-    await genMessage(deltas);
+    if(g.studioProject?.matchEngineVersion!==3){const deltas=await season.updateOwnerMood();await genMessage(deltas);}
 
     // Don't redirect if we're viewing a live game now
     let url;

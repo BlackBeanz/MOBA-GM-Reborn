@@ -1114,6 +1114,7 @@ const switchTeam = async (tid: number) => {
 
     await league.setGameAttributes({
         gameOver: false,
+        studioBoard: null,
         userTid: tid,
         userTids: [tid],
         ownerMood: {

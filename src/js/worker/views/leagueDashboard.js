@@ -1,6 +1,8 @@
 // @flow
 
 import {PHASE, PLAYER, g, helpers} from '../../common';
+import {boardAssessment} from '../core/boardGovernance.mjs';
+import Board from '../../common/boardGovernance.cjs';
 import {season, team} from '../core';
 import {idb} from '../db';
 import {getProcessedGames} from '../util';
@@ -59,7 +61,10 @@ async function updateTeam(
 			Worlds = true;
 		}
 
+        const board=g.studioProject?.matchEngineVersion===3&&Board.validState(g.studioBoard,g.userTid)?g.studioBoard:null;
+        const boardProgress=board?.objective?.year===g.season?await boardAssessment(g,idb,board):null;
   return {
+      board,boardProgress,
       region: t.region,
       name: t.name,
       abbrev: t.abbrev,

@@ -10,6 +10,7 @@ const defaultGameAttributes: GameAttributes = {
     studioTournamentPeers: [],
     studioTournamentHistory: [],
     studioCompetitionArchive: [],
+    studioBoard: null,
     studioCareerLedger: [],
     studioMovementHistory: [],
     studioRegionalPolicyEras: [],
