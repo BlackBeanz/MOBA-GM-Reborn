@@ -26,7 +26,7 @@ class Negotiation extends React.Component {
  }
  componentWillReceiveProps(next){if(next.player?.pid!==this.props.player?.pid)this.setState({years:null,busy:false,error:''});}
  render(){
-  const {contractOptions=[],errorMessage,payroll,player={},resigning,salaryCap,userTid,negotiationMood,minContract,gamesInProgress,weekly,daysLeft,preferredYears,result}=this.props;
+  const {contractOptions=[],errorMessage,payroll,player={},resigning,salaryCap,userTid,negotiationMood,minContract,gamesInProgress,weekly,daysLeft,preferredYears,result,ambition}=this.props;
   const profile=player||{};
   setTitle('Contract talks'+(profile.name?' — '+Model.identity(profile):result?' — '+result.name:''));
   if(!player&&result){const f=Weekly.feedback[result.outcome];return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · CONTRACT RESULT" title={result.name}/><MarketNav active="negotiation"/><section className="rb-panel"><div role="status" className={'alert alert-'+f.tone}><h2>{f.icon} {f.label}</h2><p>{result.detail}</p></div><div className="rb-neg-footer"><a className="btn btn-primary" href={helpers.leagueUrl(['negotiation'])}>All negotiations</a><a className="btn btn-default" href={helpers.leagueUrl(['player',result.pid])}>Player profile</a>{result.mid!=null?<a className="btn btn-default" href={helpers.leagueUrl(['message',result.mid])}>Inbox message</a>:null}</div></section></div>;}
@@ -36,7 +36,7 @@ class Negotiation extends React.Component {
   const visibleOptions=weekly?contractOptions.filter(o=>o.years===selectedYears):contractOptions;
   const mood=negotiationMood??player.freeAgentMood?.[userTid],min=Number.isFinite(minContract)?minContract:0;
   return <div className="rb-management"><WorkspaceHeader kicker={resigning?'RECRUITMENT · RETENTION':'RECRUITMENT · CONTRACT TALKS'} title={Model.identity(player)} description={weekly?'Send an offer and advance one week to receive a reply.':'Compare offers before signing.'}/><MarketNav active="negotiation"/>
-  <section className="rb-panel rb-neg-player"><PlayerIdentity p={player}/><Mood value={mood}/><div className="rb-neg-ratings"><span>{player.ratings?.pos||'—'} · {player.age} years</span><strong>OVR {player.ratings?.ovr??'—'} / POT {player.ratings?.pot??'—'}</strong></div></section>
+  <section className="rb-panel rb-neg-player"><PlayerIdentity p={player}/><Mood value={mood}/>{ambition?<small className="text-muted">Career priority: {ambition}</small>:null}<div className="rb-neg-ratings"><span>{player.ratings?.pos||'—'} · {player.age} years</span><strong>OVR {player.ratings?.ovr??'—'} / POT {player.ratings?.pot??'—'}</strong></div></section>
   <div className="rb-metrics"><Metric label="Current payroll" value={helpers.formatCurrency(payroll,'K')}/><Metric label="Salary cap" value={helpers.formatCurrency(salaryCap,'K')}/><Metric label="Available cap room" value={helpers.formatCurrency(salaryCap-payroll,'K')}/><Metric label="Available offers" value={weekly&&!['draft','counter'].includes(weekly.status)?0:visibleOptions.length}/></div>
   <section className="rb-panel"><div className="rb-section-head"><h2>Contract offers</h2><span className="small text-muted">Annual salaries · existing contract rules</span></div>
   <p className="small text-muted">{resigning?'Extensions can exceed the cap. Ending talks releases the player to free agency.':'Check cap room before signing. Minimum-salary exceptions may apply.'}</p>

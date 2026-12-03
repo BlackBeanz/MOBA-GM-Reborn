@@ -1082,7 +1082,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         const pot = p.ratings[p.ratings.length - 1].pot;
         const v3=Talent.active(g);
         const injRes = v3?null:p.ratings[p.ratings.length - 1].reb;
-        if(v3){const nativeGames=playerStats.filter(r=>r.season===g.season).reduce((n,r)=>n+(r.gp||0),0),modularGames=modularParticipation.get(p.pid)?.size||0;p.studioCareer=Talent.career(p,g.season,{games:Math.max(nativeGames,modularGames)});p.studioAmbition=Talent.ambition(p);update=true;}
+        if(v3){const nativeGames=playerStats.filter(r=>r.season===g.season).reduce((n,r)=>n+(r.gp||0),0),modularGames=modularParticipation.get(p.pid)?.size?1:0;p.studioCareer=Talent.career(p,g.season,{games:Math.max(nativeGames,modularGames)});p.studioAmbition=Talent.ambition(p);update=true;}
         // Count one completed playing season, not roster tenure or duplicate split rows.
         if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2,policyEras)) update=true;
 
