@@ -209,6 +209,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
     if(split==='Winter')throw Error('Winter career runtime is not active');
