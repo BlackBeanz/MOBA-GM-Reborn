@@ -60,7 +60,7 @@ function drawMatchSettings(){
  if(tuningScope!=='default'){
   const fieldId=field(parent,'Identifier',tuningId,v=>{tuningId=v.trim();drawMatchSettings();});
   fieldId.placeholder=tuningScope==='competitions'?'e.g. summer-na':'e.g. 2';
-  if(tuningScope==='competitions'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(tuningId)||tuningScope!=='competitions'&&!/^\d{1,3}$/.test(tuningId)){parent.append(el('p','Enter a valid identifier to edit its overrides.','muted'));return;}
+  if(tuningScope==='competitions'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(tuningId)||tuningScope!=='competitions'&&(!/^(0|[1-9]\d*)$/.test(tuningId)||Number(tuningId)>(tuningScope==='tiers'?1000000:999))){parent.append(el('p','Enter a valid identifier to edit its overrides.','muted'));return;}
  }
  const config=project.matchTuning||{},row=tuningScope==='default'?config.default||{}:config[tuningScope]?.[tuningId]||{};
  const defs=[['statScale','Stat volume',.5,1.5],['killRate','Kill frequency',.5,1.6],['farmRate','Farm efficiency',.65,1.25],['durationScale','Match length',.75,1.35],['volatility','Volatility',.6,1.6],['objectiveRate','Objective capture',.65,1.25]];
