@@ -57,3 +57,45 @@ test('historical era international formats complete with unique qualifiers and e
 });
 
 test('NA promotion preset is selectable, awards both tiers, and exchanges current clubs annually',()=>{const id='na-promotion',p=P.make(id),Eco=require('../src/editor/ecosystem.js'),base=roster(0);let clubs=Eco.projectTeams(p.profiles[0].leagueDesign,base);A.equal(S.validate({...state(id),teams:[{tid:-1},...base]}),null);A.equal(S.payload(state(id))[10].studioProject.profiles[0].leagueDesign.movement[0].slots,1);for(let year=2026;year<2029;year++){const sch=E.schedule(p,year,0,'Summer',clubs);A.equal(sch.fixtures.length,42);A.ok(sch.fixtures.every(([a,b])=>clubs[a].did===clubs[b].did));const ranked=clubs.map(t=>({...t,winp:t.tid/10}));const cups=E.cups(p,year,0,'Summer');A.equal(cups.length,2);for(const [i,c] of cups.entries()){const s=L.prepare(c,ranked);A.equal(s.teams.length,i===0?4:6);A.ok(s.teams.every(t=>clubs.find(x=>x.tid===t.tid).did===1-i));A.equal(finish(s).qualified.length,1);}const next=E.leagueTransition(p,year+1,0,clubs,ranked);A.equal(next.moves.length,2);A.equal(next.teams.filter(t=>t.did===0).length,6);A.equal(next.teams.filter(t=>t.did===1).length,4);A.deepEqual(next.teams.map(t=>t.tid),clubs.map(t=>t.tid));clubs=next.teams;}});
+
+test('rebuilt 2023 and 2025 starts share actual worker roster selection, preserve imported rosters and admit all splits',()=>{
+ const source=fs.readFileSync('src/js/worker/core/league.js','utf8');
+ const code=source.slice(source.indexOf('    const teamsDefault = defaultTeams('),source.indexOf('    let teams: any;',source.indexOf('    const teamsDefault = defaultTeams(')));
+ const workerRoster=new Function('defaultTeams','helpers','typeid','yearid','leagueFile','studioProject',code+'return teamsDefault;');
+ for(const id of ['worlds-2023-rebuilt','worlds-2025-rebuilt']){
+  const preset=P.presets.find(p=>p.id===id),p=P.make(id),teams=S.presetTeams(helpers,id,6,0);
+  const a=S.payload({...state(id,6),startingSeason:preset.startYear,teams:[{tid:-1},...teams]});
+  A.deepEqual(workerRoster(S.defaultTeams,helpers,6,0,a[10],p),teams);
+  A.deepEqual(teams.map(t=>t.tid),Array.from({length:preset.teams},(_,i)=>i));
+  A.equal(new Set(teams.map(t=>t.abbrev)).size,teams.length);
+  A.deepEqual(preset.rosterRegions.map(r=>teams.filter(t=>t.cid===r.cid).length),preset.counts);
+  for(const r of preset.rosterRegions)if(r.countryCounts)for(const [country,n] of Object.entries(r.countryCounts))A.equal(teams.filter(t=>t.cid===r.cid&&t.country===country).length,n);
+  E.validateEraRoster(p,preset.startYear,6,teams);
+  const saved={teams,gameAttributes:[{key:'phase',value:0},{key:'gameType',value:6},{key:'season',value:preset.startYear+1},{key:'studioProject',value:p}]};
+  const restored=S.payload({...state(id,6),format:'restore',customize:'custom-rosters',leagueFile:saved,teams:[{tid:-1},...teams]});
+  A.deepEqual(restored[10].teams,teams);A.deepEqual(S.projectFor({...state(id,6),leagueFile:saved}),p);
+ }
+});
+test('rebuilt 2023 and 2025 calendars execute through actual modular bridge for two years with same-year qualification',async()=>{
+ const B=await import('../src/js/worker/core/studioCup.mjs'),M=await import('../src/js/worker/core/modularLifecycle.mjs'),S2=await import('../src/js/worker/core/studioStructure.mjs');
+ for(const id of ['worlds-2023-rebuilt','worlds-2025-rebuilt']){
+  const preset=P.presets.find(p=>p.id===id),p=P.make(id),teams=S.presetTeams(helpers,id,6,0);let schedule=[];
+  const g={season:preset.startYear,seasonSplit:'Spring',gameType:6,studioProject:p,studioCompetitionArchive:[],studioCareerLedger:[],studioTournamentHistory:[],studioMovementHistory:[]};
+  const idb={cache:{teams:{getAll:async()=>teams,put:async()=>{throw Error('Fixed topology must not move clubs');}},teamSeasons:{indexGet:async(_,k)=>({won:10,lost:5,wonWinter:100-Number(k.split(',')[0]),lostWinter:1,wonSpring:100-Number(k.split(',')[0]),lostSpring:1,wonSummer:100-Number(k.split(',')[0]),lostSummer:1})},flush:async()=>{}}};
+  const season={setSchedule:async a=>{schedule=a;},newSchedulePlayoffsDay:async()=>{throw Error('Native fallback');}},league={setGameAttributes:async a=>Object.assign(g,structuredClone(a))};
+  for(const year of [preset.startYear,preset.startYear+1]){
+   g.season=year;const plan=M.compileModularSeason(p,year,6,teams);
+   A.deepEqual(plan.events.filter(e=>e.kind==='regular-season').map(e=>e.fixtures.length),id.includes('2023')?[890,890]:[358,716,716]);
+   for(const split of plan.splits){
+    g.seasonSplit=split;await B.preflight(g,idb);await B.startPre(g,idb,season,league);
+    let days=0,done=false;while(!done){A.ok(days++<300);done=await B.saveDay(g,idb,season,league,schedule.map(([a,b])=>({team:[{id:a,stat:{pts:Number(a<b)}},{id:b,stat:{pts:Number(b<a)}}]})));g.studioTournament=structuredClone(g.studioTournament);}
+    const editions=g.studioCompetitionArchive.filter(e=>e.year===year&&e.split===split),final=editions.at(-1);
+    const expected=split==='Winter'?5:split==='Spring'?(id.includes('2023')?13:10):id.includes('2023')?22:17;
+    A.equal(final.state.teams.length,expected);A.equal(new Set(final.state.teams.map(t=>t.tid)).size,expected);
+    for(const q of final.qualification){const src=editions.find(e=>e.competitionId===q.source.sourceId);A.ok(src);A.deepEqual(q.tids,L.placements(src).slice(q.source.skip||0,(q.source.skip||0)+q.source.take));}
+    if(id.includes('2023')&&split==='Summer'){const q=editions.find(e=>e.competitionId==='worlds-qualifying-series');A.equal(q.state.teams.length,2);A.equal(final.state.history[0].qualified.length,16);}
+   }
+   const update=await S2.nextStructure(g,idb);Object.assign(g,update);A.equal(g.studioMovementHistory.at(-1).moves.length,0);A.equal(g.divs.length,preset.counts.length);
+  }
+ }
+});
