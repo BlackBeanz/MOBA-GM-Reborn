@@ -2,6 +2,7 @@
 
 /* eslint-disable import/first */
 import page from 'page';
+import {BUILD_ID,assertWorkerBuild} from '../common/runtimeBuild.mjs';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import api from './api';
@@ -64,7 +65,12 @@ const genPage = (id, inLeague = true) => {
         },
     };
 
-    await toWorker('init', env);
+    try {
+        const runtime=await toWorker('runtimeBuild');
+        assertWorkerBuild(runtime?.buildId,BUILD_ID);
+        if(!runtime.engineVersions?.includes(3))throw Error('Worker does not support staged match engine V3');
+        await toWorker('init', env);
+    }catch(err){window.rebornStartupError?.(err.message||String(err));console.error(err);return;}
 
     ReactDOM.render(<Controller />, document.getElementById('content'));
 
