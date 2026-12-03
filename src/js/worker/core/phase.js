@@ -4,6 +4,7 @@ import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
+import {organizationSettings,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
@@ -1251,14 +1252,17 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const retained=roster.filter(p=>p.contract.exp>g.season);
         let payroll=(await team.getPayroll(tid))[0]-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
         const budget=teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
-        const settings={season:g.season,strategy:strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract};
+        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+        const settings={...identity,season:g.season,strategy:strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract};
+        const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
         const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract};});
         candidates.sort((a,b)=>retainScore(b.p,roster,b.contract.amount,settings)-retainScore(a.p,roster,a.contract.amount,settings));
         for(const {p,contract} of candidates){
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
-            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5);
+            const prospect=identity.nativeIdentity&&retained.length<target&&identity.developmentSlots>0&&developmentPriority(p,settings)>=12;
+            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
             if(g.alwaysKeep||(worthKeeping&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
                 player.setContract(p,contract,true);p.gamesUntilTradable=4;
