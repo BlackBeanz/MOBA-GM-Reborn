@@ -1,6 +1,7 @@
 // Cash uses teamSeason.cash units (thousands of dollars), never contract display units.
 // A common linear exchange rate ensures a fee cannot create utility for both sides.
 import {evaluateRosterTrade, projectedStarters} from './tradeValuation.mjs';
+import {starterScore} from './organizationStrategy.mjs';
 export const FEE_LIMIT=100000;
 export const FEE_PER_UTILITY=1000;
 export const feeBudget=cash=>Number.isFinite(cash)?Math.min(FEE_LIMIT,Math.max(0,Math.floor(cash*.25))):0;
@@ -64,7 +65,7 @@ export function findOffer(initial,contexts,{holdUserConstant=false,maxEvaluation
 // Rank partners by potential natural-role upgrades in either direction, with stable ID tie break.
 export function partnerFit(a,b){
     const strength=p=>p?.ratings?.at?.(-1)?.ovr??0,role=p=>p?.ratings?.at?.(-1)?.pos||p?.pos;
-    const gap=(buyer,seller)=>{const starters=projectedStarters(buyer.roster);return Math.max(0,...seller.roster.map(p=>strength(p)-strength(starters.find(q=>role(q)===role(p)))));};
+    const gap=(buyer,seller)=>{const settings=buyer.settings||{},starters=projectedStarters(buyer.roster,settings);const value=(p,r)=>settings.nativeIdentity?starterScore(p,r,settings):strength(p);return Math.max(0,...seller.roster.map(p=>value(p,role(p))-value(starters.find(q=>role(q)===role(p)),role(p))));};
     return gap(a,b)+gap(b,a);
 }
 
