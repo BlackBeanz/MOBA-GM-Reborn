@@ -134,6 +134,8 @@ async function newPhasePreseason(conditions: Conditions) {
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
     const modularExperience=g.studioProject?.matchEngineVersion===3&&isModularOnly(g.studioProject)?Playstyle.competitionExperience(g.studioCareerLedger,g.season-1):new Map();
     for (const p of players) {
+        // Offseason recovery resets transient workload; retain recorded career exposure.
+        if(g.studioProject?.matchEngineVersion===3&&p.studioHealth)p.studioHealth={...p.studioHealth,season:g.season,fatigue:0};
         // Update ratings
         const history=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
         const experience={games:0,champions:new Map(),roles:{}};

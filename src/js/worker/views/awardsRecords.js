@@ -76,7 +76,7 @@ const optionsTmp = [{
     key: "region_champion",			
 }];
 
-optionsTmp.push({val:"Undefeated champion (competition)",key:"competition_undefeated"},{val:"All-Tournament team",key:"competition_all_tournament"});
+optionsTmp.push({val:"Rookie of the Year",key:"roy"},{val:"Most Improved Player",key:"mip"},{val:"All Rookie Team",key:"all_rookie"},{val:"Undefeated champion (competition)",key:"competition_undefeated"},{val:"All-Tournament team",key:"competition_all_tournament"});
 const awardOptions = {};
 optionsTmp.forEach(o => {
     awardOptions[o.key] = o.val;
@@ -114,7 +114,7 @@ function getPlayerAwards(p, awardType) {
     const lastYear = Math.max(...years.map((y) => y.season)).toString();
 
     return {
-        name: `${p.firstName} ${p.lastName}`,
+        name: p.userID || `${p.firstName} ${p.lastName}`,
         pid: p.pid,
         count: awards.length,
         countText: awards.length.toString(),
@@ -134,7 +134,7 @@ async function updateAwardsRecords(
         let players = await idb.getCopies.players({activeAndRetired: true});
         const profiles = players;
         players = await idb.getCopies.playersPlus(players, {
-            attrs: ['awards', 'firstName', 'lastName', 'pid', 'retiredYear', 'hof'],
+            attrs: ['awards', 'firstName', 'lastName', 'userID', 'pid', 'retiredYear', 'hof'],
             stats: ['abbrev', 'season'],
             showNoStats: true,
         });

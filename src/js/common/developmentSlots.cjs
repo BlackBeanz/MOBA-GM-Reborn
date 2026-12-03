@@ -9,10 +9,11 @@ function capacity(amount,maxRosterSize=10){
 }
 function slot(index,slots){return index<5?'starter':index<5+slots?'development':'reserve';}
 function order(players){return players.slice().sort((a,b)=>finite(a.rosterOrder,666)-finite(b.rosterOrder,666)||a.pid-b.pid);}
-function record(player,year,kind){
+function record(player,year,kind,multiplier=1){
  if(!Object.hasOwn(rates,kind))throw Error('Invalid development assignment');
  const old=player.developmentTraining,log=old?.season===year?old:{season:year,starter:0,development:0,reserve:0};
- player.developmentTraining={...log,[kind]:finite(log[kind])+1};
+ const previous=Number.isFinite(log.credit)?log.credit:Object.keys(rates).reduce((n,k)=>n+finite(log[k])*rates[k],0);
+ player.developmentTraining={...log,[kind]:finite(log[kind])+1,credit:previous+rates[kind]*Math.max(0,Math.min(1.15,finite(multiplier,1)))};
  return player.developmentTraining;
 }
 function summary(log,year,reference=0){
@@ -21,7 +22,7 @@ function summary(log,year,reference=0){
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
  if(!total)return null;
  const denominator=Math.max(total,Math.max(0,finite(reference)));
- const credit=Object.keys(rates).reduce((n,k)=>n+counts[k]*rates[k],0);
+ const credit=Number.isFinite(log.credit)?Math.max(0,Math.min(total*1.15,log.credit)):Object.keys(rates).reduce((n,k)=>n+counts[k]*rates[k],0);
  // Unrecorded time does not count as training. For partial-year records, do not extrapolate.
  return {...counts,opportunities:total,reference:denominator,rate:Math.min(1,credit/denominator)};
 }

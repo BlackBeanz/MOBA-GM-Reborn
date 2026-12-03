@@ -27,7 +27,8 @@ async function launch(g,idb,season,league,rule,order,position,flush=true){
  if(position==='replacement')cup.replacesNative=true;
  const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
  peers.forEach(validatePromotion);
- const all=[cup,...peers],ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
+ const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all)c.awardVersion=2;
+ const ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
  await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
 }
 // Called during native playoff initialization, after bracket setup but before any native playoff match.
@@ -53,7 +54,7 @@ async function prizeRows(g,idb,next){
  const rows=await Promise.all(payments.map(async p=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${p.tid},${next.year}`);if(!row||!Number.isFinite(row.cash)||!Number.isFinite(row.studioPrizeMoney??0))throw Error('Invalid team finance row for prize '+p.tid);return {...row,cash:row.cash+p.amount,studioPrizeMoney:(row.studioPrizeMoney??0)+p.amount};}));next.prizePayments=payments;return rows;
 }
 export async function settlePrizes(g,idb,next){for(const row of await prizeRows(g,idb,next))await idb.cache.teamSeasons.put(row);}
-export async function saveDay(g,idb,season,league,results,captureMatches=false){
+export async function saveDay(g,idb,season,league,results,captureMatches=false,updateHealth=async()=>{}){
  const cups=wave(g);if(!cups.length||cups.every(c=>c.state.finished))throw Error('No active Studio cup');
  const pending=cups.filter(c=>!c.state.finished),owners=new Map();for(const c of pending)for(const [a,b] of Live.fixtures(c)){const k=`${a}:${b}`;if(owners.has(k))throw Error('Duplicate concurrent fixture');owners.set(k,c);}
  Live.groupFixtures(cups);const batches=new Map(pending.map(c=>[c,[]]));for(const r of results){const [a,b]=r.team||[],c=owners.get(`${a?.id}:${b?.id}`);if(!c)throw Error('Unexpected concurrent result');batches.get(c).push(r);}
@@ -72,7 +73,7 @@ export async function saveDay(g,idb,season,league,results,captureMatches=false){
  for(const c of completed){ledger=Live.careerLedger(ledger,archive,c,history);history=Live.archive(history,c);archive=Live.storeEdition(archive,c);}
  const sorted=next.slice().sort((a,b)=>(a.order??0)-(b.order??0));const primary=sorted.find(c=>!c.state.finished)||sorted.at(-1),peers=sorted.filter(c=>c!==primary);
  const attrs={studioTournament:primary,studioTournamentPeers:peers};if(completed.length)Object.assign(attrs,{studioCareerLedger:ledger,studioTournamentHistory:history,studioCompetitionArchive:archive});
- await season.setSchedule(Live.groupFixtures(sorted));await league.setGameAttributes(attrs);await idb.cache.flush();
+ await season.setSchedule(Live.groupFixtures(sorted));await league.setGameAttributes(attrs);await updateHealth();await idb.cache.flush();
  if(primary.state.finished){const {pre,post}=rules(g);if(primary.position==='pre'||post[(primary.order??0)+1-pre.length])return scheduleDay(g,idb,season,league);}return primary.state.finished;
 }
 // Build a transient toast from the pre-matchday edition, even when saving
