@@ -18,7 +18,7 @@ async function updateNegotiation(
         negotiation = negotiations.find((neg) => neg.pid === inputs.pid);
     }
 
-    if (!negotiation || negotiation.tid!==g.userTid) {
+    if (!negotiation || negotiation.tid!==undefined&&negotiation.tid!==g.userTid) {
         return {
             errorMessage: 'No negotiation with player in progress.',
         };

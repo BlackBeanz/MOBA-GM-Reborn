@@ -28,6 +28,8 @@ const negotiate = async (pid: number, conditions: Conditions) => {
         } else {
             toUI(['realtimeUpdate', [], helpers.leagueUrl(["negotiation", pid])], conditions);
         }
+    } else if(negotiation.tid!==undefined&&negotiation.tid!==g.userTid){
+        logEvent({type:'error',text:'Another controlled organization is already negotiating with this player.',saveToDb:false},conditions);
     } else {
         toUI(['realtimeUpdate', [], helpers.leagueUrl(["negotiation", pid])], conditions);
     }

@@ -68,7 +68,7 @@ async function cancel(pid: number, internal: boolean = false) {
         if(lock.get('gameSim')||lock.get('newPhase'))return 'Stop simulation before ending talks.';
         if(n.tid!==g.userTid)return 'This negotiation belongs to another organization.';
         if(n.weekly.status==='rejected'||n.weekly.status==='withdrawn')return 'These talks are already closed.';
-        if(n.weekly.status!=='draft'){n.weekly={...n.weekly,status:'withdrawn'};await idb.cache.negotiations.put(n);await updatePlayMenu();return;}
+        if(n.weekly.status!=='draft'){n.weekly={...n.weekly,status:'withdrawn'};await idb.cache.negotiations.put(n);await idb.cache.flush();await updatePlayMenu();return;}
     }
     await idb.cache.negotiations.delete(pid);
     const negotiationInProgress = await lock.negotiationInProgress();
@@ -113,6 +113,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     const tid=resolved?negotiation.tid:g.userTid;
     if(resolved&&(!negotiation.weekly||!g.userTids.includes(tid)||g.phase!==g.PHASE.FREE_AGENCY||negotiation.weekly.offer?.amount!==amount||negotiation.weekly.offer?.exp!==exp))return 'Invalid resolved offer.';
     if(!Number.isFinite(amount)||!Number.isInteger(exp))return 'Invalid contract.';
+    if(resolved&&(amount<g.minContract||amount>g.maxContract||exp<g.season+1||exp>g.season+3))return 'Contract terms are no longer valid.';
     const payroll = (await team.getPayroll(tid))[0];
 
     // This error is for sanity checking in multi team mode. Need to check for existence of negotiation.tid because it wasn't there originally and I didn't write upgrade code. Can safely get rid of it later.
@@ -182,9 +183,10 @@ async function submitOffer(pid,approach){
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);
   const payroll=(await team.getPayroll(n.tid))[0];
-  if(roster.length>=(g.maxRosterSize||10))return 'Your roster is full.';
-  if(Number.isFinite(g.salaryCap)&&payroll+offer.amount>g.salaryCap&&offer.amount>g.minContract)return 'This offer would exceed the salary cap.';
-  n.weekly=next;await idb.cache.negotiations.put(n);
+  const reserved=Weekly.commitments(await idb.cache.negotiations.getAll(),n.tid,pid,g.season,g.daysLeft);
+  if(roster.length+reserved.slots>=(g.maxRosterSize||10))return 'Your roster spaces are already filled or committed to other offers.';
+  if(Number.isFinite(g.salaryCap)&&payroll+reserved.payroll+offer.amount>g.salaryCap&&offer.amount>g.minContract)return 'This offer would exceed the salary cap including outstanding offers.';
+  n.weekly=next;await idb.cache.negotiations.put(n);await idb.cache.flush();
  }finally{lock.set('gameSim',false);await updatePlayMenu();}
 }
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -192,7 +194,7 @@ async function reply(n,p,outcome,detail=''){
  const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
  const labels={accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl([outcome==='accepted'?'roster':'negotiation',...(outcome==='accepted'?[g.teamAbbrevsCache[n.tid]]:[])])+'">Open recruitment workspace</a></p>'});
+ await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(outcome==='accepted'?['roster',g.teamAbbrevsCache[n.tid]]:outcome==='counter'||outcome==='undecided'?['negotiation',n.pid]:['negotiation'])+'">Open recruitment workspace</a></p>'});
 }
 async function resolveWeekly(daysLeft){
  const negotiations=(await idb.cache.negotiations.getAll()).filter(n=>n.weekly).sort((a,b)=>a.pid-b.pid);

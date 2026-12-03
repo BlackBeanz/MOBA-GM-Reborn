@@ -5,7 +5,7 @@ const tiers=Object.freeze({conservative:.90,standard:1,aggressive:1.15});
 const statusLabels={draft:'Preparing offer',pending:'Awaiting reply',undecided:'Considering offer',counter:'Counteroffer received',rejected:'Rejected',withdrawn:'Withdrawn'};
 function options(quote,years,start,min,max){
  if(!Number.isFinite(quote)||!Number.isInteger(start)||!Number.isInteger(years)||years<1||years>3||!Number.isFinite(min)||!Number.isFinite(max)||min<=0||max<min)return [];
- return Object.entries(tiers).map(([approach,factor])=>({approach,years,exp:start+years-1,amount:clamp(Math.round(quote*factor/50)*50,min,max)}));
+ return Object.entries(tiers).map(([approach,factor])=>({approach,years,exp:start+years-1,amount:clamp(approach==='standard'?Math.round(quote):Math.round(quote*factor/50)*50,min,max)}));
 }
 function roll(seed){let n=2166136261;for(const c of String(seed)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296;}
 function submit(w,offer,daysLeft,seed){
@@ -32,4 +32,15 @@ function resolve(w,{mood=.5,reputation=0,daysLeft,min,max}){
  return {outcome:'rejected',next:{...w,status:'rejected'}};
 }
 const protectedOffer=(w,days)=>Boolean(w&&(['pending','undecided'].includes(w.status)||w.status==='counter'&&days>w.expires));
-module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,roll};
+// Reserve a club's own outstanding commitments at submission, not an unlimited market hold.
+function commitments(rows,tid,pid,season,daysLeft){
+ let slots=0,payroll=0;
+ for(const n of rows||[]){
+  if(n.tid!==tid||n.pid===pid||n.weekly?.season!==season||!protectedOffer(n.weekly,daysLeft))continue;
+  const w=n.weekly,amount=w.status==='counter'?w.quote:w.offer?.amount;
+  if(!Number.isFinite(amount)||amount<=0)continue;
+  slots++;payroll+=amount;
+ }
+ return {slots,payroll};
+}
+module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll};

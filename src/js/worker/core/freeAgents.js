@@ -128,6 +128,7 @@ function amountWithMood(amount: number, mood: number = 0.5): number {
 async function play(numDays: number, conditions: Conditions, start?: boolean = true) {
     // This is called when there are no more days to play, either due to the user's request (e.g. 1 week) elapsing or at the end of free agency.
     const cbNoDays = async () => {
+        await idb.cache.flush();
         lock.set('gameSim', false);
         await updatePlayMenu();
 
@@ -148,7 +149,6 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             await autoSign();
             await toUI(['realtimeUpdate', ['playerMovement','messages']]);
             if (g.daysLeft > 0 && numDays > 0) {
-                await toUI(['realtimeUpdate', ['playerMovement']]);
                 await updateStatus(`${g.daysLeft} days left`);
                 await play(numDays - 1, conditions, false);
             } else {
