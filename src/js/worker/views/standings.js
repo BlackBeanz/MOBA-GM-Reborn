@@ -2,6 +2,7 @@
 import Studio from '../../../editor/engine.js';
 import Eco from '../../../editor/ecosystem.js';
 import Presentation from '../../common/standingsPresentation.cjs';
+import Promotion from '../../common/promotionPresentation.cjs';
 import {g} from '../../common';
 import {idb} from '../db';
 async function updateStandings(inputs,updateEvents,state){
@@ -12,6 +13,7 @@ async function updateStandings(inputs,updateEvents,state){
     const double=Studio.seasonPlan(g.studioProject,inputs.season,g.gameType).bothSplits;
     const splits=double?['Spring','Summer']:['Summer'];
     const bySplit=Object.fromEntries(splits.map(split=>[split,Presentation.groups(teams.filter(t=>t.seasonAttrs).map(t=>({...t,region:t.seasonAttrs.region||t.region,name:t.seasonAttrs.name||t.name,abbrev:t.seasonAttrs.abbrev||t.abbrev})),defs.confs,defs.divs,split,!!design)]));
-    return {bySplit,splits,defaultSplit:double&&inputs.season===g.season&&g.seasonSplit==='Spring'?'Spring':'Summer',season:inputs.season,conference:inputs.conference,modular:!!g.studioProject};
+    const movement=Promotion.movementView(design,inputs.season,g.studioMovementHistory,g.studioCareerLedger,[g.studioTournament,...(g.studioTournamentPeers||[])],teams);
+    return {movement,bySplit,splits,defaultSplit:double&&inputs.season===g.season&&g.seasonSplit==='Spring'?'Spring':'Summer',season:inputs.season,conference:inputs.conference,modular:!!g.studioProject};
 }
 export default {runBefore:[updateStandings]};
