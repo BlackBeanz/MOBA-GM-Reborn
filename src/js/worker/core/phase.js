@@ -1055,6 +1055,9 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
+    // Complete V3 board assessment before random retirements change the final competitive roster.
+    if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
+
     // Do annual tasks for each player, like checking for retirement
 
     // Players meeting one of these cutoffs might retire
@@ -1128,8 +1131,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     account.checkAchievement.hardware_store(conditions);
  //   account.checkAchievement.sleeper_pick(conditions);
 
-    if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
-    else {const deltas=await season.updateOwnerMood();await genMessage(deltas);}
+    if(g.studioProject?.matchEngineVersion!==3){const deltas=await season.updateOwnerMood();await genMessage(deltas);}
 
     // Don't redirect if we're viewing a live game now
     let url;

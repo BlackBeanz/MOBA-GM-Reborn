@@ -61,7 +61,7 @@ async function updateTeam(
 			Worlds = true;
 		}
 
-        const board=Board.validState(g.studioBoard,g.userTid)?g.studioBoard:null;
+        const board=g.studioProject?.matchEngineVersion===3&&Board.validState(g.studioBoard,g.userTid)?g.studioBoard:null;
         const boardProgress=board?.objective?.year===g.season?await boardAssessment(g,idb,board):null;
   return {
       board,boardProgress,

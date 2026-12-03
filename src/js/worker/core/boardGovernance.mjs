@@ -1,6 +1,7 @@
 import Board from '../../common/boardGovernance.cjs';
 import Finance from '../../common/financePresentation.cjs';
 import Live from '../../../editor/live-tournament.js';
+import {regionalStarterOverride} from './tradeValuation.mjs';
 import {projectRoster,matchReadiness,organizationSettings} from './organizationStrategy.mjs';
 const roles=['TOP','JGL','MID','ADC','SUP'];
 const active=g=>g.studioProject?.matchEngineVersion===3;
@@ -13,7 +14,7 @@ export async function snapshot(g,idb,partial=false){
  const all=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),rosters=new Map();
  for(const p of all){const list=rosters.get(p.tid)||[];list.push(p);rosters.set(p.tid,list);}
  const released=await idb.cache.releasedPlayers.getAll();
- const rows=group.map(t=>{const roster=rosters.get(t.tid)||[],settings={...organizationSettings(t,g),region:t.country},lineup=projectRoster(roster,settings,false).starters;
+ const rows=group.map(t=>{const roster=rosters.get(t.tid)||[],settings={...organizationSettings(t,g),region:t.country,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,t.country,g.season)},lineup=projectRoster(roster,settings,false).starters;
  return {tid:t.tid,strength:lineup.reduce((n,p,i)=>n+matchReadiness(p,roles[i]),0)/5,payroll:[...roster,...released.filter(p=>p.tid===t.tid)].reduce((n,p)=>n+(Number.isFinite(p.contract?.amount)?p.contract.amount:0),0)};});
  const me=rows.find(t=>t.tid===club.tid),others=rows.filter(t=>t.tid!==club.tid),mean=key=>others.length?others.reduce((n,p)=>n+p[key],0)/others.length:me[key];
  const div=(g.divs||[]).find(d=>d.did===club.did),prior=Live.reputation((g.studioCareerLedger||[]).filter(e=>e.year<g.season),g.season).find(t=>t.tid===club.tid)?.score||0;
@@ -36,6 +37,8 @@ export async function beginBoard(g,idb,league,options={}){
  await league.setGameAttributes({studioBoard:state,showFirstOwnerMessage:false});await message(idb,g,state,'mandate',options);return state;
 }
 export async function boardAssessment(g,idb,state){
+ const completed=state.reviews.find(r=>r.year===g.season);
+ if(completed)return completed;
  const row=await idb.cache.teamSeasons.indexGet('teamSeasonsBySeasonTid',g.season+','+g.userTid),roster=await idb.cache.players.indexGetAll('playersByTid',g.userTid);
  const ledger=Live.careerLedger(g.studioCareerLedger,g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory);
  return Board.evaluate(state.objective,{record:Board.record(row),competition:Board.competition(ledger,g.season,g.userTid),margin:cashMargin(row),youth:youth(roster,g.season)});

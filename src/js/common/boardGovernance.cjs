@@ -38,7 +38,7 @@ function evaluate(o,{record:rec,competition:cup,margin,youth}){
  const w=weights[o.mandate]||weights.established,known=Object.keys(w).filter(k=>scores[k]!==null),den=known.reduce((n,k)=>n+w[k],0);
  return {scores:Object.fromEntries(Object.entries(scores).map(([k,v])=>[k,v===null?null:Math.round(v)])),score:den?Math.round(known.reduce((n,k)=>n+scores[k]*w[k],0)/den):null,competitiveEvidence:performance!==null||cups!==null,actual:{...rec,competition:cup?.value??null,editions:cup?.editions??0,margin:Number.isFinite(margin)?margin:null,youth:Number.isFinite(youth)?youth:null}};
 }
-function validState(state,tid){return state?.version===1&&state.tid===tid&&Number.isFinite(state.confidence)&&Array.isArray(state.reviews);}
+function validState(state,tid){return state?.version===1&&state.tid===tid&&Number.isFinite(state.confidence)&&Array.isArray(state.reviews)&&state.objective?.tid===tid&&Number.isInteger(state.objective.year)&&Object.hasOwn(weights,state.objective.mandate)&&Number.isFinite(state.objective.winTarget)&&Number.isFinite(state.objective.marginTarget)&&Number.isFinite(state.objective.youthTarget);}
 function begin(state,o){
  if(validState(state,o.tid)&&state.objective?.year===o.year)return state;
  return {version:1,tid:o.tid,confidence:validState(state,o.tid)?clamp(state.confidence,0,100):65,poorReviews:validState(state,o.tid)?Math.max(0,finite(state.poorReviews)):0,objective:o,reviews:validState(state,o.tid)?state.reviews.slice(-20):[]};
