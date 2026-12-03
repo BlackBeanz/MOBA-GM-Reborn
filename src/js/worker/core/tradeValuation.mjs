@@ -1,4 +1,5 @@
 // Reborn 0.21.0: deterministic roster utility. Scores are utility points, not dollars.
+import Performance from '../../common/performanceEvaluation.cjs';
 import {roles,lineupOrder} from './gameplay.mjs';
 import {contractDemand,teamBudget} from './management.mjs';
 import {projectRoster,matchReadiness,tacticalFit,prospectValue} from './organizationStrategy.mjs';
@@ -11,37 +12,12 @@ const region=p=>rating(p).region||p.born?.loc;
 const money=p=>Math.max(0,finite(p.contract?.amount));
 const strength=p=>clamp(finite(rating(p).ovr,finite(p.value,0)),0,100);
 const mmr=p=>finite(p.valueMMR,finite(rating(p).MMR,2200+9*strength(p)));
-const validRow=r=>r&&Number.isInteger(r.games)&&r.games>0&&['kills','deaths','assists'].every(k=>Number.isFinite(r[k])&&r[k]>=0);
-// Compare observed KDA within the same edition and role. No award bonus, no inferred old roles.
-// One weakly cached index per immutable ledger and season, amortized across counteroffers.
+// A shared evaluator powers both analytics and bounded AI roster utility.
 const indexes=new WeakMap();
 export function performanceIndex(ledger,season){
     if(!Array.isArray(ledger))return new Map();
     const cached=indexes.get(ledger);if(cached?.season===season)return cached.index;
-    const totals=new Map(),seen=new Set();
-    for(const e of ledger){
-        if(!e||!Number.isInteger(e.year)||e.year<season-1||e.year>season||!Array.isArray(e.players))continue;
-        const key=JSON.stringify([e.competitionId||e.name,e.year,e.split]);if(seen.has(key))continue;seen.add(key);
-        const peers=new Map(),players=new Map();
-        for(const p of e.players){
-            if(!p||!Number.isInteger(p.pid)||!Number.isInteger(p.games)||p.games<=0)continue;
-            const rows=Array.isArray(p.breakdown)?p.breakdown:[];
-            if(rows.some(r=>!validRow(r))||rows.reduce((n,r)=>n+r.games,0)>p.games)continue;
-            for(const r of rows){if(!roles.includes(r.role))continue;
-                const k=p.pid+':'+r.role, x=players.get(k)||{pid:p.pid,role:r.role,games:0,kills:0,deaths:0,assists:0};
-                for(const field of ['games','kills','deaths','assists'])x[field]+=r[field];players.set(k,x);
-            }
-        }
-        for(const p of players.values()){
-            const x=peers.get(p.role)||{games:0,kills:0,deaths:0,assists:0};for(const k of ['games','kills','deaths','assists'])x[k]+=p[k];peers.set(p.role,x);
-        }
-        const recency=e.year===season?1:.5;
-        const logKda=p=>Math.log((p.kills+p.assists+p.games)/(p.deaths+p.games));
-        for(const [k,p] of players){const group=peers.get(p.role);const other=Object.fromEntries(['games','kills','deaths','assists'].map(f=>[f,group[f]-p[f]]));if(other.games<5)continue;
-            const weight=p.games*recency,x=totals.get(k)||{games:0,weight:0,sum:0};x.games+=p.games;x.weight+=weight;x.sum+=clamp(logKda(p)-logKda(other),-1,1)*weight;totals.set(k,x);
-        }
-    }
-    const index=new Map([...totals].map(([k,x])=>[k,{games:x.games,bonus: x.games<5?0:clamp(3*x.sum/(x.weight+20),-3,3)}]));indexes.set(ledger,{season,index});return index;
+    const index=Performance.collect(ledger,{season});indexes.set(ledger,{season,index});return index;
 }
 // Use the same natural-slot order as AI rosterAutoSort; don't treat five mids as a lineup.
 export function projectedStarters(roster,s={}){
