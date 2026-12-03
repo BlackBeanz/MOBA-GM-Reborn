@@ -1,6 +1,6 @@
 # Match Engine 2.0 — calibration foundation
 
-Experimental branch from feature/modular-only. Phase 2 adds opt-in runtime pacing and combat. New built-in presets on this branch opt into V2; existing projects remain V1 unless explicitly upgraded.
+Experimental branch from feature/modular-only. Phase 2 introduced V2 pacing. The current staged rewrite is engine version 3. Fresh built-in presets on this experimental branch activate V3; existing projects retain their recorded version (absent means V1).
 
 ## Dataset
 
@@ -43,7 +43,7 @@ The synthetic fixture is deliberately small and cannot establish realistic upset
 
 ## Pacing and combat V2 prototype
 
-Select a fresh built-in preset on this branch to test V2, or set `studioProject.matchEngineVersion` to 2 in an exported project/save for subsequent games. Version 1 or absent retains the legacy engine. New V2 match records contain `matchFlow.engineVersion: 2`; existing records are not rewritten. A mixed-version save should not be treated as a pure V2 sample. The fast batch worker receives the version with each game. The CLI supports explicit version selection:
+For the historical V2 pacing prototype set `studioProject.matchEngineVersion` to 2 in an exported project/save for subsequent games. Version 1 or absent retains the legacy engine. New V2 match records contain `matchFlow.engineVersion: 2`; existing records are not rewritten. A mixed-version save should not be treated as a pure V2 sample. The fast batch worker receives the version with each game. The CLI supports explicit version selection:
 
 ```sh
 npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 1
@@ -53,3 +53,74 @@ npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 2
 The prototype retains the existing stage-based winner probability; it adds a skewed duration model, shared fight intensity, and a kill margin tied to realized mid/late control. Existing player attribution and objective logic remain in place. This is NOT a new economy model, historical ruleset or independently simulated timeline. Parameters are preliminary estimates against the 2023 aggregate targets, not coefficients fitted to a holdout dataset.
 
 A local component-only check reused 5,067 archived stage states from League 44 and 45 with neutral tactical modifiers and an independent deterministic random stream. It produced mean duration 31.149 min (SD 5.583), mean total kills 28.180 (SD 9.283), mean absolute margin 10.250, 4.381% winners with fewer kills, and 6.256% games over 40 min. This is a conditional resampling check, not a full engine run, not held-out professional validation. Full browser and multi-season tests are required before promotion.
+
+## Version 3: shared staged match simulation
+
+The runtime used for regular-season and modular tournament jobs now supports engine version 3. It generates farm, combat, objectives and gold in three bounded stages (0–10, 10–15, 15–end minutes). Economic leads affect subsequent control. Victory is resolved from final control, resources, kills and map progression rather than selecting a winner before the statistics. Objectives use shared spawn opportunities for a preliminary 2023 reference ruleset. A successful closing team has at least three lane towers and two nexus towers. Player gold allocation reconciles to the stage-generated team economy; trb remains gold in thousands for compatibility. This is an aggregate simulation, not a tick-accurate reproduction of League. Existing live replays remain estimated timelines derived from totals; checkpoint values are not reconstructed replay events.
+
+### Attribute adapter
+
+New gameplay attributes are optional fields on the active rating row's `gameplayAttributes` object: mechanics, laning, teamfighting, farming, macro, objectiveControl, consistency, teamwork (0–100). These are provisional dimensions, not a completed player development or scouting redesign. Missing dimensions fall back to OVR. Explicit attributes drive baseline ability, stage control, farm, kill/death/assist allocation and variance. The worker strips its temporary attribute object from the result. Existing ratings, player contracts, draft logic and career records are not migrated. A later attributes project must implement generation, growth, scouting, UI, training and migration before these fields are authoritative for management decisions.
+
+### Environment settings
+
+Studio sidebar → Match Engine → Staged simulation (experimental). Select Entire career, Tier ID, Division ID or Competition ID. Blank inherits; 1.00 is neutral. The project persists `matchEngineVersion:3` and optional `matchTuning`. Precedence for each individual field is global → shared tier → shared division → explicit competition. Mixed-tier matches do not inherit either team's tier-specific modifier, unless a tournament override applies. Untiered divisions resolve to tier ID 1; use actual topology tier IDs (not the displayed tier level). Current team division determines the tier after promotion/relegation. Separate competition overrides resolve from the active fixture owner, including concurrent cups. Configuration is currently project-wide (not historical-era-specific).
+
+| Field | Range | Effect |
+|---|---|---|
+| statScale | 0.50–1.50 | Overall combat and farm volume; gold responds to those resources |
+| killRate | 0.50–1.60 | Combat frequency independent of farm |
+| farmRate | 0.65–1.25 | CS generation independent of kill frequency |
+| durationScale | 0.75–1.35 | Closing time, subject to 16–65 minute bounds |
+| volatility | 0.60–1.60 | Stage performance uncertainty |
+| objectiveRate | 0.65–1.25 | Tower and neutral objective capture opportunities |
+
+Illustrative configuration (not fitted):
+```json
+{
+  "matchEngineVersion": 3,
+  "matchTuning": {
+    "default": {"statScale": 1},
+    "tiers": {"2": {"killRate": 1.15, "farmRate": 0.90, "volatility": 1.15}},
+    "competitions": {"academy-cup": {"killRate": 1.20}}
+  }
+}
+```
+
+Use actual competition IDs, not competition names. These multipliers never directly modify player ratings or rescale final box scores. They are applied inside the simulation before outcome resolution. Unconfigured projects remain neutral; no automatic lower-tier penalties were selected.
+
+2023 empirical relative kill-rate reference from the supplied Oracle's Elixir benchmark (ratio of mean kills/minutes, lower league versus corresponding top league):
+
+| Pair | Top games | Lower games | Relative kills/min |
+|---|---:|---:|---:|
+| LCS / NACL | 264 | 860 | 1.227 |
+| LCK / LCKC | 487 | 499 | 1.126 |
+| CBLOL / CBLOLA | 242 | 248 | 1.062 |
+| LJL / LJLA | 258 | 91 | 1.204 |
+| LFL / LFL2 | 242 | 249 | 1.195 |
+| LPL / LDL | 755 | 848 | 1.096 |
+
+These ratios illustrate the need for regional and tier variation, but are not independent estimates of player skill or fitted multipliers. Apply only after calibrating a corresponding top-tier profile; actual league coverage varies.
+
+### Preliminary full fast-engine check
+
+A 3,000-game synthetic fixture with varying team and player strengths, alternate deterministic seeds, draft stage differences and neutral tactics yielded zero integrity failures. The revised staged engine and professional 2023 targets:
+
+| Metric | V3 synthetic | Professional 2023 |
+|---|---:|---:|
+| Duration mean | 31.49 | 31.25 |
+| Duration SD | 5.60 | 5.60 |
+| Total kills mean | 28.10 | 28.32 |
+| Total kills SD | 10.46 | 9.34 |
+| Absolute kill difference mean | 8.58 | 10.30 |
+| Winners with fewer kills | 8.17% | 3.53% |
+| Winners behind in gold at 15 min | 13.93% | 25.17% |
+| Team gold | 56,656 | 56,730 |
+| Dragons/team | 2.13 | 2.16 |
+| Barons/team | 0.72 | 0.74 |
+| Towers/team | 5.62 | 6.03 |
+| Heralds/team | 0.98 | 0.99 |
+
+Paired synthetic runs using statScale 0.8, 1.0 and 1.2 generated 22.53, 28.10 and 33.66 combined kills per game, and mean gold/team of 50,718, 56,656 and 62,581. This confirms control responsiveness, not empirical academy calibration. No gold reconciliation failures in those runs. The synthetic sample is not a true held-out professional evaluation. Kill dominance, comeback frequency, extreme imbalance, role attribution and objective progression need further calibration. Existing replay timeline remains estimated, and era-specific objectives are not yet modeled. Strong explicit attribute gaps produced near-certain wins in the synthetic test and require calibration against actual team strength before the rating migration.
+
+Use `npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 3` or `npm run calibrate:matches -- save /path/to/benchmarks.json 2023 /path/to/league.json 3`. The final argument filters retained saves to the specified engine version when provided; the report includes per-version counts. V3 regular and competition records persist engine version, gold leads at 10 and 15 minutes and at the end, and resolved tuning. Only V3 records are eligible for meaningful gold and Herald benchmark comparisons. This check is read-only; no existing save is rewritten.
