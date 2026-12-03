@@ -1663,7 +1663,7 @@ const upsertCustomizedPlayer = async (
 		let ovrDifference =  p.ratings[r].ovr - oldOVR;
 
 		for (let rating in p.ratings[r]) {
-			if (rating === "gameplayAttributes" || rating === "gameplayAttributeVersion" || rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
+			if (rating === "playerTendencies" || rating === "roleProficiency" || rating === "playerIdentityVersion" || rating === "gameplayAttributes" || rating === "gameplayAttributeVersion" || rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
 			} else {
 				p.ratings[r][rating] +=  ovrDifference ;
 				p.ratings[r][rating] = helpers.bound(parseInt(p.ratings[r][rating], 10), 0, 100);
