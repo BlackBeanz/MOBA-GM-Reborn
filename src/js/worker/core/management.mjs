@@ -75,7 +75,8 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(imported&&imports>=5-localRequired)continue;
         const amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
-        if(payroll+amount>ceiling)continue;
+        const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1)*minContract:0;
+        if(payroll+amount+minimumReserve>ceiling)continue;
         if(atTarget&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
         const score=recruitmentScore(p,roster,amount,evaluationSettings);

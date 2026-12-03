@@ -70,7 +70,7 @@ async function autoSign() {
                 if(bid&&await contractNegotiation.addRival(n,bid)){roster.push({...p,contract:{amount:bid.amount,exp:bid.exp}});payroll+=bid.amount;}
                 continue;
             }
-            p.tid=tid;p.studioMarketWait=0;
+            p.tid=tid;if(identity.nativeIdentity){p.studioMarketWait=0;p.yearsFreeAgent=0;}
             if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
             const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
             player.setContract(p,{amount:choice.amount,exp:Math.max(start,p.contract.exp)},true);
@@ -100,7 +100,7 @@ async function eligibleRival(pid,bid){
 }
 async function signRivalOffer(pid,bid){
  const p=await eligibleRival(pid,bid);if(!p)return false;
- p.tid=bid.tid;p.studioMarketWait=0;p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
+ p.tid=bid.tid;if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
  logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+'.',showNotification:false,pids:[p.pid],tids:[bid.tid]});
  return true;
