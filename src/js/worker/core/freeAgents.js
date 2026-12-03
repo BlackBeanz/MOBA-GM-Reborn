@@ -24,8 +24,8 @@ async function autoSign() {
     ]);
     const held=g.phase===g.PHASE.FREE_AGENCY?await contractNegotiation.protectedPids():new Set();
     const rivals=held.size?await contractNegotiation.rivalMarket():new Map();
-    const reserved=new Map();
-    for(const [pid,n] of rivals){for(const bid of n.weekly.rivals||[]){const p=players.find(p=>p.pid===pid);if(p){const rows=reserved.get(bid.tid)||[];rows.push({...p,contract:{amount:bid.amount,exp:bid.exp}});reserved.set(bid.tid,rows);}}}
+    const reserved=new Map(),byPid=new Map(players.map(p=>[p.pid,p]));
+    for(const [pid,n] of rivals){for(const bid of n.weekly.rivals||[]){const p=byPid.get(pid);if(p){const rows=reserved.get(bid.tid)||[];rows.push({...p,contract:{amount:bid.amount,exp:bid.exp}});reserved.set(bid.tid,rows);}}}
     const available=players.filter(p=>!held.has(p.pid)||rivals.has(p.pid));
     if (!available.length) return;
     const byTid=new Map(teams.map(t=>[t.tid,t]));
@@ -53,7 +53,7 @@ async function autoSign() {
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=offseason?maximum:1;
         for(let n=0;n<limit;n++){
-            const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
+            const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!g.userTids.includes(tid)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const choice=chooseRecruit(pool,roster,payroll,settings);
             if(!choice)break;
             const p=choice.player;
@@ -78,7 +78,7 @@ async function autoSign() {
 }
 
 // Revalidate the rival's actual roster, budget and regional eligibility at settlement.
-async function signRivalOffer(pid,bid){
+async function eligibleRival(pid,bid){
  if(g.phase!==g.PHASE.FREE_AGENCY||!bid||g.userTids.includes(bid.tid)||!Number.isInteger(bid.years)||bid.years<1||bid.years>3||bid.exp!==g.season+bid.years||!Number.isFinite(bid.amount)||bid.amount<g.minContract||bid.amount>g.maxContract)return false;
  const p=await idb.cache.players.get(pid),t=await idb.cache.teams.get(bid.tid);
  if(!p||p.tid!==PLAYER.FREE_AGENT||!t)return false;
@@ -90,6 +90,10 @@ async function signRivalOffer(pid,bid){
  const record=await idb.cache.teamSeasons.indexGet('teamSeasonsBySeasonTid',g.season+','+bid.tid);
  const payroll=(await team.getPayroll(bid.tid))[0],budget=teamBudget(record?.hype,g.salaryCap,g.minContract,minimum);
  if(payroll+bid.amount>budget||Number.isFinite(g.salaryCap)&&payroll+bid.amount>g.salaryCap)return false;
+ return p;
+}
+async function signRivalOffer(pid,bid){
+ const p=await eligibleRival(pid,bid);if(!p)return false;
  p.tid=bid.tid;p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
  logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+'.',showNotification:false,pids:[p.pid],tids:[bid.tid]});
@@ -232,6 +236,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 export default {
     autoSign,
     signRivalOffer,
+    eligibleRival,
     decreaseDemands,
     amountWithMood,
     play,

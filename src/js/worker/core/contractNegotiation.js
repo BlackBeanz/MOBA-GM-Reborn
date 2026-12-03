@@ -179,7 +179,7 @@ async function submitOffer(pid,approach,years){
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
   const offer=weeklyOptions(n,years).find(o=>o.approach===approach);
-  const next=Weekly.submit(n.weekly,offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
+  const next=Weekly.submit({...n.weekly,preferredYears:n.weekly.preferredYears??n.player.years,quoteYears:n.weekly.quoteYears??n.player.years},offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);
   const payroll=(await team.getPayroll(n.tid))[0];
@@ -196,15 +196,18 @@ async function reply(n,p,outcome,detail=''){
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
  await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(outcome==='accepted'?['roster',g.teamAbbrevsCache[n.tid]]:outcome==='counter'||outcome==='undecided'||outcome==='rival'?['negotiation',n.pid]:['negotiation'])+'">Open recruitment workspace</a></p>'});
 }
+// Keep a counteroffer out of direct AI signing until its expiry-day settlement.
+const marketHold=w=>Weekly.protectedOffer(w,g.daysLeft)||w?.status==='counter'&&g.daysLeft===w.expires;
 async function rivalMarket(){
  const rows=await idb.cache.negotiations.getAll();
- return new Map(rows.filter(n=>n.weekly?.season===g.season&&Weekly.protectedOffer(n.weekly,g.daysLeft)).map(n=>[n.pid,n]));
+ return new Map(rows.filter(n=>n.weekly?.season===g.season&&marketHold(n.weekly)).map(n=>[n.pid,n]));
 }
 async function addRival(n,bid){
  const fresh=await idb.cache.negotiations.get(n.pid);
  if(!fresh?.weekly||!Weekly.protectedOffer(fresh.weekly,g.daysLeft)||g.userTids.includes(bid.tid))return false;
  const rivals=fresh.weekly.rivals||[];
  if(rivals.length>=3||rivals.some(b=>b.tid===bid.tid))return false;
+ const active=await rivalMarket();if([...active.values()].some(row=>(row.weekly.rivals||[]).some(b=>b.tid===bid.tid)))return false;
  fresh.weekly={...fresh.weekly,rivals:[...rivals,bid]};await idb.cache.negotiations.put(fresh);
  n.weekly=fresh.weekly;
  const p=await idb.cache.players.get(n.pid);
@@ -218,9 +221,13 @@ async function resolveWeekly(daysLeft){
   if(w.season!==g.season||!g.userTids.includes(n.tid)){await idb.cache.negotiations.delete(n.pid);continue;}
   if(['rejected','withdrawn','draft'].includes(w.status)){if(daysLeft===0)await idb.cache.negotiations.delete(n.pid);continue;}
   if(!p||p.tid!==PLAYER.FREE_AGENT){await reply(n,p,'unavailable','The player is no longer a free agent.');await idb.cache.negotiations.delete(n.pid);continue;}
+  // Avoid repeated budget/roster checks on days without a decision.
+  if(w.status==='counter'?daysLeft>w.expires:daysLeft>w.due)continue;
   const preferredYears=w.preferredYears??n.player.years;
   const context=b=>({preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputationScore(g,b.tid)),reputation:reputationScore(g,b.tid)});
-  const bids=Weekly.rankBids(w.rivals,context);
+  const validBids=[];for(const bid of w.rivals||[]){if(await freeAgents.eligibleRival(p.pid,bid))validBids.push(bid);}
+  if(validBids.length!==(w.rivals||[]).length){w.rivals=validBids;await idb.cache.negotiations.put(n);}
+  const bids=Weekly.rankBids(validBids,context);
   const userScore=Weekly.attraction({...w.offer,tid:n.tid},context({tid:n.tid}));
   const settle=async candidates=>{for(const bid of candidates){if(await freeAgents.signRivalOffer(p.pid,bid)){await reply(n,p,'rejected','The player chose '+(g.teamNamesCache[bid.tid]||'a rival club')+' at '+helpers.formatCurrency(bid.amount/1000,'K')+' per year for '+bid.years+' season(s).');await idb.cache.negotiations.delete(n.pid);return true;}}return false;};
   if(w.status==='counter'){
@@ -245,7 +252,7 @@ async function resolveWeekly(daysLeft){
 }
 async function protectedPids(){
  const rows=await idb.cache.negotiations.getAll();
- return new Set(rows.filter(n=>n.weekly?.season===g.season&&Weekly.protectedOffer(n.weekly,g.daysLeft)).map(n=>n.pid));
+ return new Set(rows.filter(n=>n.weekly?.season===g.season&&marketHold(n.weekly)).map(n=>n.pid));
 }
 
 export default {
