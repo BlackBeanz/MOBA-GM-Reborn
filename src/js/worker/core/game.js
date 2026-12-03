@@ -1448,6 +1448,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid,
                 champions: {drafted: await draft.setDraftOrder([], game)},
             } : {gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid, champions:{drafted:compactDraft(game.champions.drafted)}};
+            if(g.studioProject?.matchEngineVersion===2)picksBans.matchEngineVersion=2;
             const job=makeJob(picksBans, teams[game.homeTid], teams[game.awayTid]);
             if(game.gid===gidPlayByPlay)job.captureReplay=true;
             jobs.push(job);
