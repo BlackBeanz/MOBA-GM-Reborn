@@ -70,4 +70,23 @@ export async function saveDay(g,idb,season,league,results,captureMatches=false){
  await season.setSchedule(Live.groupFixtures(sorted));await league.setGameAttributes(attrs);await idb.cache.flush();
  if(primary.state.finished){const {pre,post}=rules(g);if(primary.position==='pre'||post[(primary.order??0)+1-pre.length])return scheduleDay(g,idb,season,league);}return primary.state.finished;
 }
+// Build a transient toast from the pre-matchday edition, even when saving
+// the result launches a successor event or changes the primary competition.
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function managedResultNotices(g,results,leagueUrl){
+ const cups=wave(g),notices=[];
+ for(const r of results){
+  const [a,b]=r.team||[];
+  if(!a||!b||![a.id,b.id].includes(g.userTid))continue;
+  const cup=cups.find(c=>!c.state.finished&&Live.fixtures(c).some(([x,y])=>x===a.id&&y===b.id));
+  if(!cup||!Number.isFinite(a.stat?.pts)||!Number.isFinite(b.stat?.pts)||a.stat.pts===b.stat.pts)continue;
+  const own=a.id===g.userTid?a:b,opp=own===a?b:a,won=own.stat.pts>opp.stat.pts;
+  const club=cup.state.teams.find(t=>t.tid===opp.id),abbrev=g.teamAbbrevsCache?.[g.userTid]||cup.state.teams.find(t=>t.tid===g.userTid)?.abbrev;
+  const url=escapeHTML(leagueUrl(['game_log',abbrev,cup.year,r.gid]));
+  const score=[won?own:opp,won?opp:own].map(t=>t.stat.pf);
+  const label=score.every(Number.isFinite)?score.join('-'):'Match report';
+  notices.push({type:won?'gameWon':'gameLost',text:`<span style="color: ${won?'green':'red'}; font-weight: bold; padding-right: 3px">${won?'W':'L'}</span> <a href="${url}">${escapeHTML(label)}</a> Your team ${won?'defeated':'lost to'} ${escapeHTML(club?.region||club?.name||g.teamRegionsCache?.[opp.id]||'Club #'+opp.id)} · ${escapeHTML(cup.name)}.`,saveToDb:false,tids:[a.id,b.id]});
+ }
+ return notices;
+}
 export {Live};

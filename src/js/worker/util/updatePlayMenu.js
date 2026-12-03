@@ -108,7 +108,8 @@ const updatePlayMenu = async () => {
     const cup = selectCup(g);
     if (cup && !unreadMessage) {
         allOptions.currentSeries.label = 'Current series';
-        keys = ['day', ...(selectSeries(g,cup) ? ['currentSeries'] : []), 'currentCompetition', g.phase === g.PHASE.MSI ? 'throughMSI' : 'throughPlayoffs'];
+        allOptions.dayLive.label = 'Watch match (live)';
+        keys = ['day', 'dayLive', ...(selectSeries(g,cup) ? ['currentSeries'] : []), 'currentCompetition', g.phase === g.PHASE.MSI ? 'throughMSI' : 'throughPlayoffs'];
     }
     if (lock.get('gameSim')) {
         keys = ["stop"];

@@ -3,12 +3,16 @@
 import {g, helpers} from '../../common';
 import {season} from '../core';
 import {lock} from '../util';
+import {activeCups} from '../core/simulationTarget.mjs';
+import Live from '../../../editor/live-tournament.js';
 import type {GetOutput, UpdateEvents} from '../../common/types';
 
 async function updateGamesList(): void | {[key: string]: any} {
     const games = helpers.deepCopy(await season.getSchedule(true));
 
+    const names = new Map(activeCups(g).flatMap(c=>Live.fixtures(c).map(([a,b])=>[a+':'+b,c.name])));
     for (const game of games) {
+        game.competitionName = names.get(game.homeTid+':'+game.awayTid);
         if (game.awayTid === g.userTid || game.homeTid === g.userTid) {
             game.highlight = true;
         } else {
