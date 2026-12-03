@@ -1,6 +1,7 @@
 // Typing is too hard due to https://github.com/facebook/flow/issues/183
 
 import backboard from 'backboard';
+import Abilities from '../../../common/esportsAttributes.cjs';
 import _ from 'underscore';
 import {PLAYER, g, helpers} from '../../../common';
 import {filterOrderStats, mergeByPk} from './helpers';
@@ -185,7 +186,11 @@ const processRatings = async (output: PlayerFiltered, p: Player, {
 //console.log(JSON.parse(JSON.stringify(row[attr])));		// shows same data
 			
 			//console.log(row[attr]); // should go through all 28
-            if (attr === 'skills') {
+            if(attr==='gameplayAttributes'){
+                row[attr]=Abilities.displayed(pr,fuzz&&g.userTids.length<=1&&!g.godMode?pr.fuzz:0);
+            }else if(attr==='gameplayAttributeVersion'){
+                row[attr]=pr.gameplayAttributeVersion||0;
+            }else if (attr === 'skills') {
                 row.skills = helpers.deepCopy(pr.skills);
             } else if (attr === 'dovr' || attr === 'dpot' || attr === 'dMMR') {
                 // Handle dovr and dpot - if there are previous ratings, calculate the fuzzed difference
