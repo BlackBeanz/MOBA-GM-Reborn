@@ -1,3 +1,4 @@
+import Abilities from '../../common/esportsAttributes.cjs';
 // @flow
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
@@ -1646,12 +1647,23 @@ const upsertCustomizedPlayer = async (
 	console.log(p.ratings[r].oldOVR);
 	
 //	if (ovrOption == "OVR") {
-	if (p.ratings[r].oldOVR) {
+	if(g.studioProject?.matchEngineVersion===3){
+        if(!g.godMode)throw Error('God Mode is required to edit player abilities');
+        const row=p.ratings[r],role=row.pos||p.pos;
+        if(!Abilities.validate(row.gameplayAttributes))throw Error('Invalid gameplay attributes; use whole numbers from 0 to 100');
+        const prior=Number.isInteger(p.pid)?await idb.cache.players.get(p.pid):null;
+        const old=prior?.ratings?.at(-1);
+        const desired=row.ovr;
+        const next=ovrOption==='OVR'?Abilities.adjust(row.gameplayAttributes,desired-Abilities.overall(row.gameplayAttributes,role)):row.gameplayAttributes;
+        if(old){row.gameplayAttributes=Abilities.read(old,old.pos||role);}
+        Abilities.apply(row,next,role,{mirrorDelta:!!old});
+        delete row.oldOVR;
+    }else if (p.ratings[r].oldOVR) {
 		let oldOVR = player.ovr(p.ratings[r]);
 		let ovrDifference =  p.ratings[r].ovr - oldOVR;
 
 		for (let rating in p.ratings[r]) {
-			if (rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
+			if (rating === "gameplayAttributes" || rating === "gameplayAttributeVersion" || rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
 			} else {
 				p.ratings[r][rating] +=  ovrDifference ;
 				p.ratings[r][rating] = helpers.bound(parseInt(p.ratings[r][rating], 10), 0, 100);
@@ -1673,6 +1685,7 @@ const upsertCustomizedPlayer = async (
 		//	console.log(
 //	console.log(p.ratings[r].ovr);
 	for (let i = 0; i <  g.numChampions; i++) {
+        if(g.studioProject?.matchEngineVersion===3)break; // editing abilities must not randomize learned champion mastery
 		//p.champions[i] = {};
 //			p.champions[i].skill =  p.ratings[0].ovr+(Math.round(Math.random()*100,0)-10);
 //			p.champions[i].skill =  p.ratings[0].ovr+(Math.random()*100*20-10);
