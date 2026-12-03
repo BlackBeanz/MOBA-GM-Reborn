@@ -1,3 +1,4 @@
+import Health from '../../common/playerHealth.cjs';
 // Reborn 0.5: bounded, rating-driven gameplay. All helpers are pure and worker-safe.
 export const roles=['TOP','JGL','MID','ADC','SUP'];
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -39,7 +40,7 @@ export function draftEdge(c,allies,enemies){
 export function mastery(player,entry){return clamp(num(player.championAverage,-1)>=0?num(player.championAverage,50):num(entry?.skill,50),0,100);}
 export function playerPower(player,champion,row,slot,skill,allies,enemies,roleEligible,rolePenalty){
     const offrole=Number.isFinite(rolePenalty)?clamp(rolePenalty,0,16):player.pos===roles[slot]?0:8;
-    const injured=player.injury?.type&&player.injury.type!=='Healthy'?8:0;
+    const injured=Health.penalty(player.injury);
     return clamp(num(player.ovr,50),0,100)*.76+skill*.24-offrole-injured+
         clamp(num(row?.rank,.5)-.5,-.2,.2)*48+draftEdge(champion,allies,enemies)*40-(roleEligible?0:7);
 }

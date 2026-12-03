@@ -1,6 +1,7 @@
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
+import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 const nativeAbilities=()=>g.studioProject?.matchEngineVersion===3;
@@ -3111,13 +3112,7 @@ function generate(
  * @return {Object} Injury object (type and gamesRemaining)
  */
 function injury(healthRank: number): PlayerInjury {
-    const rand = random.uniform(0, 10882);
-    const i = injuries.cumSum.findIndex(cs => cs >= rand);
-
-    return {
-        type: injuries.types[i],
-        gamesRemaining: Math.round((0.7 * (healthRank - 1) / (g.numTeams - 1) + 0.65) * random.uniform(0.25, 1.75) * injuries.gamesRemainings[i]),
-    };
+    return Health.sample(healthRank,g.numTeams,Math.random);
 }
 
 /**

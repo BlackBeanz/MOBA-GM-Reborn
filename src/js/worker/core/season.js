@@ -1,6 +1,7 @@
 // @flow
 
 import _ from 'underscore';
+import EsportsAwards from '../../common/esportsAwards.cjs';
 import Studio from '../../../editor/engine.js';
 import Live from '../../../editor/live-tournament.js';
 import {drawGroups, pickEligible, uniqueRegionalSeeds, validateUniqueRound} from './tournamentDraw.mjs';
@@ -177,10 +178,11 @@ async function saveAwardsByPlayer(awardsByPlayer: any) {
 
     await Promise.all(pids.map(async (pid) => {
         const p = await idb.cache.players.get(pid);
-
+        if(!p)return;
+        p.awards=p.awards||[];
         for (let i = 0; i < awardsByPlayer.length; i++) {
             if (p.pid === awardsByPlayer[i].pid) {
-                p.awards.push({season: g.season, type: awardsByPlayer[i].type});
+                if(!p.awards.some(a=>a.season===g.season&&a.type===awardsByPlayer[i].type))p.awards.push({season: g.season, type: awardsByPlayer[i].type});
             }
         }
 
@@ -601,8 +603,8 @@ async function doAwards(conditions: Conditions) {
     players = await idb.getCopies.playersPlus(players, {
         attrs: ["pid", "name", "tid", "abbrev", "draft"],
         //stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa"],
-		ratings: ["ovr"],
-		stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa","fga","fg","fgp","kda"],
+		ratings: ["ovr","pos"],
+		stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa","fga","fg","fgp","kda","tp"],
         season: g.season,
     });
 	//console.log(JSON.parse(JSON.stringify(players)));
@@ -629,13 +631,13 @@ async function doAwards(conditions: Conditions) {
     const factor = (numGames*.8); // To handle changes in number of games and playing time
     const categories = [
         {name: "League Kills Leader", stat: "fg"},
-        {name: "League Assists Leader", stat: "fga"},
-        {name: "League CS Leader", stat: "stl"},
+        {name: "League Assists Leader", stat: "fgp"},
+        {name: "League CS Leader", stat: "tp"},
         //{name: "League CS Leader", stat: "stl", minValue: 125},
         {name: "League KDA Leader", stat: "kda"},
     ];
     for (const cat of categories) {
-        players.sort((a, b) => b.stats[cat.stat]/b.stats.gp - a.stats[cat.stat]/a.stats.gp);  // double check division
+        players.sort((a,b)=>{const value=p=>cat.stat==='kda'?EsportsAwards.kda(p):Number.isFinite(p.stats[cat.stat])?p.stats[cat.stat]:-Infinity;const x=value(a),y=value(b);return (y===x?0:y>x?1:-1)||b.stats.gp-a.stats.gp||a.pid-b.pid;}); // already per-game rates
         for (const p of players) {
 
 			if (g.gameType == 1) {
@@ -674,7 +676,7 @@ async function doAwards(conditions: Conditions) {
 				inLCS = true;
 			}
 
-            if ((modular?eligible(p,.8):p.stats.gp>=factor) && inLCS) {
+            if ((modular?eligible(p,.8):p.stats.gp>=factor) && inLCS && EsportsAwards.valid(p) && (cat.stat==='kda'||Number.isFinite(p.stats[cat.stat]))) {
                 awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: cat.name});
                 break;
             }
@@ -746,7 +748,7 @@ async function doAwards(conditions: Conditions) {
 //	console.log(players);
 //	console.log(teams);
   // just make Korea MVP the league MVP? or not even have league MVP?
-     const mvp = players.filter(p => {
+     let mvp = players.filter(p => {
 		if (g.gameType == 1) {
 			if (p.tid >= 0) {
 				if (teams[p.tid].cid == 0) {
@@ -783,12 +785,14 @@ async function doAwards(conditions: Conditions) {
         // This doesn't factor in players who didn't start playing right after being drafted, because currently that doesn't really happen in the game.
         return true;
     }).filter(p => {
-      if (modular?eligible(p,.6):p.stats.gp > 10) {
+      if (g.studioProject?.matchEngineVersion===3?eligible(p,.6):modular?eligible(p,.6):p.stats.gp > 10) {
         return true;
       } else {
         return false;
       }
     }).sort((a, b) => (b.stats.kda) - (a.stats.kda)  );
+    const roleAware=g.studioProject?.matchEngineVersion===3&&mvp.some(p=>EsportsAwards.roles.includes(EsportsAwards.role(p)));
+    if(roleAware)mvp=EsportsAwards.rank(mvp.filter(p=>EsportsAwards.roles.includes(EsportsAwards.role(p))),teams);
     {
         let  p = mvp[0];
 
@@ -802,7 +806,7 @@ async function doAwards(conditions: Conditions) {
 		//	console.log(i);
 			for (let j = 0; j < mvp.length; j++) {
 			//	console.log(j+" "+mvp[j].tid);
-				if (teams[mvp[j].tid].cid == i) {
+				if (byTid.get(mvp[j].tid)?.cid === g.confs[i].cid) {
 					p = mvp[j];
 					awards.regionMVP.push({pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga});
 					awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Regional - Most Valuable Player"});
@@ -828,7 +832,10 @@ async function doAwards(conditions: Conditions) {
     awards.allLeague = [{title: "First Team", players: []}];
     let type = "First Team All-League";
 	let p;
-    for (let i = 0; i < Math.min(15,mvp.length); i++) {
+    if(roleAware){
+        awards.allLeague=EsportsAwards.roleTeams(mvp).map((players,i)=>({title:['First Team','Second Team','Third Team'][i],players:players.map(p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,pos:p.awardRole,awardScore:p.awardScore}))}));
+        for(const group of awards.allLeague)for(const p of group.players)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:group.title+' All-League'});
+    }else for (let i = 0; i < Math.min(15,mvp.length); i++) {
 
         p = mvp[i];
         if (i === 5) {
@@ -855,7 +862,7 @@ async function doAwards(conditions: Conditions) {
 			let count = 0;
 			for (let j = 0; j < mvp.length; j++) {
 				//console.log(mvp[j].tid);
-				if (teams[mvp[j].tid].cid == i) {
+				if (byTid.get(mvp[j].tid)?.cid === g.confs[i].cid) {
 					p = mvp[j];
 					_.last(awards.regionAllLeague).players.push({pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga});
 					awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: type});
@@ -870,7 +877,13 @@ async function doAwards(conditions: Conditions) {
 	//console.log(awards);
 	//console.log(awardsByPlayer);
 
+    if(roleAware){
+      awards.regionAllLeague=g.confs.map(c=>({title:c.name,players:(EsportsAwards.roleTeams(mvp.filter(p=>byTid.get(p.tid)?.cid===c.cid),1)[0]||[]).map(p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,pos:p.awardRole,awardScore:p.awardScore}))}));
+      for(let i=awardsByPlayer.length-1;i>=0;i--)if(awardsByPlayer[i].type==='Regional - All-League')awardsByPlayer.splice(i,1);
+      for(const group of awards.regionAllLeague)for(const p of group.players)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:'Regional - All-League'});
+    }
     // Defensive Player of the Year
+    if(!roleAware){
     players.sort((a, b) => b.stats.gp * (b.stats.trb + 5 * b.stats.blk + 5 * b.stats.stl) - a.stats.gp * (a.stats.trb + 5 * a.stats.blk + 5 * a.stats.stl));
     {
         const p = players[0];
@@ -896,7 +909,8 @@ async function doAwards(conditions: Conditions) {
        // awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type});
     }
 
-    // Finals MVP - most WS in playoffs
+    }
+    // Legacy native playoff MVP (modular finals use separate competition records)
             // Finals MVP - most WS in playoffs
 	var champTid, champRound;
 
@@ -955,7 +969,7 @@ async function doAwards(conditions: Conditions) {
 	//		console.log(champTeam);
 			//console.log(champTid);
 			//console.log(champRound);
-    if (champTeam && !Studio.replacesNative(g.studioProject,g.season,g.gameType,'Summer')) {
+    if (champTeam && Number.isInteger(champTid) && !Studio.replacesNative(g.studioProject,g.season,g.gameType,'Summer')) {
 //const champTid = champTeam.tid;
 
         let champPlayers = await idb.cache.players.indexGetAll('playersByTid', champTid); // Alternatively, could filter players array by tid

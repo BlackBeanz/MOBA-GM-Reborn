@@ -10,7 +10,7 @@ async function awardsFor(players,modular=true){
  const source=fs.readFileSync('src/js/worker/core/season.js','utf8');
  const start=source.indexOf('async function doAwards(conditions'),end=source.indexOf('async function getSchedule',start);
  const body=source.slice(start,end).replace('conditions: Conditions','conditions').replace('const awards: any','const awards').replace('let players: any','let players');
- const args={g,Studio:E,PLAYER:{FREE_AGENT:-1},helpers:{orderByWinp:t=>t,leagueUrl:()=>'/test'},_:{last:a=>a.at(-1)},idb:{getCopies:{teamsPlus:async()=>teams,playersPlus:async()=>structuredClone(players)},cache:{players:{indexGetAll:async()=>players},awards:{put:async a=>{awards=a;}}}},saveAwardsByPlayer:async a=>{assigned=a;},logEvent:()=>{}};
+ const args={g,Studio:E,EsportsAwards:require('../src/js/common/esportsAwards.cjs'),PLAYER:{FREE_AGENT:-1},helpers:{orderByWinp:t=>t,leagueUrl:()=>'/test'},_:{last:a=>a.at(-1)},idb:{getCopies:{teamsPlus:async()=>teams,playersPlus:async()=>structuredClone(players)},cache:{players:{indexGetAll:async()=>players},awards:{put:async a=>{awards=a;}}}},saveAwardsByPlayer:async a=>{assigned=a;},logEvent:()=>{}};
  const run=new Function(...Object.keys(args),body+'\nreturn doAwards;')(...Object.values(args));await run({});
  return {awards,assigned,teams};
 }

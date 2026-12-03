@@ -1,3 +1,4 @@
+import {applyMatchdayHealth} from './playerHealth.mjs';
 import {nextRegularPhase} from './modularLifecycle.mjs';
 // @flow
 
@@ -684,7 +685,7 @@ async function writePlayerStats(results: GameResults, conditions: Conditions) {
                 // Some chance of a loss of athleticism from serious injuries
                 // 100 game injury: 67% chance of losing between 0 and 10 of spd, jmp, endu
                 // 50 game injury: 33% chance of losing between 0 and 5 of spd, jmp, endu
-                if (p2.injury.gamesRemaining > 25 && Math.random() < p2.injury.gamesRemaining / 150) {
+                if (g.studioProject?.matchEngineVersion!==3&&p2.injury.gamesRemaining > 25 && Math.random() < p2.injury.gamesRemaining / 150) {
                     biggestRatingsLoss = Math.round(p2.injury.gamesRemaining / 10);
                     if (biggestRatingsLoss > 10) {
                         biggestRatingsLoss = 10;
@@ -1303,6 +1304,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 //console.log("got here");
     // Saves a vector of results objects for a day, as is output from cbSimGames
     const cbSaveResults = async results => {
+        const updateHealth=()=>applyMatchdayHealth(g,idb.cache,results,{sort:tid=>team.rosterAutoSort(tid),notice:c=>logEvent({type:c.event,text:'<a href="'+helpers.leagueUrl(['player',c.pid])+'">'+String(c.name).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]))+'</a> '+(c.event==='injured'?'is managing '+c.injury.type+' ('+c.injury.gamesRemaining+' club games).':'has recovered.'),showNotification:g.userTids.includes(c.tid),pids:[c.pid],tids:[c.tid]},conditions)});
         const savedSeason=g.season;
         const verifySaved=async()=>{
             if(!results.length)return;
@@ -1317,6 +1319,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         if (playoffs && g.studioTournament && studioCup.active(g)) {
             const notices = studioCup.managedResultNotices(g,results,parts=>helpers.leagueUrl(parts));
             const over = await studioCup.saveDay(g,idb,season,league,results,true);
+            await updateHealth();await idb.cache.flush();
             await verifySaved();
             for (const notice of notices) logEvent(notice, conditions);
             if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
@@ -1402,16 +1405,18 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         promises.push(finances.updateRanks(["expenses", "revenues"]));
 
         // Injury countdown - This must be after games are saved, of there is a race condition involving new injury assignment in writeStats
+        await updateHealth();
         const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
         for (const p of players) {
             let changed = false;
             if (!p.injury) continue;
-            if (p.injury.gamesRemaining > 0) {
+            const legacyHealth=g.studioProject?.matchEngineVersion!==3||p.tid===PLAYER.FREE_AGENT;
+            if (legacyHealth&&p.injury.gamesRemaining > 0) {
                 p.injury.gamesRemaining -= 1;
                 changed = true;
             }
             // Is it already over?
-            if (p.injury.type !== "Healthy" && p.injury.gamesRemaining <= 0) {
+            if (legacyHealth&&p.injury.type !== "Healthy" && p.injury.gamesRemaining <= 0) {
                 p.injury = {type: "Healthy", gamesRemaining: 0};
                 changed = true;
 
