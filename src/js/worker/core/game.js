@@ -1153,7 +1153,7 @@ async function loadTeams(schedule) {
             idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason', `${tid},${g.season}`),
         ]);
         if (!teamInfo || !teamSeason) throw Error(`Missing team or season record: ${tid}`);
-        const t = {id: tid, cid: teamInfo.cid, did: teamInfo.did, tier: g.divs?.find(d=>d.did===teamInfo.did)?.studioTier, won: teamSeason.won, lost: teamSeason.lost,
+        const t = {id: tid, cid: teamInfo.cid, did: teamInfo.did, tier: g.divs?.find(d=>d.did===teamInfo.did)?.studioTier??1, won: teamSeason.won, lost: teamSeason.lost,
             ...(teamInfo.studioCoachEnabled===true?{coachPlan:Coaching.readPlan(teamInfo)}:{}),
             healthRank: teamSeason.expenses.health.rank, player: [], stat: {min: 0, fg: 0, fga: 0,fgp:0, fgAtRim: 0, fgaAtRim: 0, fgpAtRim: 0, fgLowPost: 0, fgaLowPost: 0, fgMidRange: 0, fgaMidRange: 0, tp: 0, tpa: 0, ft: 0, fta: 0, orb: 0, drb: 0, trb: 0,ast: 0, tov: 0, stl: 0, blk: 0, pf: 0, pts: 0, ptsQtrs: [0],oppJM:0,oppInh:0,oppTw:0,scTwr:0,scKills:0,
 			grExpTwr:0,
