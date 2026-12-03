@@ -69,6 +69,7 @@ function limitRating(rating: number): number {
 }*/
 
     function ovr(ratings: PlayerRatings): number {
+        if(nativeAbilities()&&Abilities.validate(ratings.gameplayAttributes))return Abilities.overall(ratings.gameplayAttributes,ratings.pos);
         ////return Math.round((ratings.hgt + ratings.stre + ratings.spd + ratings.jmp + ratings.endu + ratings.ins + ratings.dnk + ratings.ft + ratings.fg + ratings.tp + ratings.blk + ratings.stl + ratings.drb + ratings.pss + ratings.reb) / 15);
 
 
