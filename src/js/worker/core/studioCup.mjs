@@ -21,8 +21,12 @@ export async function preflight(g,idb){
 }
 async function launch(g,idb,season,league,rule,order,position,flush=true){
  const archive=archiveFor(g),teams=await entrants(g,idb),cup=Live.create(rule,teams,g.season,g.seasonSplit,archive,order,position);
+ const movement=Studio.select(g.studioProject,g.season,g.gameType)?.leagueDesign?.movement||[];
+ const validatePromotion=c=>{const m=movement.find(r=>r.competitionId===Live.identity(c));if(!m)return;const entrants=c.state.teams;if(entrants.length!==2*m.slots||entrants.filter(t=>t.did===m.upper).length!==m.slots||entrants.filter(t=>t.did===m.lower).length!==m.slots)throw Error('Promotion event requires equal qualified upper and lower division entrants');};
+ validatePromotion(cup);
  if(position==='replacement')cup.replacesNative=true;
  const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
+ peers.forEach(validatePromotion);
  const all=[cup,...peers],ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
  await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
 }
