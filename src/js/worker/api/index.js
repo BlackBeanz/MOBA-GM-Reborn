@@ -1,5 +1,5 @@
-import Abilities from '../../common/esportsAttributes.cjs';
 // @flow
+import Abilities from '../../common/esportsAttributes.cjs';
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Logo from '../../common/clubLogoUrl.cjs';
@@ -1779,6 +1779,7 @@ const upsertCustomizedPlayer = async (
 	var skillMMR;
 	skillMMR = 0;
 	//	console.log(p);
+	if (g.studioProject?.matchEngineVersion===3)p.pos=p.ratings[r].pos;
 	if (p.pos != p.ratings[r].pos) {
 		console.log("got here");
 		p.champions = [];
