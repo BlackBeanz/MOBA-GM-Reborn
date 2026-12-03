@@ -4,5 +4,26 @@ function legacyTeams(helpers,id,year){switch(Number(id)){case 0:return helpers.g
 const R=require('../../editor/roster-model.js');
 const {crestPath}=require('./clubCrest.cjs');
 function defaultTeams(helpers,id,year){return R.modernTeams(legacyTeams(helpers,id,year)).map(t=>({...t,imgURL:crestPath(t.region,t.tid)}));}
+// Era-specific starting club pools are independent of the inherited roster switches.
+const Presets=require('../../editor/presets.js');
+defaultTeams.forProject=function(helpers,id,year,project){
+ const preset=Presets.presets.find(p=>p.id===project?.profiles?.[0]?.id&&p.rosterRegions);
+ if(!preset)return defaultTeams(helpers,id,year);
+ const base=defaultTeams(helpers,6,2019),used=new Set();let tid=0;
+ const out=preset.rosterRegions.flatMap(r=>{
+  const pool=base.filter(t=>r.countries.includes(t.country));
+  if(!pool.length)throw Error('Missing club identity pool for '+r.code);
+  return Array.from({length:r.count},(_,i)=>{
+   const t=pool[i%pool.length],extra=i>=pool.length;
+   const region=extra?r.code+' Horizon '+(i+1):t.region,abbrev=extra?r.code+(i+1):t.abbrev;
+   const club={...t,tid:tid++,cid:r.cid,did:r.cid,region,name:extra?region:t.name,abbrev,pop:extra?Math.max(1,t.pop*.65):t.pop};
+   if(used.has(club.abbrev))club.abbrev=r.code+(i+1);
+   used.add(club.abbrev);
+   club.imgURL=crestPath(club.region,club.tid);
+   return club;
+  });
+ });
+ return helpers.addPopRank(out);
+};
 defaultTeams.legacy=legacyTeams;
 module.exports=defaultTeams;
