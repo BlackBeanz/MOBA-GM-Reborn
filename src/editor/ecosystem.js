@@ -28,6 +28,25 @@ function assertMembership(d,teams){
  for(const div of d.divisions)check(counts.get(div.did)===d.teams.filter(t=>t.did===div.did).length,'Current division size changed unexpectedly');
  return teams;
 }
+// The recorded membership snapshot is authoritative for the effective season.
+// Older careers with no snapshot are accepted only after ordinary topology checks.
+function recordedMembership(history,year){
+ const rows=Array.isArray(history)?history:[];
+ const entry=rows.find(r=>r.effectiveSeason===year&&Array.isArray(r.membership));
+ if(entry)return entry.membership;
+ const leaving=rows.find(r=>r.year===year&&Array.isArray(r.previousMembership));
+ return leaving?.previousMembership||null;
+}
+function assertRestoredMembership(d,teams,history,year){
+ assertMembership(d,teams);
+ const recorded=recordedMembership(history,year);
+ if(recorded){
+  const actual=teams.map(t=>[t.tid,t.did]).sort((a,b)=>a[0]-b[0]);
+  const expected=recorded.map(t=>[t.tid,t.did]).sort((a,b)=>a[0]-b[0]);
+  check(JSON.stringify(actual)===JSON.stringify(expected),'Restored club membership conflicts with recorded promotion history');
+ }
+ return teams;
+}
 // Ignore presentation and rules when deciding whether a new calendar era
 // deliberately resets membership. Seed assignments and division IDs define topology.
 function sameMembershipStructure(a,b){
@@ -76,4 +95,4 @@ function exchange(d,teams,standings,editions=[],year=null){
 // Snapshot eras are design data. All edits must preserve non-overlapping ranges.
 function validateEras(rows){check(Array.isArray(rows)&&rows.length<=64,'Expected up to 64 structure eras');const sorted=rows.slice().sort((a,b)=>a.from-b.from);for(let i=0;i<sorted.length;i++){const r=sorted[i];check(r&&int(r.from,1900,9999)&&int(r.to,r.from,9999),'Invalid structure era');S.validateTopology(r.topology);if(i)check(sorted[i-1].to<r.from,'Structure eras overlap');}return rows;}
 function eraFor(rows,year){return rows.find(r=>r.from<=year&&year<=r.to)||null;}
-return {regions,countries,legacyCountries,extraLanguages,countryWeights,validateCountryWeights,pickCountry,generationEra,weights,validateWeights,shares,pick,validateGeneration,generationFor,validateDesign,projectTeams,assertMembership,sameMembershipStructure,definitions,exchange,validateEras,eraFor};});
+return {regions,countries,legacyCountries,extraLanguages,countryWeights,validateCountryWeights,pickCountry,generationEra,weights,validateWeights,shares,pick,validateGeneration,generationFor,validateDesign,projectTeams,assertMembership,recordedMembership,assertRestoredMembership,sameMembershipStructure,definitions,exchange,validateEras,eraFor};});
