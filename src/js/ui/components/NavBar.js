@@ -188,19 +188,12 @@ class DropdownLinks extends React.Component {
                 {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['new_team'])} className="god-mode-menu">Switch Team</MenuItem> : null}
                 {lid !== undefined ? <MenuItem href={helpers.leagueUrl(['options'])}>Settings</MenuItem> : null}                
 
-                {lid !== undefined ? <li className="divider" /> : null}
-                <li role="presentation" className="dropdown-header">Use at your own risk!</li>
-                {lid !== undefined && bothSplits ? <MenuItem onClick={e => handleToolsClick('skipToMSI', e)}>Skip To Spring Playoffs</MenuItem> : null}
-                {lid !== undefined && bothSplits ? <MenuItem onClick={e => handleToolsClick('skipToMidseason', e)}>Skip To Midseason</MenuItem> : null}
-                {lid !== undefined ? <MenuItem onClick={e => handleToolsClick('skipToPlayoffs', e)}>Skip To Summer Playoffs</MenuItem> : null}
-                {lid !== undefined ? <MenuItem onClick={e => handleToolsClick('skipToBeforeDraft', e)}>Skip To Before Resigning</MenuItem> : null}
-                {lid !== undefined ? <MenuItem onClick={e => handleToolsClick('skipToPreseason', e)}>Skip To Preseason</MenuItem> : null}
-                <MenuItem onClick={e => handleToolsClick('resetDb', e)}>Reset DB</MenuItem>
             </TopMenuDropdown>
             <TopMenuDropdown long="Help" short="?" openId={this.state.openId} onToggle={this.handleTopMenuToggle}>
-                <MenuItem href="/manual">Overview</MenuItem>
-                <MenuItem href="/changes">Changes</MenuItem>
-                <MenuItem href="/debugging">Debugging</MenuItem>
+                <MenuItem href="/manual">Manager guide</MenuItem>
+                <MenuItem href="/changes">Release notes</MenuItem>
+                <MenuItem href="/debugging">Troubleshooting</MenuItem>
+                <MenuItem href="/test-guide.html">Test guide &amp; feedback</MenuItem>
                 <MenuItem href="/customRosters">Customization</MenuItem>
             </TopMenuDropdown>
         </Nav>;
@@ -408,7 +401,6 @@ class NavBar extends React.Component {
                     </div>
                 </nav>;
             } else {
-				console.log(g.standardBackground);
 			//	if (g.standardBackground) {
 					//document.body.classList.remove('changedBgGreen');
 					document.body.classList.remove('changedBg');
@@ -440,8 +432,6 @@ class NavBar extends React.Component {
             }
         } else {
 
-			console.log(lid);
-			console.log(document.location.pathname);
 
 			if(document.location.pathname == '/') {
 
@@ -450,7 +440,6 @@ class NavBar extends React.Component {
 
            //     document.body.classList.remove('changedBgLightGreen');
 				//document.body.classList.remove('changedBgLightGreen');
-				console.log(g.standardBackground);
 				if (g.standardBackground) {
 					document.body.classList.remove('changedBg');
 					document.body.classList.remove('changedBgGreen');
@@ -474,7 +463,6 @@ class NavBar extends React.Component {
                     </div>
                 </nav>;
             } else {
-				console.log(g.standardBackground);
 				if (!g.standardBackground) {
 					document.body.classList.remove('changedBgGreen');
 					document.body.classList.remove('changedBg');

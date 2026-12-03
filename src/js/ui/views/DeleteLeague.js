@@ -22,13 +22,13 @@ class DeleteLeague extends React.Component {
 
         let message;
         if (name !== undefined) {
-            message = <p>Are you <i>absolutely</i> sure you want to delete {name} (League {lid})? You will <i>permanently</i> lose any record of all {helpers.numberWithCommas(numSeasons)} seasons, {helpers.numberWithCommas(numPlayers)} players, and {helpers.numberWithCommas(numGames)} games from this league (well... unless you have a backup somewhere).</p>;
+            message = <p>Deleting {name} permanently removes {helpers.numberWithCommas(numSeasons)} seasons, {helpers.numberWithCommas(numPlayers)} players, and {helpers.numberWithCommas(numGames)} games from this career. Export a backup first.</p>;
         } else {
-            message = <p>Are you <i>absolutely</i> sure you want to delete League {lid}? You will <i>permanently</i> lose any record of all seasons, players, and games from this league (well... unless you have a backup somewhere).</p>;
+            message = <p>Deleting this career permanently removes its seasons, players and matches. Export a backup first.</p>;
         }
 
         return <div>
-            <h1>Delete League {lid}?</h1>
+            <h1>Delete career?</h1>
 
             {message}
 
@@ -38,7 +38,7 @@ class DeleteLeague extends React.Component {
                 onClick={() => this.handleDeleteLeague(lid)}
                 style={{float: 'left', marginRight: '1em'}}
             >
-                Yes, I am sure. Delete it!
+                Delete career
             </button>
             <a disabled={this.state.deleting} className="btn btn-default" href="/">
                 Cancel

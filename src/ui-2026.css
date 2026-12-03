@@ -148,6 +148,9 @@ a{color:var(--rb-accent)} a:hover,a:focus{color:#b5f4e7} h1,h2,h3,h4,h5{color:va
 
 .rb-strategy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rb-strategy-grid .rb-coach-role p{margin:0}.rb-strategy-grid .rb-coach-control{font-size:13px}@media(max-width:850px){.rb-strategy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:440px){.rb-strategy-grid{grid-template-columns:minmax(0,1fr)}}
 
+/* Public test landing and help */
+.rb-test-notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:13px 16px;margin:14px 0 20px;background:var(--rb-raised);border:1px solid var(--rb-border);border-radius:7px;color:var(--rb-text)}.rb-test-notice span{color:var(--rb-muted);font-size:13px;flex:1 1 220px}.rb-test-notice a{white-space:nowrap}.rb-career-heading{font-size:18px;margin:16px 0 10px}.footer-version a{color:inherit;text-decoration:underline}
+
 /* Readable scouting card and competition standings, shared with regular-season branding. */
 .rb-rating-trigger{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--rb-muted);padding:2px 4px;margin-left:2px;vertical-align:middle;line-height:1.2;cursor:pointer}
 .rb-rating-trigger:hover,.rb-rating-trigger:focus{color:var(--rb-accent)}

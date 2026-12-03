@@ -2,12 +2,12 @@
   "author": "Jeremy Scheff <jdscheff@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dumbmatter/basketball-gm.git"
+    "url": "https://github.com/BlackBeanz/MOBA-GM-Reborn.git"
   },
   "private": true,
   "name": "moba-gm-reborn",
-  "version": "0.23.0",
-  "description": "MOBA GM Reborn: modern browser build of ZenGM Legacy",
+  "version": "0.24.0-alpha.1",
+  "description": "MOBA GM Reborn — single-player esports management simulator",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=20"

@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
 const {randomBytes}=require('node:crypto');
 const vm=require('node:vm');
+const Notices=require('./release-notices.cjs');
 
 // Flow annotations must be stripped before esbuild reads the original JSX.
 // Do not transpile the simulation's JS to ES5 or transform node_modules.
@@ -62,10 +63,13 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        // Internal development history is retained in source, not exposed in the test UI.
+        for(const name of ['ROADMAP.md','roadmap.js'])await fs.rm(path.join(stage,'editor',name),{force:true});
         console.log('Compiling CSS with Dart Sass...');
         const css = sass.compile(path.join(root, 'src/css/bbgm.scss'), {style: 'expanded', quietDeps: true});
         await fs.writeFile(path.join(stage, 'gen/bbgm.css'), css.css);
         const flow = flowPlugin(babel, stripFlow);
+        const bundledInputs=new Set();
         for (const name of ['ui', 'worker', 'sim-worker']) {
             const start = performance.now();
             console.log(`Bundling ${name} with esbuild (Flow strip only, native async/await)...`);
@@ -89,6 +93,7 @@ async function build() {
                 logLevel: 'warning',
                 plugins: [flow],
             });
+            for(const input of Object.keys(result.metafile.inputs))bundledInputs.add(input);
             const file = path.join(stage, 'gen', `${name}.js`);
             console.log(`  ${name}: ${(await fs.stat(file)).size.toLocaleString()} bytes, ${Object.keys(result.metafile.inputs).length} modules, ${((performance.now() - start) / 1000).toFixed(1)}s`);
             await fs.writeFile(path.join(stage, 'gen', `${name}-build.json`), JSON.stringify(result.metafile, null, 2));
@@ -108,6 +113,8 @@ async function build() {
         const matchFlow=reply?.results?.[0]?.result?.matchFlow;
         if(reply?.buildId!==buildId||matchFlow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(matchFlow[k])))throw Error('Built simulation worker failed V3 smoke test: '+(reply?.error||JSON.stringify(matchFlow)));
         console.log('Runtime build ID: '+buildId+' · compiled V3 worker verified');
+        const notices=await Notices.collect(root,bundledInputs);
+        await fs.appendFile(path.join(stage,'THIRD-PARTY-NOTICES.txt'),Notices.format(notices));
         // Preserve any working build until the replacement is complete.
         try {
             await fs.access(backup);
