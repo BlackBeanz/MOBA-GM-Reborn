@@ -7,6 +7,7 @@ import Abilities from '../../common/esportsAttributes.cjs';
 import {createTarget,targetReached} from './simulationTarget.mjs';
 import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
+import {BUILD_ID,engineVersion as requestedEngineVersion,assertMatchBatch} from '../../common/runtimeBuild.mjs';
 import {matchesPair, validateUniqueRound} from './tournamentDraw.mjs';
 import {compactDraft} from './fastData.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
@@ -1446,7 +1447,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
     const cbSimGames = async (schedule, teams, pool, setupMs, preflightMs) => {
         const started = performance.now();
         const jobs = [];
-        const engineVersion=g.studioProject?.matchEngineVersion;
+        const engineVersion=requestedEngineVersion(g.studioProject);
         const competitionByPair=new Map();
         if(engineVersion===3&&(g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI)&&studioCup.active(g)){
             for(const c of [studioCup.active(g),...(g.studioTournamentPeers||[])])if(!c.state.finished)for(const [a,b] of studioCup.Live.fixtures(c))competitionByPair.set(`${a}:${b}`,studioCup.Live.identity(c));
@@ -1456,18 +1457,22 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid,
                 champions: {drafted: await draft.setDraftOrder([], game)},
             } : {gid:game.gid, homeTid:game.homeTid, awayTid:game.awayTid, champions:{drafted:compactDraft(game.champions.drafted)}};
-            if(engineVersion===2||engineVersion===3)picksBans.matchEngineVersion=engineVersion;
+            picksBans.matchEngineVersion=engineVersion;
             if(engineVersion===3)picksBans.matchTuning=Studio.resolveMatchTuning(g.studioProject.matchTuning,teams[game.homeTid],teams[game.awayTid],competitionByPair.get(`${game.homeTid}:${game.awayTid}`));
             const job=makeJob(picksBans, teams[game.homeTid], teams[game.awayTid]);
             if(game.gid===gidPlayByPlay)job.captureReplay=true;
             jobs.push(job);
         }
         const batch = await runSimulationBatch(jobs,pool);
-        const results = batch.results;
+        const results = assertMatchBatch(jobs,batch.results);
+        for(const result of results)result.matchFlow={...result.matchFlow,engineVersion,buildId:BUILD_ID};
         const simMs = performance.now() - started;
         const saveStart = performance.now();
         await updateStatus(`Saving ${results.length} matches...`);
         await cbSaveResults(results);
+        if(g.studioEngineStatus?.buildId!==BUILD_ID||g.studioEngineStatus?.engineVersion!==engineVersion||g.studioEngineStatus?.season!==g.season){
+            await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:g.season,verifiedGid:results[0].gid}});
+        }
         // Both native and Studio matches are persisted before opening the broadcast.
         if(gidPlayByPlay!==undefined&&g.lid===lidAtStart){
             const watched=results.find(r=>r.gid===gidPlayByPlay);
