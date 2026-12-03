@@ -5,6 +5,7 @@ import {buildFastReplay} from './fastReplay.mjs';
 import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 import {simulateMatchState,allocateGold,MATCH_ENGINE_VERSION} from './matchEngine.mjs';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import {playerAttributes,v3CombatWeights} from './matchAttributes.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
@@ -58,10 +59,10 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     }
     if(assigned.some(s=>s.size!==5))throw Error(`Incomplete draft for match ${game.gid}`);
     const v3=game.matchEngineVersion===MATCH_ENGINE_VERSION;
-    const effective=player=>{if(!v3||!player.gameplayAttributes)return player;const a=playerAttributes(player);return {...player,ovr:Abilities.overall(a,player.pos)};};
-    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p),picks[ti][i],pickedRows[ti][i],i,
+    const effective=(player,slot)=>{if(!v3||!player.gameplayAttributes)return player;const a=playerAttributes(player);return {...player,ovr:Abilities.overall(a,roles[slot])};};
+    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p,i),picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
-        (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
+        (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])),v3&&p.roleProficiency?Playstyle.rolePenalty(p.roleProficiency,p.pos,roles[i]):undefined)));
     const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
     const state=v3?simulateMatchState({teams,power,picks,tactics,tuning:game.matchTuning},rng):null;
     const stages=state||resolveStages(power,picks,rng,tactics);
@@ -69,7 +70,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const experimental=game.matchEngineVersion===PACING_VERSION;
     const pacing=experimental?pacingCombat(stages,rng,tactics):null;
     const minutes=pacing?.minutes??stages.minutes;
-    const weights=power.map((p,t)=>{const w=combatWeights(p,power[1-t]);return Coaching.applyCombatPlan(v3?v3CombatWeights(w,state.attributes[t],state.attributes[1-t]):w,teams[t].coachPlan);});
+    const weights=power.map((p,t)=>{const w=combatWeights(p,power[1-t]);return Coaching.applyCombatPlan(v3?Playstyle.combatPreferences(v3CombatWeights(w,state.attributes[t],state.attributes[1-t]),state.behaviorRows[t]):w,teams[t].coachPlan);});
     const kills=[0,0], towers=[0,0], dragons=[0,0], barons=[0,0];
     const gap=clamp(Math.abs(base)/12,0,2), pace=clamp(minutes/30,.7,1.4);
     if(v3){for(let t=0;t<2;t++){kills[t]=state.kills[t];towers[t]=state.towers[t];dragons[t]=state.dragons[t];barons[t]=state.barons[t];}}
@@ -125,7 +126,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         const outer=t===winner?Math.min(3,remaining-2):Math.min(3,remaining), inner=t===winner?Math.min(3,remaining-outer-1):Math.min(3,remaining-outer), inhib=remaining-outer-inner;
         team.stat.ptsQtrs=[outer,inner,Math.max(0,inhib),t===winner?1:0,nexus,t===winner?1:0,dragons[t],barons[t]];
         delete team.coachPlan;delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
-        for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;delete p.gameplayAttributes;}
+        for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;delete p.gameplayAttributes;delete p.playerTendencies;delete p.roleProficiency;delete p.playerIdentityVersion;}
     }
-    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:combat?buildFastReplay(teams,draft,combat,minutes,winner):undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes,...(v3?{engineVersion:MATCH_ENGINE_VERSION,goldDiff10:state.goldDiff10,goldDiff15:state.goldDiff15,goldDiffEnd:state.goldDiffEnd,statScale:game.matchTuning?.statScale??1,killRate:game.matchTuning?.killRate??1,farmRate:game.matchTuning?.farmRate??1,durationScale:game.matchTuning?.durationScale??1,volatility:game.matchTuning?.volatility??1,objectiveRate:game.matchTuning?.objectiveRate??1}:experimental?{engineVersion:PACING_VERSION}:{})}};
+    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:combat?buildFastReplay(teams,draft,combat,minutes,winner):undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes,...(v3?{engineVersion:MATCH_ENGINE_VERSION,playerIdentityVersion:Playstyle.version,goldDiff10:state.goldDiff10,goldDiff15:state.goldDiff15,goldDiffEnd:state.goldDiffEnd,statScale:game.matchTuning?.statScale??1,killRate:game.matchTuning?.killRate??1,farmRate:game.matchTuning?.farmRate??1,durationScale:game.matchTuning?.durationScale??1,volatility:game.matchTuning?.volatility??1,objectiveRate:game.matchTuning?.objectiveRate??1}:experimental?{engineVersion:PACING_VERSION}:{})}};
 }
