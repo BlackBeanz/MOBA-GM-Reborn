@@ -2,6 +2,7 @@
  * Kept separate from phase.js while the compatibility bridge is still needed.
  */
 import E from '../../../editor/engine.js';
+import Eco from '../../../editor/ecosystem.js';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const fail=m=>{throw Error(m);};
 export function assertModularCalendar(project,year,gameType){
@@ -42,6 +43,7 @@ export function competitionRules(project,year,gameType,split){
 export function compileModularSeason(project,year,gameType,teams){
  assertModularCalendar(project,year,gameType);
  const profile=E.select(project,year,gameType);
+ if(profile.leagueDesign)Eco.assertMembership(profile.leagueDesign,teams);
  const splits=profile.mode==='double'?['Spring','Summer']:['Summer'];
  const events=[{id:'preseason',kind:'annual-preseason'}];
  for(const split of splits){
