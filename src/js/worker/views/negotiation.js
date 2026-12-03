@@ -18,7 +18,7 @@ async function updateNegotiation(
         negotiation = negotiations.find((neg) => neg.pid === inputs.pid);
     }
 
-    if (!negotiation) {
+    if (!negotiation || negotiation.tid!==g.userTid) {
         return {
             errorMessage: 'No negotiation with player in progress.',
         };
@@ -49,11 +49,13 @@ async function updateNegotiation(
     }
 
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
-    const contractOptions=getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract).map(o=>({...o,amount:o.amount/1000}));
+    const contractOptions=(negotiation.weekly?contractNegotiation.weeklyOptions(negotiation):getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract)).map(o=>({...o,amount:o.amount/1000}));
 
     const payroll = (await team.getPayroll(g.userTid))[0];
     return {
         contractOptions,
+        weekly:negotiation.weekly??null,
+        daysLeft:g.daysLeft,
         minContract:g.minContract/1000,
         gamesInProgress:lock.get('gameSim'),
         negotiationMood: negotiation.marketMood ?? p.freeAgentMood?.[negotiation.tid],

@@ -20,6 +20,8 @@ const acceptContractNegotiation = async (pid: number, amount: number, exp: numbe
     return contractNegotiation.accept(pid, amount, exp);
 };
 
+const submitContractOffer = async (pid, approach) => contractNegotiation.submitOffer(pid,approach);
+
 const autoSortRoster = async () => {
     await team.rosterAutoSort(g.userTid);
 };
@@ -1951,6 +1953,7 @@ const updateTrade = async (teams: [{
 export default {
     actions,
     acceptContractNegotiation,
+    submitContractOffer,
     autoSortRoster,
     beforeViewLeague,
     beforeViewNonLeague,
