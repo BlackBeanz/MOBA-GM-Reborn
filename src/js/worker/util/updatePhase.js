@@ -20,7 +20,7 @@ async function updatePhase(conditions?: Conditions) {
     const c = g.studioTournament;
     const cup = c && c.year === g.season && c.split === g.seasonSplit && !c.state.finished && (g.phase === g.PHASE.MSI || g.phase === g.PHASE.PLAYOFFS);
     const count = cup ? 1+(g.studioTournamentPeers||[]).filter(p=>!p.state.finished).length : 0;
-    const phaseText = cup ? `${g.season} ${count>1?`${count} concurrent competitions`:c.name}` : `${g.season} ${g.PHASE_TEXT[g.phase]}`;
+    const phaseText = cup ? `${g.season} ${count>1?`${count} concurrent competitions`:c.name}` : `${g.season} ${g.studioProject?.winterRuntime&&[g.PHASE.REGULAR_SEASON,g.PHASE.SECOND_HALF].includes(g.phase)?g.seasonSplit+' regular season':g.PHASE_TEXT[g.phase]}`;
     if (phaseText !== local.phaseText) {
         local.phaseText = phaseText;
         toUI(['emit', 'updateTopMenu', {phaseText}]);
