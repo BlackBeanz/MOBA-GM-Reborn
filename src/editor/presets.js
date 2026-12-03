@@ -22,6 +22,21 @@ presets.push(
  era('worlds-2023','2023 · Swiss Revolution',2023,2019,'13-region alternate-history roster, 13-team MSI with double elimination, 22-team Worlds and five-round Swiss. Fixed rounds, not early elimination.',['Spring regional season','13 regional championships','MSI · 13 entrants, eight-team double elimination','Midseason','Summer regional season','13 regional championships','Worlds · 22 entrants, play-in to 16','Five-round Swiss · eight advance','BO5 knockouts','Offseason'])
 );
 presets.push({id:'winter-circuit',regionCode:'GLOBAL',name:'Three-Split Circuit · Winter Pilot',tag:'Experimental · three splits',startYear:2025,typeid:6,teams:57,splits:3,description:'A condensed six-region test calendar with Winter regional championships, a five-champion international invitational, MSI and Worlds. Fictional clubs; not a historical reconstruction.',calendar:['Winter regional season','Six Winter championships','First Stand-inspired invitational · five champions','Management break','Spring regional season','MSI','Midseason','Summer regional season','Worlds','Offseason']});
+
+// New topology-backed start; the old 13-region variant remains selectable as alternate history.
+const swissRegions=[
+ {cid:0,id:'na',name:'LCS',code:'LCS',countries:['NA'],count:10,entrants:6},
+ {cid:1,id:'eu',name:'LEC',code:'LEC',countries:['EU'],count:10,entrants:8},
+ {cid:2,id:'kr',name:'LCK',code:'LCK',countries:['KR'],count:10,entrants:6},
+ {cid:3,id:'cn',name:'LPL',code:'LPL',countries:['CN'],count:17,entrants:10},
+ {cid:4,id:'pcs',name:'PCS',code:'PCS',countries:['TW','SEA'],count:10,entrants:6},
+ {cid:5,id:'vn',name:'VCS',code:'VCS',countries:['VNM'],count:8,entrants:4},
+ {cid:6,id:'br',name:'CBLOL',code:'CBLOL',countries:['BR'],count:10,entrants:6},
+ {cid:7,id:'jp',name:'LJL',code:'LJL',countries:['JP'],count:8,entrants:6},
+ {cid:8,id:'latam',name:'LLA',code:'LLA',countries:['LatAm'],count:8,entrants:6}
+];
+presets.push({id:'worlds-2023-rebuilt',regionCode:'GLOBAL',name:'2023 · Swiss Era',tag:'Historical-inspired · nine regions',category:'historical',startYear:2023,typeid:6,teams:91,counts:swissRegions.map(r=>r.count),rosterRegions:swissRegions,splits:2,description:'Nine regional leagues, 13-team MSI with two entrants from each major region, NA–EU fourth-seed qualifier, and 22-team Worlds. Fictional clubs and standardized domestic schedules.',calendar:['Spring regional season','Nine regional championships','MSI · 13 teams / eight-team bracket','Management break','Summer regional season','Nine regional championships','Worlds Qualifying Series · NA #4 vs EU #4','Worlds · 8 play-in / 14 direct','16-team Swiss · eight advance','BO5 knockouts','Offseason']});
+for(const p of presets){if(p.id==='winter-circuit')p.category='experimental';else if(!p.startYear)p.category='sandbox';else if(!p.category){p.category='alternate';p.tag='Era-inspired · '+p.startYear;}}
 presets.sort((a,b)=>(a.startYear??10000)-(b.startYear??10000));
 const selection=(limit,sources)=>({scope:'pool',limit,perConference:0,sources});
 const rule=(competitionId,name,stages,selection,prestige)=>({competitionId,name,plan:{version:1,stages},selection,prestige});
@@ -81,6 +96,36 @@ function promotionPreset(preset){
  const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
  return E.assertProject(project);
 }
+
+function topologyFor(rs){
+ let tid=0;
+ return {version:1,conferences:rs.map(r=>({cid:r.cid,name:r.name,code:r.code})),tiers:[{id:1,name:'Premier',level:1}],divisions:rs.map(r=>({did:r.cid,cid:r.cid,name:r.name,tier:1})),teams:rs.flatMap(r=>Array.from({length:r.count},(_,i)=>({tid:tid++,did:r.cid,name:r.name+' Club '+(i+1),abbrev:r.code+(i+1)}))),movement:[]};
+}
+const current=(split,id,take=1,skip=0)=>({scope:'prior',sourceId:split+'-'+id,take,currentYear:true,...(skip?{skip}:{})});
+function swissEra(preset){
+ const q=make('worlds-2023'),p=q.profiles[0],rs=preset.rosterRegions;
+ q.version=22;q.yearDriven=true;q.name=preset.name+' · Modular calendar';p.id=preset.id;p.name=preset.name;p.leagueDesign=topologyFor(rs);
+ // Rebuild the regional stage chain while retaining the previously tested international graphs.
+ for(const split of ['spring','summer']){
+  const anchor=p.nodes.find(n=>n.type===split+'Playoffs'),old=E.compileProfile(p).chain.filter(n=>n.extraTournament?.parallelGroup===split+'-regionals');
+  const before=p.edges.find(e=>e.to===old[0].id).from,ids=new Set(old.map(n=>n.id));
+  p.nodes=p.nodes.filter(n=>!ids.has(n.id));p.edges=p.edges.filter(e=>!ids.has(e.from)&&!ids.has(e.to));p.edges.push({from:before,to:anchor.id});
+  Object.assign(p.nodes.find(n=>n.id===split+'-schedule'),{scope:'division'});
+  let after=before;
+  for(const r of rs){
+   const id=split+'-'+r.id,stages=r.id==='kr'||r.id==='na'||r.id==='eu'?[{type:'doubleElimination',bestOf:5,lowerBestOf:5,finalBestOf:5,reset:false,advance:1}]:[knockout(true)];
+   const event=rule(id,r.name+' '+(split==='spring'?'Spring':'Summer')+' Championship',stages,selection(r.entrants,[{scope:'conference',conference:r.cid,take:r.entrants}]),2);event.parallelGroup=split+'-regionals';insert(p,after,id,event);after=id;
+  }
+  if(split==='spring'){
+   anchor.extraTournament.selection=selection(13,[current(split,'kr',2),current(split,'cn'),current(split,'eu'),current(split,'na'),...['cn','eu','na'].map(r=>current(split,r,1,1)),...['pcs','vn','br','jp','latam'].map(r=>current(split,r))]);
+  }else{
+   insert(p,after,'worlds-qualifying-series',rule('worlds-qualifying-series','Worlds Qualifying Series',[knockout()],selection(2,[current(split,'na',1,3),current(split,'eu',1,3)]),3));
+   anchor.extraTournament.selection=selection(22,[current(split,'kr',4),current(split,'cn',4),current(split,'eu',3),current(split,'na',3),current(split,'pcs',2),current(split,'vn',2),...['br','jp','latam'].map(r=>current(split,r)),{scope:'prior',sourceId:'worlds-qualifying-series',take:1,currentYear:true}]);
+  }
+ }
+ const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
+ return E.assertPlayable(q);
+}
 function makeCompatible(id){const preset=presets.find(p=>p.id===id);if(!preset)throw Error('Unknown competition preset');if(['na-promotion','na-promotion-playoff'].includes(id))return promotionPreset(preset);if(['worlds-2013','worlds-2014'].includes(id))return earlyEra(id,preset);if(['worlds-2017','worlds-2023'].includes(id))return modernEra(id,preset);const mode=preset.splits===2?'double':'single',p=E.makeProfile(mode,1900,9999,preset.name,id);const project={version:id==='worlds-2019'?14:id==='regional-gauntlets'?12:mode==='double'?11:10,name:preset.name+' · Modular calendar',profiles:[p]};
  if(mode==='single'){schedule(p,'summer');const modern=id==='na-modern',limit=modern?8:6;replace(p,'summer',rule(id+'-championship',id==='eu-classic'?'EU LCS Championship':'NA LCS Championship',modern?[{type:'doubleElimination',bestOf:3,lowerBestOf:3,finalBestOf:5,reset:true,advance:1}]:[knockout(true)],selection(limit,[{scope:'all',take:limit}]),2));}
  else if(id==='worlds-2019'){for(const split of ['spring','summer']){schedule(p,split);let after=split+'-schedule';for(const r of historicalRegions){const rid=split+'-'+r.id;insert(p,after,rid,rule(rid,r.name+' '+(split==='spring'?'Spring':'Summer')+' Championship',[knockout(true)],selection(r.entrants,[{scope:'conference',conference:r.cid,take:r.entrants}]),2));p.nodes.find(n=>n.id===rid).extraTournament.parallelGroup=split+'-regionals';after=rid;}const prior=(id,take=1)=>({scope:'prior',sourceId:split+'-'+id,take});if(split==='spring'){replace(p,split,rule('msi','Mid-Season Invitational',[{type:'roundRobin',groups:1,meetings:1,bestOf:1,advance:4},knockout()],selection(13,historicalRegions.map(r=>prior(r.id))),4));}else{const sources=['na','eu','kr','cn'].map(x=>prior(x));sources.push(prior('na'),prior('eu'),prior('kr'),prior('cn',2),prior('lms',2),prior('vn'));sources.push(...['na','eu','kr','lms','vn','latam','tr','cis','jp','br','oce','sea'].map(x=>prior(x)));replace(p,split,rule('worlds','World Championship 2019',[{type:'playIn',bestOf:5,advance:16},{type:'roundRobin',draw:'worlds2019',groups:4,meetings:2,bestOf:1,advance:8},knockout()],selection(24,sources),5));}}const Eco=typeof module==='object'&&module.exports?require('./ecosystem.js'):globalThis.StudioEcosystem;const w={NA:10,EU:10,KR:12,CN:14,TW:8,VNM:8,SEA:8,JP:8,BR:8,LatAm:8,CIS:8,OCE:8,TR:10};project.generation=[{from:1900,to:9999,weights:w,countries:Object.fromEntries(Object.keys(Eco.countries).map(code=>[code,Eco.countryWeights(code)]))}];}
@@ -89,8 +134,8 @@ function makeCompatible(id){const preset=presets.find(p=>p.id===id);if(!preset)t
  const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{const r=Math.floor(i/3),c=i%3;n.x=40+(r%2?2-c:c)*255;n.y=40+r*174;});return E.assertProject(project);
 }
 // Selecting a new built-in preset on this experimental branch opts into strict scheduling.
-function make(id){if(id==='winter-circuit'){const q=make('global-circuit'),p=q.profiles[0];q.version=22;q.yearDriven=true;q.winterRuntime=true;q.name='Three-Split Circuit · Winter Pilot';p.id=id;p.name=q.name;p.winterDraft=E.makeWinterDraft(sampleTeams(id));Object.assign(p.winterDraft.international,{id:'first-stand',name:'First Stand-inspired Invitational',conferenceIds:[0,1,2,3,4],advance:4,groupBestOf:3,knockoutBestOf:5});return E.assertPlayable(q);}return {...makeCompatible(id),modularOnly:true,matchEngineVersion:3};}
-function sampleTeams(id){const p=presets.find(x=>x.id===id);if(!p)throw Error('Unknown competition preset');const counts=p.counts||(p.splits>=2?[10,10,10,12,8,7]:[10]);let tid=0;return counts.flatMap((count,cid)=>Array.from({length:count},()=>({tid:tid++,cid,did:['na-promotion','na-promotion-playoff'].includes(id)?(tid<=6?0:1):cid,abbrev:'Team '+tid,regionCode:p.yearid===2019?historicalRegions[cid].code:p.splits>=2?regions[cid].name.replace('NA LCS','NA-LCS').replace('EU LCS','EU-LCS').replace('Wildcard','WC'):p.regionCode})));}
+function make(id){if(id==='worlds-2023-rebuilt')return swissEra(presets.find(p=>p.id===id));if(id==='winter-circuit'){const q=make('global-circuit'),p=q.profiles[0];q.version=22;q.yearDriven=true;q.winterRuntime=true;q.name='Three-Split Circuit · Winter Pilot';p.id=id;p.name=q.name;p.winterDraft=E.makeWinterDraft(sampleTeams(id));Object.assign(p.winterDraft.international,{id:'first-stand',name:'First Stand-inspired Invitational',conferenceIds:[0,1,2,3,4],advance:4,groupBestOf:3,knockoutBestOf:5});return E.assertPlayable(q);}return {...makeCompatible(id),modularOnly:true,matchEngineVersion:3};}
+function sampleTeams(id){const p=presets.find(x=>x.id===id);if(!p)throw Error('Unknown competition preset');const counts=p.counts||(p.splits>=2?[10,10,10,12,8,7]:[10]);let tid=0;return counts.flatMap((count,cid)=>Array.from({length:count},()=>({tid:tid++,cid,did:['na-promotion','na-promotion-playoff'].includes(id)?(tid<=6?0:1):cid,abbrev:'Team '+tid,regionCode:p.rosterRegions?p.rosterRegions[cid].code:p.yearid===2019?historicalRegions[cid].code:p.splits>=2?regions[cid].name.replace('NA LCS','NA-LCS').replace('EU LCS','EU-LCS').replace('Wildcard','WC'):p.regionCode})));}
 function sampleWorldsEntrants(){const teams=sampleTeams('worlds-2019'),used=new Set(),profile=make('worlds-2019').profiles[0],rule=profile.nodes.find(n=>n.type==='summerPlayoffs').extraTournament;return rule.selection.sources.flatMap(src=>{const cid=historicalRegions.find(r=>'summer-'+r.id===src.sourceId).cid,rows=teams.filter(t=>t.cid===cid&&!used.has(t.tid)).slice(0,src.take);rows.forEach(t=>used.add(t.tid));return rows;});}
 return {presets,regions,historicalRegions,make,sampleTeams,sampleWorldsEntrants};
 });
