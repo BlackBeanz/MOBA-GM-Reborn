@@ -15,3 +15,18 @@ test('actual game.play stops at current series, then selected competition, witho
 test('manual Stop interrupts a target run at a batch boundary and next click takes a fresh target',async()=>{const h=await harness(),t=await h.M.createTarget(h.g,h.idb,'competition');await h.run('competition',1);A.equal(h.batches,1);A.equal(await h.M.targetReached(h.g,h.idb,t),false);await h.run('series');A.ok(h.batches>1);});
 
 test('managed competition results produce transient result toasts for the correct edition and saved match',async()=>{const h=await harness();await h.run('series',1);A.equal(h.notices.length,1);const n=h.notices[0];A.ok(['gameWon','gameLost'].includes(n.type));A.equal(n.saveToDb,false);A.ok(n.tids.includes(h.g.userTid));A.match(n.text,/LCK Spring Championship/);A.match(n.text,/game_log/);});
+
+test('actual game.play advances domestic championships to MSI without playing the first MSI match',async()=>{
+ const h=await harness(),target=await h.M.createTarget(h.g,h.idb,'mainEvent');
+ A.equal(target.competitionId,'msi');
+ await h.run('mainEvent');
+ A.equal(h.g.phase,h.g.PHASE.MSI);
+ A.equal(h.g.studioCompetitionArchive.length,6);
+ A.equal(h.g.studioTournament.competitionId,'msi');
+ A.equal(h.g.studioTournament.state.games,0);
+ A.equal(await h.M.targetReached(h.g,h.idb,target),true);
+ A.equal(await h.M.createTarget(h.g,h.idb,'mainEvent'),null);
+ await h.run(undefined);
+ A.equal(h.g.phase,h.g.PHASE.MIDSEASON);
+ A.equal(h.g.studioCompetitionArchive.length,7);
+});
