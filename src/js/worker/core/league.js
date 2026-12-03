@@ -13,6 +13,8 @@ import liveTournament from '../../../editor/live-tournament.js';
 import Ecosystem from '../../../editor/ecosystem.js';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,compileModularSeason} from './modularLifecycle.mjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import {refreshTalent} from './playerEcosystem.mjs';
 import {startRun} from './simMetrics.mjs';
 import _ from 'underscore';
 import {Cache, connectLeague, idb} from '../db';
@@ -1157,7 +1159,7 @@ console.log(randomizeRosters);*/
         for (let i = 0; i < leagueFile.draftPicks.length; i++) {
             await idb.cache.draftPicks.add(leagueFile.draftPicks[i]);
         }
-    } else {
+    } else if(!Talent.active(g)) {
         for (let i = 0; i < 4; i++) {
             for (let t = 0; t < g.numTeams; t++) {
                 for (let round = 1; round <= 2; round++) {
@@ -2124,6 +2126,9 @@ console.log(randomizeRosters);*/
     }
 
     // If the draft has already happened this season but next year's class hasn't been bumped up, don't create any PLAYER.UNDRAFTED
+    if(Talent.active(g)){
+        if(!skipNewPhase)await refreshTalent(g,idb,player,{setGameAttributes},PLAYER,'seed',{release:false});
+    }else{
     if (createUndrafted1 > 0 && (g.phase <= g.PHASE.BEFORE_DRAFT || g.phase >= g.PHASE.FREE_AGENCY)) {
        await draft.genPlayers(PLAYER.UNDRAFTED, scoutingRank, createUndrafted1, true,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
     }
@@ -2132,6 +2137,7 @@ console.log(randomizeRosters);*/
     }
     if (createUndrafted3 > 0) {
         await draft.genPlayers(PLAYER.UNDRAFTED_3, scoutingRank, createUndrafted3, true,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
+    }
     }
 
     const lid = g.lid; // Otherwise, g.lid can be overwritten before the URL redirects, and then we no longer know the league ID

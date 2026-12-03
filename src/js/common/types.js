@@ -332,6 +332,7 @@ export type GameAttributeKey = (
     'studioTournamentPeers' |
     'studioTournamentHistory' |
     'studioCompetitionArchive' |
+    'studioTalentPipeline' |
     'studioBoard' |
     'studioCareerLedger' |
     'studioRegionalPolicyEras' |
