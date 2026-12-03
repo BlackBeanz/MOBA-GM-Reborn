@@ -6,6 +6,7 @@ import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
 import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
+import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
@@ -79,6 +80,7 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
 
 async function newPhasePreseason(conditions: Conditions) {
     const nextYear=g.season+1;
+    if(isModularOnly(g.studioProject))assertModularCalendar(g.studioProject,nextYear,g.gameType);
     const nextProfile=g.studioProject?studio.select(g.studioProject,nextYear,g.gameType):null;
     const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
     if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
@@ -195,7 +197,7 @@ async function newPhaseRegularSeason() {
     const split=plan.firstSplit;
     if(split==='Winter')throw Error('Winter career runtime is not active');
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = studio.schedule(g.studioProject, g.season, g.gameType, split, teams);
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
 
   if (g.season > g.startingSeason && (g.autoDeleteUnnotableRetiredPlayers || g.studioCareerLedger?.length)) {
@@ -754,7 +756,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 
 async function newPhaseSecondHalf() {
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = studio.schedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
 
 		await league.setGameAttributes({seasonSplit: 'Summer'});
 		await league.setGameAttributes({playoffType: ''});
