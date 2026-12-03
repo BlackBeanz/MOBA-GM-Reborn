@@ -78,18 +78,15 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
 }
 
 async function newPhasePreseason(conditions: Conditions) {
+    const nextYear=g.season+1;
+    const nextProfile=g.studioProject?studio.select(g.studioProject,nextYear,g.gameType):null;
+    const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
+    if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
+    if(g.studioProject?.yearDriven)studio.validateEraRoster(g.studioProject,nextYear,g.gameType,await idb.cache.teams.getAll());
     await freeAgents.autoSign();
-
-	let split = 'Spring'
-	if (g.gameType >= 6) {
-			split = 'Spring';
-	} else {
-			split  = 'Summer';
-	}
-
-    const nextProfile=g.studioProject?studio.select(g.studioProject,g.season+1,g.gameType):null;
     const structureUpdate=await nextStructure(g,idb);
-    await league.setGameAttributes({season: g.season + 1, seasonSplit: split,...structureUpdate});
+    await league.setGameAttributes({season:nextYear,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits,...structureUpdate});
+    await toUI(['emit','updateTopMenu',{bothSplits:plan.bothSplits}]);
     const [c,cp]=await Promise.all([idb.cache.champions.getAll(),idb.cache.championPatch.getAll()]);
     const {ADC:topADC,MID:topMID,JGL:topJGL,TOP:topTOP,SUP:topSUP}=trainingChampionIds(c,cp);
 
@@ -194,17 +191,9 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
-
-	let split = 'Spring'
-	if (g.gameType >= 6) {
-
-			split = 'Spring';
-	} else {
-			split  = 'Summer';
-	}
-
-
-
+    const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
+    const split=plan.firstSplit;
+    if(split==='Winter')throw Error('Winter career runtime is not active');
     const teams = await idb.cache.teams.getAll();
     const customSchedule = studio.schedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
@@ -230,7 +219,7 @@ if (g.autoDeleteOldBoxScores != undefined) {
   }
 }
 
-	await league.setGameAttributes({seasonSplit: split});
+	await league.setGameAttributes({seasonSplit: split,bothSplits:plan.bothSplits});
 
     if (customSchedule) {
         await season.setSchedule(customSchedule.fixtures);

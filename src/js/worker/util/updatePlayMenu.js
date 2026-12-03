@@ -57,7 +57,7 @@ const updatePlayMenu = async () => {
         // Preseason
         keys = ["untilRegularSeason"];
     } else if ([g.PHASE.REGULAR_SEASON,g.PHASE.AFTER_TRADE_DEADLINE,g.PHASE.SECOND_HALF].includes(g.phase)) {
-        keys = [...(g.GMCoachType == 0 ? [] : ["viewCoachOptions","viewPicksBans"]), "matchday", "weekLive", g.gameType >= 6 && g.seasonSplit === 'Spring' ? "untilMSI" : "untilPlayoffs"];
+        keys = [...(g.GMCoachType == 0 ? [] : ["viewCoachOptions","viewPicksBans"]), "matchday", "weekLive", (g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6) && g.seasonSplit === 'Spring' ? "untilMSI" : "untilPlayoffs"];
     } else if (g.phase === g.PHASE.MSI) {
         // Playoffs
  		if (g.GMCoachType == 0) {

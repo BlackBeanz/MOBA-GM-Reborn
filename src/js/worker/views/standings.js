@@ -9,7 +9,7 @@ async function updateStandings(inputs,updateEvents,state){
     const teams=await idb.getCopies.teamsPlus({attrs:['tid','cid','did','abbrev','region','name','imgURL','imgURLCountry'],seasonAttrs:['won','lost','wonSpring','lostSpring','wonSummer','lostSummer','pointsSpring','pointsSummer','wonHome','lostHome','wonAway','lostAway','lastTen','streak','cidStart','cidMid','studioDivision','imgURLCountry','region','name','abbrev'],season:inputs.season});
     const design=g.studioProject?Studio.select(g.studioProject,inputs.season,g.gameType)?.leagueDesign:null;
     const defs=design?Eco.definitions(design):{confs:g.confs,divs:g.divs};
-    const double=g.gameType>5;
+    const double=Studio.seasonPlan(g.studioProject,inputs.season,g.gameType).bothSplits;
     const splits=double?['Spring','Summer']:['Summer'];
     const bySplit=Object.fromEntries(splits.map(split=>[split,Presentation.groups(teams.filter(t=>t.seasonAttrs).map(t=>({...t,region:t.seasonAttrs.region||t.region,name:t.seasonAttrs.name||t.name,abbrev:t.seasonAttrs.abbrev||t.abbrev})),defs.confs,defs.divs,split,!!design)]));
     return {bySplit,splits,defaultSplit:double&&inputs.season===g.season&&g.seasonSplit==='Spring'?'Spring':'Summer',season:inputs.season,conference:inputs.conference,modular:!!g.studioProject};
