@@ -68,3 +68,68 @@ test('real competition bridge and offseason structure transition preserve promot
  }
  A.equal(g.studioMovementHistory.length,2);
 });
+
+test('two contested places resolve zero, one or two balanced exchanges and preserve survival',()=>{
+ const {project,teams,standings}=setup(),d=structuredClone(project.profiles[0].leagueDesign);
+ d.movement[0].slots=2;
+ for(const [placements,n] of [[[4,5,8,9],0],[[8,4,5,9],1],[[8,9,4,5],2]]){
+  const edition={year:2023,split:'Summer',competitionId:'na-promotion-series',placements,qualification:[{tids:[4,5]},{tids:[8,9]}]};
+  const next=Eco.exchange(d,teams,standings,[edition],2023);
+  A.equal(next.moves.length,2*n);A.equal(next.outcomes[0].promoted.length,n);A.equal(next.outcomes[0].retained.length,2-n);
+  A.equal(next.teams.filter(t=>t.did===0).length,6);A.equal(next.teams.filter(t=>t.did===1).length,4);
+  A.throws(()=>Eco.exchange(d,teams,standings,[{...edition,qualification:[{tids:[4,5]},{tids:[7,9]}]}],2023),/qualification does not reconcile/);
+ }
+});
+test('a new calendar era with unchanged seed membership preserves earned movement and prior-year rules',()=>{
+ const {project,teams,standings}=setup(),previous=project.profiles[0],next=structuredClone(previous);
+ previous.to=2023;next.from=2024;next.id='renamed-era';next.leagueDesign.divisions[0].name='Premier';next.leagueDesign.movement[0]={upper:0,lower:1,slots:1};
+ project.profiles.push(next);
+ A.deepEqual(E.validate(project),[]);
+ const edition={year:2023,split:'Summer',competitionId:'na-promotion-series',placements:[8,5]};
+ const result=E.leagueTransition(project,2024,0,teams,standings,[edition]);
+ A.equal(result.teams.find(t=>t.tid===8).did,0);A.equal(result.outcomes[0].mode,'tournament');A.equal(result.divs[0].name,'Premier');
+ const invalid=result.teams.map(t=>t.tid===8?{...t,did:1}:t);
+ A.throws(()=>Eco.assertMembership(next.leagueDesign,invalid),/division size/);
+});
+test('standings distinguish live qualification, decided series, and applied movement',()=>{
+ const P=require('../src/js/common/promotionPresentation.cjs'),{project,teams,standings}=setup(),d=project.profiles[0].leagueDesign;
+ const edition={year:2023,split:'Summer',competitionId:'na-promotion-series',placements:[8,5]};
+ const active={...edition,state:{teams:teams.filter(t=>[5,8].includes(t.tid))}};
+ A.equal(P.movementView(d,2023,[],[],[],teams).entries[0].status,'pending');
+ A.deepEqual(P.movementView(d,2023,[],[],[active],teams).labels[5],['Survival series']);
+ A.deepEqual(P.movementView(d,2023,[],[edition],[],teams).labels[8],['Promotion earned']);
+ const result=Eco.exchange(d,teams,standings,[edition],2023);
+ const history=[{year:2023,moves:result.moves,outcomes:result.outcomes}];
+ A.deepEqual(P.movementView(d,2023,history,[edition],[],teams).labels[8],['Promoted']);
+});
+test('five full seasons of real seeded V3 regular matches and promotion tournaments with serialized restore',async()=>{
+ const [B,S,M,F]=await Promise.all([import('../src/js/worker/core/studioCup.mjs'),import('../src/js/worker/core/studioStructure.mjs'),import('../src/js/worker/core/simBatch.mjs'),import('./benchmark-sim.mjs')]);
+ const Abilities=require('../src/js/common/esportsAttributes.cjs'),Playstyle=require('../src/js/common/playerPlaystyle.cjs'),Coaching=require('../src/js/common/coachingPlan.cjs'),Tactics=require('../src/js/common/teamTactics.cjs');
+ const {project,teams}=setup(),{pool,jobs}=F.fixture(),template=jobs()[0],rows=new Map();let clubs=structuredClone(teams),schedule=[],gid=0,writes=0;
+ let g={season:2023,seasonSplit:'Summer',gameType:0,studioProject:project,studioCareerLedger:[],studioCompetitionArchive:[],studioTournamentHistory:[],studioMovementHistory:[]};
+ const idb={cache:{teams:{getAll:async()=>structuredClone(clubs),put:async t=>{writes++;clubs=clubs.map(x=>x.tid===t.tid?structuredClone(t):x);}},teamSeasons:{indexGet:async(_,key)=>rows.get(key)},flush:async()=>{}}};
+ const season={setSchedule:async a=>{schedule=a;},newSchedulePlayoffsDay:async()=>{throw Error('Native fallback');}},league={setGameAttributes:async a=>Object.assign(g,structuredClone(a))};
+ function match(home,away){
+  const make=(id,base)=>({...structuredClone(base),id,coachPlan:{enabled:true,coach:Coaching.presets.pressure.coach,tactics:Tactics.presets.pressure.tactics},player:base.player.map((p,i)=>({...structuredClone(p),id:id*10+i,ovr:50+id%5*4,gameplayAttributes:Object.fromEntries(Abilities.keys.map(k=>[k,50+id%5*4])),...Playstyle.generate(p.pos,M.seededRandom(id*100+i+42))}))});
+  const game={...structuredClone(template.game),gid:gid++,homeTid:home,awayTid:away,matchEngineVersion:3};
+  for(const d of game.champions.drafted)d.draft.tid=d.draft.tid===template.home.id?home:away;
+  const r=M.runMatch(M.makeJob(game,make(home,template.home),make(away,template.away),9812+gid),pool);
+  A.equal(r.matchFlow.engineVersion,3);A.equal(r.matchFlow.playerIdentityVersion,1);return r;
+ }
+ for(let year=2023;year<2028;year++){
+  g.season=year;Eco.assertMembership(project.profiles[0].leagueDesign,clubs);
+  for(const t of clubs)rows.set(t.tid+','+year,{won:0,lost:0,wonSummer:0,lostSummer:0});
+  const fixtures=E.schedule(project,year,0,'Summer',clubs).fixtures;A.equal(fixtures.length,42);
+  for(const [a,b] of fixtures){A.equal(clubs[a].did,clubs[b].did);const r=match(a,b),win=r.team[0].stat.pts>r.team[1].stat.pts?a:b,lose=win===a?b:a;for(const [id,k] of [[win,'won'],[lose,'lost']]){const row=rows.get(id+','+year);row[k]++;row[k+'Summer']++;}}
+  await B.preflight(g,idb);await B.startPre(g,idb,season,league);let done=false,days=0;
+  while(!done){A.ok(days++<100);done=await B.saveDay(g,idb,season,league,schedule.map(([a,b])=>match(a,b)));g=JSON.parse(JSON.stringify(g));}
+  const editions=g.studioCareerLedger.filter(e=>e.year===year);A.equal(editions.length,3);
+  const e=editions.find(e=>e.competitionId==='na-promotion-series');A.equal(e.placements.length,2);A.ok(e.games>=3&&e.games<=5);A.equal(e.telemetryGames,e.games);
+  const before=writes;await S.nextStructure(g,idb,{preview:true});A.equal(writes,before);
+  Object.assign(g,await S.nextStructure(g,idb));const entry=g.studioMovementHistory.at(-1);A.equal(entry.effectiveSeason,year+1);A.equal(entry.outcomes.length,1);
+  A.equal(clubs.find(t=>t.tid===e.placements[0]).did,0);A.equal(clubs.find(t=>t.tid===e.placements[1]).did,1);
+  const applied=writes;Object.assign(g,await S.nextStructure(g,idb));A.equal(writes,applied);
+  g=JSON.parse(JSON.stringify(g));clubs=JSON.parse(JSON.stringify(clubs));
+ }
+ A.equal(g.studioMovementHistory.length,5);A.equal(g.studioCareerLedger.length,15);A.ok(gid>=225);
+});
