@@ -565,7 +565,7 @@ async function doAwards(conditions: Conditions) {
     // Get teams for won/loss record for awards, as well as finding the teams with the best records
     const teams = helpers.orderByWinp(await idb.getCopies.teamsPlus({
         attrs: ["tid", "abbrev", "region", "name", "cid"],
-        seasonAttrs: ["won", "lost", "winp", "playoffRoundsWon", "playoffRoundsWonWorlds"],
+        seasonAttrs: ["won", "lost", "winp", "playoffRoundsWon", "playoffRoundsWonWorlds","wonWinter","lostWinter","wonSpring","lostSpring","wonSummer","lostSummer"],
         stats: ["kda","fg","fga","fgp","pf","oppTw"],
         season: g.season,
     }));
@@ -600,13 +600,20 @@ async function doAwards(conditions: Conditions) {
     let players: any = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
 	//console.log(players);
 	//console.log(JSON.parse(JSON.stringify(players)));
+    const v3=g.studioProject?.matchEngineVersion===3;
+    const rawPlayers=players;
     players = await idb.getCopies.playersPlus(players, {
         attrs: ["pid", "name", "tid", "abbrev", "draft"],
         //stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa"],
 		ratings: ["ovr","pos"],
 		stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa","fga","fg","fgp","kda","tp"],
-        season: g.season,
+        season: g.season,showNoStats:v3,showRookies:v3,
     });
+    if(v3){
+        const existing=new Map(players.map(p=>[p.pid,p]));
+        const combined=await Promise.all(rawPlayers.map(async p=>{const visible=existing.get(p.pid);if(!visible)return null;const rows=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid),total=EsportsAwards.seasonTotals(rows,g.season);if(!total||!Number.isInteger(total.tid))return null;return {...visible,tid:total.tid,abbrev:g.teamAbbrevsCache[total.tid]||visible.abbrev,stats:total.stats};}));
+        players=combined.filter(Boolean);
+    }
 	//console.log(JSON.parse(JSON.stringify(players)));
 	var numGames,inLCS;
 
@@ -625,7 +632,7 @@ async function doAwards(conditions: Conditions) {
     players=players.filter(p=>Number.isFinite(p.stats?.gp)&&p.stats.gp>0);
     const eligible=(p,fraction)=>{
         if(!modular&&g.studioProject?.matchEngineVersion!==3)return p.stats.gp>=Math.ceil(numGames*fraction);
-        const club=byTid.get(p.tid),games=(club?.seasonAttrs?.won||0)+(club?.seasonAttrs?.lost||0);
+        const club=byTid.get(p.tid),games=v3?EsportsAwards.clubGames(club):(club?.seasonAttrs?.won||0)+(club?.seasonAttrs?.lost||0);
         return p.stats.gp>=Math.max(1,Math.ceil(games*fraction));
     };
     const factor = (numGames*.8); // To handle changes in number of games and playing time
@@ -696,7 +703,7 @@ async function doAwards(conditions: Conditions) {
     // Rookie of the Year
 
 	// not even in the game yet
-    const rookies = players.filter(p => {
+    const rookies = (v3?[]:players).filter(p => {
 		if (g.gameType == 1) {
 			if (p.tid >= 0) {
 				if (teams[p.tid].cid == 0) {
@@ -793,6 +800,22 @@ async function doAwards(conditions: Conditions) {
     }).sort((a, b) => (b.stats.kda) - (a.stats.kda)  );
     const roleAware=g.studioProject?.matchEngineVersion===3&&mvp.some(p=>EsportsAwards.roles.includes(EsportsAwards.role(p)));
     if(roleAware)mvp=EsportsAwards.rank(mvp.filter(p=>EsportsAwards.roles.includes(EsportsAwards.role(p))),teams);
+    if(roleAware){
+        awards.performanceVersion=2;
+        awards.performance=EsportsAwards.performanceSnapshot(mvp);
+        const previous=await idb.getCopy.awards({season:g.season-1});
+        const improved=previous?.performanceVersion===2?EsportsAwards.mostImproved(mvp,previous.performance):null;
+        const display=p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,pos:p.awardRole,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,awardScore:p.awardScore});
+        if(improved){awards.mip={...display(improved),gain:improved.gain,previousScore:improved.previousScore};awardsByPlayer.push({pid:improved.pid,tid:improved.tid,name:improved.name,type:'Most Improved Player'});}
+        const priorCompetition=new Set();
+        for(const e of g.studioCareerLedger||[])if(e.year<g.season)for(const p of e.players||[])if(p.games>0)priorCompetition.add(p.pid);
+        const candidates=mvp.filter(p=>!priorCompetition.has(p.pid)&&(!Number.isInteger(g.startingSeason)||p.draft?.year>=g.startingSeason));
+        const debut=await Promise.all(candidates.map(async p=>EsportsAwards.rookieEligible({history:await idb.getCopies.playerStats({pid:p.pid}),earlierCompetition:priorCompetition.has(p.pid),year:g.season,startingSeason:g.startingSeason,draftYear:p.draft?.year})?p:null));
+        const rookieRank=debut.filter(Boolean),winner=rookieRank[0];
+        if(winner){awards.roy=display(winner);awardsByPlayer.push({pid:winner.pid,tid:winner.tid,name:winner.name,type:'Rookie of the Year'});}
+        awards.allRookie=(EsportsAwards.roleTeams(rookieRank,1)[0]||[]).map(display);
+        for(const p of awards.allRookie)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:'All Rookie Team'});
+    }
     {
         let  p = mvp[0];
 
