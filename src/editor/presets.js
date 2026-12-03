@@ -86,7 +86,7 @@ function makeCompatible(id){const preset=presets.find(p=>p.id===id);if(!preset)t
  const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{const r=Math.floor(i/3),c=i%3;n.x=40+(r%2?2-c:c)*255;n.y=40+r*174;});return E.assertProject(project);
 }
 // Selecting a new built-in preset on this experimental branch opts into strict scheduling.
-function make(id){return {...makeCompatible(id),modularOnly:true};}
+function make(id){return {...makeCompatible(id),modularOnly:true,matchEngineVersion:2};}
 function sampleTeams(id){const p=presets.find(x=>x.id===id);if(!p)throw Error('Unknown competition preset');const counts=p.counts||(p.splits===2?[10,10,10,12,8,7]:[10]);let tid=0;return counts.flatMap((count,cid)=>Array.from({length:count},()=>({tid:tid++,cid,did:id==='na-promotion'?(tid<=6?0:1):cid,abbrev:'Team '+tid,regionCode:p.yearid===2019?historicalRegions[cid].code:p.splits===2?regions[cid].name.replace('NA LCS','NA-LCS').replace('EU LCS','EU-LCS').replace('Wildcard','WC'):p.regionCode})));}
 function sampleWorldsEntrants(){const teams=sampleTeams('worlds-2019'),used=new Set(),profile=make('worlds-2019').profiles[0],rule=profile.nodes.find(n=>n.type==='summerPlayoffs').extraTournament;return rule.selection.sources.flatMap(src=>{const cid=historicalRegions.find(r=>'summer-'+r.id===src.sourceId).cid,rows=teams.filter(t=>t.cid===cid&&!used.has(t.tid)).slice(0,src.take);rows.forEach(t=>used.add(t.tid));return rows;});}
 return {presets,regions,historicalRegions,make,sampleTeams,sampleWorldsEntrants};
