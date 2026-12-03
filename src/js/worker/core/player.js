@@ -751,7 +751,7 @@ function develop(
 			//	console.log(JSON.stringify(p.ratings[r]));
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
-                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,retirement:g.retirementPlayers},Math.random);
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
             }else{
             // Ratings that can increase a lot, but only when young. Decrease when old.
@@ -1952,6 +1952,7 @@ function addRatingsRow(
     scoutingRank: number,
 ) {
     const newRatings = Object.assign({}, p.ratings[p.ratings.length - 1]);
+    delete newRatings.developmentExposure;
     if(newRatings.gameplayAttributes)newRatings.gameplayAttributes={...newRatings.gameplayAttributes};
     if(nativeAbilities())Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);
     newRatings.season = g.season;
