@@ -1,3 +1,4 @@
+import {nextRegularPhase} from './modularLifecycle.mjs';
 // @flow
 
 import {reputationScore,commercialRevenue,attendanceWithReputation} from '../../common/competitiveEconomy.mjs';
@@ -422,7 +423,7 @@ async function writeTeamStats(results: GameResults) {
 
         if (won && g.phase !== g.PHASE.PLAYOFFS  && g.phase !== g.PHASE.MSI) {
             teamSeason.won += 1;
-			if (g.seasonSplit == "Spring") {
+			if(g.seasonSplit==="Winter"){teamSeason.wonWinter=(teamSeason.wonWinter||0)+1;} else if (g.seasonSplit == "Spring") {
 				teamSeason.wonSpring += 1;
 			} else {
 				teamSeason.wonSummer += 1;
@@ -450,7 +451,7 @@ async function writeTeamStats(results: GameResults) {
             }
         } else if (g.phase !== g.PHASE.PLAYOFFS  && g.phase !== g.PHASE.MSI) {
             teamSeason.lost += 1;
-			if (g.seasonSplit == "Spring") {
+			if(g.seasonSplit==="Winter"){teamSeason.lostWinter=(teamSeason.lostWinter||0)+1;} else if (g.seasonSplit == "Spring") {
 				teamSeason.lostSpring += 1;
 			} else {
 				teamSeason.lostSummer += 1;
@@ -1259,9 +1260,11 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 				//	console.log(g.phase+" "+g.seasonSplit);
 			//	console.log(g.phase);
 		const twoSplits=g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6;
-        if ((g.phase < g.PHASE.PLAYOFFS && !twoSplits) ||
+        const modularNext=nextRegularPhase(g);
+        if(modularNext!==null){if(!(await season.getSchedule()).length)await phase.newPhase(modularNext,conditions,gidPlayByPlay!==undefined);}
+        else if (!g.studioProject?.modularOnly&&((g.phase < g.PHASE.PLAYOFFS && !twoSplits) ||
 		(g.phase < g.PHASE.MSI && twoSplits && g.seasonSplit == "Spring") ||
-		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && twoSplits && g.seasonSplit == "Summer")) {
+		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && twoSplits && g.seasonSplit == "Summer"))) {
             const schedule = await season.getSchedule();
 			//console.log(schedule.length);
 			//console.log(schedule);
