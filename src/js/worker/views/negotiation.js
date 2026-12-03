@@ -1,5 +1,6 @@
 // @flow
 
+import Weekly from '../../common/weeklyNegotiations.cjs';
 import {contractOptions as getContractOptions} from '../core/management.mjs';
 import {PHASE, g} from '../../common';
 import {contractNegotiation, freeAgents, team} from '../core';
@@ -18,9 +19,12 @@ async function updateNegotiation(
         negotiation = negotiations.find((neg) => neg.pid === inputs.pid);
     }
 
+    const recent=Weekly.recentResults(await idb.getCopies.messages({limit:300}),g.userTid);
+    const result=recent.find(r=>r.pid===inputs.pid)??null;
     if (!negotiation || negotiation.tid!==undefined&&negotiation.tid!==g.userTid) {
         return {
-            errorMessage: 'No negotiation with player in progress.',
+            player:null,weekly:null,contractOptions:[],result,
+            errorMessage: result?'': 'No negotiation with this player in progress.',
         };
     }
 
@@ -55,6 +59,7 @@ async function updateNegotiation(
     return {
         contractOptions,
         weekly:negotiation.weekly??null,
+        result,errorMessage:'',
         preferredYears:negotiation.weekly?.preferredYears??negotiation.player.years,
         daysLeft:g.daysLeft,
         minContract:g.minContract/1000,

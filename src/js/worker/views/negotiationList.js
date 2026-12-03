@@ -1,5 +1,6 @@
 // @flow
 
+import Weekly from '../../common/weeklyNegotiations.cjs';
 import {PLAYER, g} from '../../common';
 import {player} from '../core';
 import {idb} from '../db';
@@ -43,7 +44,8 @@ async function updateNegotiationList(): void | {[key: string]: any} {
     }
 
     return {
-        players,
+        players,daysLeft:g.daysLeft,phase:g.phase,
+        results:Weekly.recentResults(await idb.getCopies.messages({limit:300}),g.userTid).slice(0,20),
     };
 }
 

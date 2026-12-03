@@ -194,7 +194,9 @@ async function reply(n,p,outcome,detail=''){
  const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
  const labels={rival:'Competing offer',accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(outcome==='accepted'?['roster',g.teamAbbrevsCache[n.tid]]:outcome==='counter'||outcome==='undecided'||outcome==='rival'?['negotiation',n.pid]:['negotiation'])+'">Open recruitment workspace</a></p>'});
+ const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft};
+ await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',negotiationResult,from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a></p>'});
+ if(local.autoPlaySeasons===0&&n.tid===g.userTid)logEvent({type:'freeAgent',saveToDb:false,showNotification:true,persistent:false,extraClass:['rejected','expired','unavailable'].includes(outcome)?'notification-danger':undefined,text:'<strong>'+escapeHtml(labels[outcome])+': '+name+'</strong><br>'+escapeHtml(detail)+'<br><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a>'});
 }
 // Keep a counteroffer out of direct AI signing until its expiry-day settlement.
 const marketHold=w=>Weekly.protectedOffer(w,g.daysLeft)||w?.status==='counter'&&g.daysLeft===w.expires;
@@ -244,7 +246,7 @@ async function resolveWeekly(daysLeft){
    else await reply(n,p,'accepted','Contract signed at '+helpers.formatCurrency(w.offer.amount/1000,'K')+' per year through '+w.offer.exp+'.');
   }else{
    n.weekly=result.next;await idb.cache.negotiations.put(n);
-   const detail=result.outcome==='counter'?'The player requests '+helpers.formatCurrency(result.next.quote/1000,'K')+' per year. Respond before the next deadline.':result.outcome==='undecided'?'The player needs more time. A further reply is expected within a week.':'The player declined the offer. Talks are closed for this window.';
+   const detail=result.outcome==='counter'?'The player requests '+helpers.formatCurrency(result.next.quote/1000,'K')+' per year for '+(result.next.quoteYears??n.player.years)+' season(s). Respond before the next deadline.':result.outcome==='undecided'?'The player needs more time. A further reply is expected within a week.':'The player declined the offer. Talks are closed for this window.';
    await reply(n,p,result.outcome,detail);
   }
   if(daysLeft===0)await idb.cache.negotiations.delete(n.pid);
