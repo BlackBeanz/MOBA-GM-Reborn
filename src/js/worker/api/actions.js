@@ -4,6 +4,7 @@ import {PHASE, g, helpers} from '../../common';
 import {contractNegotiation, draft, freeAgents, game, league, phase, season, trade} from '../core';
 import {idb, reset} from '../db';
 import {local, lock, logEvent, toUI, updatePlayMenu, updateStatus} from '../util';
+import {regularAdvance,splitCompetitionAdvance,upcomingMainEvent} from '../core/simulationTarget.mjs';
 import type {Conditions} from '../../common/types';
 
 const liveGame = async (gid: number, conditions: Conditions) => {
@@ -130,7 +131,22 @@ const playStop = async () => {
     await updatePlayMenu();
 };
 
+const finishRegularSplit = async (conditions: Conditions) => {
+    if(!regularAdvance(g)||lock.get('gameSim')||lock.get('newPhase'))return;
+    await updateStatus('Playing...');
+    // An exhausted restored schedule still needs a phase transition.
+    await game.play(Math.max(1,await season.getDaysLeftSchedule()),conditions);
+};
+const finishSplitCompetitions = async (conditions: Conditions) => {
+    if(!splitCompetitionAdvance(g)||lock.get('gameSim')||lock.get('newPhase'))return;
+    await game.play(20000,conditions);
+};
 const playMenu = {
+    untilSplitPlayoffs: finishRegularSplit,
+    throughSplitCompetitions: finishSplitCompetitions,
+    untilMainEvent: async (conditions: Conditions) => {
+        if(upcomingMainEvent(g)&&!lock.get('gameSim')&&!lock.get('newPhase'))await game.play(20000,conditions,true,undefined,'mainEvent');
+    },
     stop: async () => {
         await playStop();
     },
@@ -160,6 +176,7 @@ const playMenu = {
     },
 
     untilMSI: async (conditions: Conditions) => {
+        if(g.studioProject?.modularOnly)return finishRegularSplit(conditions);
         if (g.phase < g.PHASE.MSI) {		
             await updateStatus('Playing...'); // For quick UI updating, before await
             const numDays = await season.getDaysLeftSchedule();
@@ -168,6 +185,7 @@ const playMenu = {
     },	
 	
     throughMSI: async (conditions: Conditions) => {
+        if(g.studioProject?.modularOnly)return finishSplitCompetitions(conditions);
         if (g.phase === g.PHASE.MSI) {
             await updateStatus('Playing...'); // For quick UI updating, before await
             const msiSeries = await idb.cache.msiSeries.get(g.season);
@@ -187,10 +205,12 @@ const playMenu = {
     },
 	
     untilMidseason: async (conditions: Conditions) => {
-        await playAmount('untilMidseason', conditions);
+        if(g.studioProject?.modularOnly)return finishSplitCompetitions(conditions);
+        if(g.phase===g.PHASE.MSI)await game.play(100,conditions);
     },	
 	
     untilPlayoffs: async (conditions: Conditions) => {
+        if(g.studioProject?.modularOnly)return finishRegularSplit(conditions);
         if (g.phase < g.PHASE.PLAYOFFS) {
 
 			
@@ -201,6 +221,7 @@ const playMenu = {
     },
 
     throughPlayoffs: async (conditions: Conditions) => {
+        if(g.studioProject?.modularOnly)return finishSplitCompetitions(conditions);
         if (g.phase === g.PHASE.PLAYOFFS) {
             await updateStatus('Playing...'); // For quick UI updating, before await
             const playoffSeries = await idb.cache.playoffSeries.get(g.season);
