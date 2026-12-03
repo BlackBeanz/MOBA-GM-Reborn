@@ -11,7 +11,7 @@ defaultTeams.forProject=function(helpers,id,year,project){
  if(!preset)return defaultTeams(helpers,id,year);
  const base=defaultTeams(helpers,6,2019),used=new Set();let tid=0;
  const out=preset.rosterRegions.flatMap(r=>{
-  const pool=base.filter(t=>r.countries.includes(t.country));
+  const pool=r.countryCounts?Object.entries(r.countryCounts).flatMap(([country,n])=>base.filter(t=>t.country===country).slice(0,n)):base.filter(t=>r.countries.includes(t.country));
   if(!pool.length)throw Error('Missing club identity pool for '+r.code);
   return Array.from({length:r.count},(_,i)=>{
    const t=pool[i%pool.length],extra=i>=pool.length;
