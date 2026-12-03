@@ -4,7 +4,7 @@ import Tactics from '../../common/teamTactics.cjs';
 import {buildFastReplay} from './fastReplay.mjs';
 import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 import {simulateMatchState,allocateGold,MATCH_ENGINE_VERSION} from './matchEngine.mjs';
-import {v3CombatWeights} from './matchAttributes.mjs';
+import {playerAttributes,attributeNames,v3CombatWeights} from './matchAttributes.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
@@ -56,11 +56,11 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         if(pick){assigned[t].add(p);picks[t][p]=c;pickedRows[t][p]=row;pl.posPlayed=roles[p];Object.assign(pl.stat,{champPicked:c.name,cpid:row.cpid,hid:c.hid,gs:1});}
     }
     if(assigned.some(s=>s.size!==5))throw Error(`Incomplete draft for match ${game.gid}`);
-    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(p,picks[ti][i],pickedRows[ti][i],i,
+    const v3=game.matchEngineVersion===MATCH_ENGINE_VERSION;
+    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(v3&&p.gameplayAttributes?{...p,ovr:attributeNames.reduce((n,k)=>n+playerAttributes(p)[k],0)/attributeNames.length}:p,picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
     const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
-    const v3=game.matchEngineVersion===MATCH_ENGINE_VERSION;
     const state=v3?simulateMatchState({teams,power,picks,tactics,tuning:game.matchTuning},rng):null;
     const stages=state||resolveStages(power,picks,rng,tactics);
     const {winner,early,mid,late,base}=stages, loser=1-winner;
