@@ -27,7 +27,8 @@ async function launch(g,idb,season,league,rule,order,position,flush=true){
  if(position==='replacement')cup.replacesNative=true;
  const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
  peers.forEach(validatePromotion);
- const all=[cup,...peers],ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
+ const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all)c.awardVersion=2;
+ const ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
  await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
 }
 // Called during native playoff initialization, after bracket setup but before any native playoff match.

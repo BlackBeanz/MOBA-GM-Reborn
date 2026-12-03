@@ -624,7 +624,7 @@ async function doAwards(conditions: Conditions) {
     const byTid=new Map(teams.map(t=>[t.tid,t]));
     players=players.filter(p=>Number.isFinite(p.stats?.gp)&&p.stats.gp>0);
     const eligible=(p,fraction)=>{
-        if(!modular)return p.stats.gp>=Math.ceil(numGames*fraction);
+        if(!modular&&g.studioProject?.matchEngineVersion!==3)return p.stats.gp>=Math.ceil(numGames*fraction);
         const club=byTid.get(p.tid),games=(club?.seasonAttrs?.won||0)+(club?.seasonAttrs?.lost||0);
         return p.stats.gp>=Math.max(1,Math.ceil(games*fraction));
     };
@@ -676,7 +676,7 @@ async function doAwards(conditions: Conditions) {
 				inLCS = true;
 			}
 
-            if ((modular?eligible(p,.8):p.stats.gp>=factor) && inLCS && EsportsAwards.valid(p) && (cat.stat==='kda'||Number.isFinite(p.stats[cat.stat]))) {
+            if ((modular||g.studioProject?.matchEngineVersion===3?eligible(p,.8):p.stats.gp>=factor) && inLCS && EsportsAwards.valid(p) && (cat.stat==='kda'||Number.isFinite(p.stats[cat.stat]))) {
                 awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: cat.name});
                 break;
             }
@@ -797,7 +797,7 @@ async function doAwards(conditions: Conditions) {
         let  p = mvp[0];
 
         if (p) {
-            awards.mvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga};
+            awards.mvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga,...(roleAware?{pos:p.awardRole,awardScore:p.awardScore}:{})};
             awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Most Valuable Player"});
         }
 

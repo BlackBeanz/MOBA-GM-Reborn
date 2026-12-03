@@ -18,7 +18,7 @@ import * as champions from '../../data/champions2';
 import * as championPatch from '../../data/championPatch';
 import * as names from '../../data/names';
 import * as userIDs from '../../data/userIDs';
-import {injuries, logEvent, random} from '../util';
+import {logEvent, random} from '../util';
 import type {
     Conditions,
     GamePlayer,

@@ -18,7 +18,7 @@ const PlayerNameLabels = ({children, injury, pid, skills, style, watch}: {
     let injuryIcon = null;
     if (injury !== undefined) {
         if (injury.gamesRemaining > 0) {
-            const title = `${injury.type} (out ${injury.gamesRemaining} more games)`;
+            const title = `${injury.type} (${injury.gamesRemaining} recovery games)`;
             injuryIcon = <span className="label label-danger label-injury" title={title}>{injury.gamesRemaining}</span>;
         } else if (injury.gamesRemaining === -1) {
             // This is used in box scores, where it would be confusing to display "out X more games" in old box scores

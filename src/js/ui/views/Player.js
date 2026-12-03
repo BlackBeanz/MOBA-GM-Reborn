@@ -6,6 +6,7 @@ import {getCols, setTitle, toWorker} from '../util';
 import Navigation from '../components/renaissance.cjs';
 import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
 import Model from '../components/managementPresentation.cjs';
+import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 
@@ -62,7 +63,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
     let statusInfo = null;
     if (!retired) {
         statusInfo = <div>
-            {injured ? <span className="label label-danger label-injury" style={{marginLeft: 0}} title={`${player.injury.type} (out ${player.injury.gamesRemaining} more games)`}>{player.injury.gamesRemaining}</span> : null}
+            {injured ? <span className="label label-danger label-injury" style={{marginLeft: 0}} title={`${player.injury.type} (${player.injury.gamesRemaining} recovery games)`}>{player.injury.gamesRemaining}</span> : null}
             <SkillsBlock
                 className={injured ? null : 'skills-alone'}
                 skills={player.ratings[player.ratings.length - 1].skills}
@@ -81,7 +82,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
     return <div className="rb-player-profile rb-management">
         <WorkspaceHeader kicker="PLAYER · CAREER PROFILE" title={Model.identity(player)} description={player.userID&&player.name!==player.userID?player.name:player.teamRegion||''} tid={player.tid} actions={<span>{showTradeFor?<button className="btn btn-default" title={player.untradableMsg} disabled={player.untradable} onClick={()=>toWorker('actions.tradeFor',{pid:player.pid})}>Transfer enquiry</button>:null}{freeAgent?<button className="btn btn-primary" onClick={()=>toWorker('actions.negotiate',player.pid)}>Open negotiation</button>:null}{godMode?<a className="btn btn-default" href={helpers.leagueUrl(['customize_player',player.pid])}>Edit player</a>:null}</span>}/>
         <div className="rb-metrics"><Metric label="Overall" value={r.ovr??'—'}/><Metric label="Potential" value={r.pot??'—'}/><Metric label="MMR" value={r.MMR??'—'} detail={r.rank}/><Metric label="Natural role" value={r.pos||'—'} detail={retired?'Retired':freeAgent?'Free agent':player.teamRegion}/></div>
-        <div className="rb-profile-grid"><section className="rb-panel rb-personal-panel"><div id="player-picture-container" className="player-picture face"><PlayerPicture face={player.face} imgURL={player.imgURL}/></div><div className="rb-personal-data"><h2>Identity & status</h2><dl><dt>Nationality</dt><dd>{player.born?.country||'—'}</dd><dt>Eligibility</dt><dd>{player.born?.loc||'—'}</dd><dt>{player.diedYear?'Died':'Age'}</dt><dd>{player.diedYear||player.age}</dd><dt>Languages</dt><dd>{(player.languages||[]).filter(Boolean).join(', ')||'Not recorded'}</dd>{player.studioResidency?.region?[<dt key="res-label">Residency progress</dt>,<dd key="res-value">{player.studioResidency.years} completed seasons · {player.studioResidency.region}</dd>]:null}</dl>{contractInfo}{statusInfo}</div></section>{!retired?<RatingsOverview ratings={player.ratings}/>:null}</div>
+        <div className="rb-profile-grid"><section className="rb-panel rb-personal-panel"><div id="player-picture-container" className="player-picture face"><PlayerPicture face={player.face} imgURL={player.imgURL}/></div><div className="rb-personal-data"><h2>Identity & status</h2><dl><dt>Nationality</dt><dd>{player.born?.country||'—'}</dd><dt>Eligibility</dt><dd>{player.born?.loc||'—'}</dd><dt>{player.diedYear?'Died':'Age'}</dt><dd>{player.diedYear||player.age}</dd><dt>Languages</dt><dd>{(player.languages||[]).filter(Boolean).join(', ')||'Not recorded'}</dd>{player.studioResidency?.region?[<dt key="res-label">Residency progress</dt>,<dd key="res-value">{player.studioResidency.years} completed seasons · {player.studioResidency.region}</dd>]:null}</dl>{contractInfo}{statusInfo}{!retired?<div className="rb-panel"><h3>Health &amp; availability</h3>{Health.penalty(player.injury)>0?<div className="text-warning"><strong>{player.injury.type}</strong><p>{player.injury.gamesRemaining} club game(s) until recovery · −{Health.penalty(player.injury)} match readiness. Consider rotating to a healthy reserve.</p></div>:<p>Healthy · available for selection</p>}</div>:null}</div></section>{!retired?<RatingsOverview ratings={player.ratings}/>:null}</div>
         {!retired&&g.studioProject?.matchEngineVersion===3?<PlaystyleProfile rating={r}/>:null}
         <nav className="rb-market-nav" aria-label="Player profile sections"><a href="#rb-player-history">Competition history</a><a href="#rb-player-development">Development</a><a href="#rb-player-achievements">Awards & feats</a><a href="#rb-player-transactions">Transactions & salaries</a></nav>
         <div id="rb-player-history">
