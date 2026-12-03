@@ -1,5 +1,7 @@
 // @flow
 
+import Talent from '../../common/playerEcosystem.cjs';
+import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {organizationSettings,trainingTarget} from './organizationStrategy.mjs';
 import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
@@ -182,6 +184,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const cbYetAnother = async () => {
             await decreaseDemands();
             await league.setGameAttributes({daysLeft: g.daysLeft - 1});
+            if(Talent.active(g)&&[21,14,7].includes(g.daysLeft))await refreshTalent(g,idb,player,league,PLAYER,'week'+g.daysLeft);
             // Recruit first so eligible AI bids exist before the player's decision.
             await autoSign();
             await contractNegotiation.resolveWeekly(g.daysLeft);

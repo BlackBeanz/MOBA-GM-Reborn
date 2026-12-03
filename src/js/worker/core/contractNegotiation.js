@@ -1,5 +1,6 @@
 // @flow
 
+import Talent from '../../common/playerEcosystem.cjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {marketQuote,contractOptions,reputationScore,effectiveMood} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -40,7 +41,9 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const marketMood = effectiveMood(p.freeAgentMood?.[tid],reputation);
     const playerAmount = marketQuote(p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
-    const playerYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
+    const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
+    const ambition=Talent.active(g)?Talent.ambition(p):null;
+    const playerYears=ambition?Talent.preferredTerm(p,baseYears):baseYears;
     if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
 
     const negotiation = {
@@ -51,6 +54,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         orig: {amount: playerAmount, years: playerYears},
         resigning,
         marketMood: marketMood ?? null,
+        ...(ambition?{ambition:Talent.aspirations[ambition]}:{}),
         ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[]}}:{}),
     };
 
@@ -226,7 +230,7 @@ async function resolveWeekly(daysLeft){
   // Avoid repeated budget/roster checks on days without a decision.
   if(w.status==='counter'?daysLeft>w.expires:daysLeft>w.due)continue;
   const preferredYears=w.preferredYears??n.player.years;
-  const context=b=>({preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputationScore(g,b.tid)),reputation:reputationScore(g,b.tid)});
+  const context=b=>{const reputation=reputationScore(g,b.tid),ambition=Talent.active(g)?Talent.ambition(p):null;return {preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputation),reputation,preference:ambition?Talent.preference(p,{reputation,region:g.teamCountryCache?.[b.tid],age:Talent.age(p,g.season)}):0,salaryWeight:ambition==='earnings'?1.3:1};};
   const validBids=[];for(const bid of w.rivals||[]){if(await freeAgents.eligibleRival(p.pid,bid))validBids.push(bid);}
   if(validBids.length!==(w.rivals||[]).length){w.rivals=validBids;await idb.cache.negotiations.put(n);}
   const bids=Weekly.rankBids(validBids,context);
@@ -237,7 +241,7 @@ async function resolveWeekly(daysLeft){
    continue;
   }
   if(daysLeft<=w.due&&bids.length&&Weekly.rivalWins(bids[0].score-userScore,w.seed+':'+(w.waits||0))&&await settle(bids.filter(b=>b.score-userScore>.06)))continue;
-  const result=Weekly.resolve(w,{rivalGap:bids.length?Math.max(0,bids[0].score-userScore):0,mood:effectiveMood(p.freeAgentMood?.[n.tid],reputationScore(g,n.tid)),reputation:reputationScore(g,n.tid),daysLeft,min:g.minContract,max:g.maxContract});
+  const result=Weekly.resolve(w,{rivalGap:bids.length?Math.max(0,bids[0].score-userScore):0,...context({tid:n.tid}),daysLeft,min:g.minContract,max:g.maxContract});
   if(!result)continue;
   if(result.outcome==='rejected'&&await settle(bids))continue;
   if(result.outcome==='accepted'){

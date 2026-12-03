@@ -14,6 +14,8 @@ import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLife
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -250,6 +252,7 @@ if (g.autoDeleteOldBoxScores != undefined) {
         await season.setSchedule(season.newSchedule(teams));
     }
 
+    if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'opening');
     // V3 uses a frozen season mandate rather than the inherited owner letter.
     if(g.studioProject?.matchEngineVersion===3){await beginBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
     else if (g.showFirstOwnerMessage) {
@@ -783,6 +786,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
     const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
@@ -1076,18 +1080,20 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
         const age = g.season - p.born.year;
         const pot = p.ratings[p.ratings.length - 1].pot;
-        const injRes = p.ratings[p.ratings.length - 1].reb;
+        const v3=Talent.active(g);
+        const injRes = v3?null:p.ratings[p.ratings.length - 1].reb;
+        if(v3){const nativeGames=playerStats.filter(r=>r.season===g.season).reduce((n,r)=>n+(r.gp||0),0),modularGames=modularParticipation.get(p.pid)?.size?1:0;p.studioCareer=Talent.career(p,g.season,{games:Math.max(nativeGames,modularGames)});p.studioAmbition=Talent.ambition(p);update=true;}
         // Count one completed playing season, not roster tenure or duplicate split rows.
         if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2,policyEras)) update=true;
 
-        if (g.retirementPlayers && Math.random() < retirementProbability(age,pot,injRes)) {
+        if (g.retirementPlayers && Math.random() < (v3?Talent.retirement(p,g.season,p.studioCareer):retirementProbability(age,pot,injRes))) {
             player.retire(p,playerStats,conditions);
             update=true;
         }
 
         // Update "free agent years" counter and retire players who have been free agents for more than one years
         if (p.tid === PLAYER.FREE_AGENT) {
-            if (g.retirementPlayers && p.yearsFreeAgent >= 2) {
+            if (!v3 && g.retirementPlayers && p.yearsFreeAgent >= 2) {
 				//if (g.retirementPlayers) {
 					player.retire(p, playerStats, conditions);
 					update = true;
@@ -1247,7 +1253,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     // Reset contract demands of current free agents and undrafted players
     // KeyRange only works because PLAYER.UNDRAFTED is -2 and PLAYER.FREE_AGENT is -1
 
-    const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
+    const players = await idb.cache.players.indexGetAll('playersByTid', Talent.active(g)?PLAYER.FREE_AGENT:[PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
 
    // const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
 
@@ -1288,6 +1294,10 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         }
     }
 
+    if(Talent.active(g)){
+        await refreshTalent(g,idb,player,league,PLAYER,'offseason');
+        return [helpers.leagueUrl(['free_agents']),['playerMovement']];
+    }
     // Bump up future draft classes (not simultaneous so tid updates don't cause race conditions)
     const players3 = await idb.cache.players.indexGetAll('playersByTid', PLAYER.UNDRAFTED_2);
     for (const p of players3) {

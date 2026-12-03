@@ -54,6 +54,7 @@ async function updateNegotiation(
         weekly:negotiation.weekly??null,
         result,errorMessage:'',
         preferredYears:negotiation.weekly?.preferredYears??negotiation.player.years,
+        ambition:negotiation.ambition??null,
         daysLeft:g.daysLeft,
         minContract:g.minContract/1000,
         gamesInProgress:lock.get('gameSim'),

@@ -763,6 +763,7 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
 };
 
 const handleUploadedDraftClass = async (uploadedFile: any, seasonOffset: 0 | 1 | 2) => {
+    if(g.studioProject?.matchEngineVersion===3)throw Error('Annual class replacement is unavailable in the open talent pipeline. Use roster imports for custom prospects.');
     // What tid to replace?
     let draftClassTid;
 	
