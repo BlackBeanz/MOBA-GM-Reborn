@@ -113,7 +113,7 @@ function swissEra(preset){
   Object.assign(p.nodes.find(n=>n.id===split+'-schedule'),{scope:'division'});
   let after=before;
   for(const r of rs){
-   const id=split+'-'+r.id,stages=r.id==='kr'||r.id==='na'||r.id==='eu'?[{type:'doubleElimination',bestOf:5,lowerBestOf:5,finalBestOf:5,reset:false,advance:1}]:[knockout(true)];
+   const id=split+'-'+r.id,stages=r.id==='eu'?[{type:'doubleElimination',bestOf:5,lowerBestOf:5,finalBestOf:5,reset:false,advance:1}]:[knockout(true)];
    const event=rule(id,r.name+' '+(split==='spring'?'Spring':'Summer')+' Championship',stages,selection(r.entrants,[{scope:'conference',conference:r.cid,take:r.entrants}]),2);event.parallelGroup=split+'-regionals';insert(p,after,id,event);after=id;
   }
   if(split==='spring'){
