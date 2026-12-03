@@ -1,4 +1,5 @@
 /* Isolated tournament bridge: actual game sim, separate stats, native phase lifecycle. */
+import Economy from '../../common/sustainableFinance.cjs';
 import Studio from '../../../editor/engine.js';
 import {competitionRules} from './modularLifecycle.mjs';
 import Live from '../../../editor/live-tournament.js';
@@ -27,7 +28,7 @@ async function launch(g,idb,season,league,rule,order,position,flush=true){
  if(position==='replacement')cup.replacesNative=true;
  const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
  peers.forEach(validatePromotion);
- const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all)c.awardVersion=2;
+ const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all){c.awardVersion=2;if(c.prizes===undefined&&!movement.some(m=>m.competitionId===Live.identity(c))){const prizes=Economy.defaultPrizes(c.prestige,c.state.teams.length);if(prizes)c.prizes=prizes;}}
  const ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
  await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
 }
