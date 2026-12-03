@@ -172,7 +172,7 @@ function assessmentMessage(a) {
     if(!a.valid)return a.reason||'This transaction is not eligible.';
     if(a.delta>0)return 'The offer improves our overall position, including any transfer fee.';
     const losses=Object.entries(a.changes||{}).sort((x,y)=>x[1]-y[1]);
-    const messages={starters:'The offer weakens our starting lineup.',depth:'The offer reduces useful positional depth.',development:'We would lose too much long-term development value.',contracts:'The contract costs outweigh the roster benefit.',performance:'The available competition performance does not justify the exchange.',cohesion:'The offer reduces lineup compatibility.',coverage:'The offer worsens roster coverage.'};
+    const messages={starters:'The offer weakens our starting lineup.',depth:'The offer reduces useful positional depth.',development:'We would lose too much long-term development value.',contracts:'The contract costs outweigh the roster benefit.',performance:'The available competition performance does not justify the exchange.',cohesion:'The offer reduces lineup compatibility.',coverage:'The offer worsens roster coverage.',tacticalFit:'The incoming players are a weaker fit for our coaching plan.'};
     return losses.length&&losses[0][1]<-.5?messages[losses[0][0]]:'The offer does not improve our roster enough to justify a trade.';
 }
 
