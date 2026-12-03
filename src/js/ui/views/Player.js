@@ -7,6 +7,7 @@ import Navigation from '../components/renaissance.cjs';
 import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
 import Model from '../components/managementPresentation.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 
 const DevelopmentChart=({ratings})=>{
     const data=Navigation.ratingSeries(ratings);
@@ -15,6 +16,11 @@ const DevelopmentChart=({ratings})=>{
     return <section className="rb-panel rb-development"><div className="rb-section-head"><h2>Development history</h2><span className="small text-muted">Overall / potential · displayed scouting ratings</span></div><svg viewBox="0 0 600 164" role="img" aria-label="Overall and potential over the recorded rating history; exact values are in the ratings table below">{[0,25,50,75,100].map(v=><g key={v}><line x1="44" y1={y(v)} x2="576" y2={y(v)} stroke="var(--rb-border)"/><text x="34" y={y(v)+4} textAnchor="end" fill="var(--rb-muted)" fontSize="11">{v}</text></g>)}{['pot','ovr'].map((key,i)=><g key={key}><polyline points={data.map((d,j)=>`${x(j)},${y(d[key])}`).join(' ')} stroke={i?'var(--rb-accent)':'var(--rb-gold)'} strokeWidth="2.5" strokeDasharray={i?undefined:'5 3'} fill="none"/>{data.map((d,j)=><circle key={j} cx={x(j)} cy={y(d[key])} r="3" fill={i?'var(--rb-accent)':'var(--rb-gold)'}><title>{d.season} {d.split}: {key.toUpperCase()} {d[key]}</title></circle>)}</g>)}<text x="44" y="150" fill="var(--rb-muted)" fontSize="11">{data[0].season} {data[0].split}</text><text x="576" y="150" textAnchor="end" fill="var(--rb-muted)" fontSize="11">{data[data.length-1].season} {data[data.length-1].split}</text></svg><div className="rb-chart-legend"><span>● Overall</span><span>– – Potential</span></div></section>;
 };
 
+const PlaystyleProfile=({rating})=>{
+ const styles=rating.playerTendencies||{},roles=rating.roleProficiency||{};
+ const bar=(label,value,key,desc)=><div key={key} className="rb-ability-row"><span title={desc}>{label}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?value:0)+'%'}}/></div></div>;
+ return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Playstyle &amp; role familiarity</h2><small>{rating.playerIdentityVersion?'Scouting estimates':'Default profile · not yet recorded'}</small></div><div className="rb-ability-grid"><div><h3>Tendencies</h3>{Playstyle.fields.map(([k,label,desc])=>bar(label,rating.playerIdentityVersion?styles[k]:null,k,desc))}</div><div><h3>Role familiarity</h3>{Playstyle.roles.map(role=>bar(role+(rating.pos===role?' · Primary':''),roles[role],role,Playstyle.roleLabel(roles[role])))}</div></div><p className="small text-muted">Tendencies describe preferences, not talent. Familiarity improves through competitive appearances.</p></section>;
+};
 const RatingsOverview=({ratings})=>{
  const r=ratings[ratings.length-1]||{};
  const group=(label,keys)=>[label,Abilities.fields.filter(([k])=>keys.includes(k)).map(([key,name,description])=>[name,key,description])];
@@ -76,6 +82,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
         <WorkspaceHeader kicker="PLAYER · CAREER PROFILE" title={Model.identity(player)} description={player.userID&&player.name!==player.userID?player.name:player.teamRegion||''} tid={player.tid} actions={<span>{showTradeFor?<button className="btn btn-default" title={player.untradableMsg} disabled={player.untradable} onClick={()=>toWorker('actions.tradeFor',{pid:player.pid})}>Transfer enquiry</button>:null}{freeAgent?<button className="btn btn-primary" onClick={()=>toWorker('actions.negotiate',player.pid)}>Open negotiation</button>:null}{godMode?<a className="btn btn-default" href={helpers.leagueUrl(['customize_player',player.pid])}>Edit player</a>:null}</span>}/>
         <div className="rb-metrics"><Metric label="Overall" value={r.ovr??'—'}/><Metric label="Potential" value={r.pot??'—'}/><Metric label="MMR" value={r.MMR??'—'} detail={r.rank}/><Metric label="Natural role" value={r.pos||'—'} detail={retired?'Retired':freeAgent?'Free agent':player.teamRegion}/></div>
         <div className="rb-profile-grid"><section className="rb-panel rb-personal-panel"><div id="player-picture-container" className="player-picture face"><PlayerPicture face={player.face} imgURL={player.imgURL}/></div><div className="rb-personal-data"><h2>Identity & status</h2><dl><dt>Nationality</dt><dd>{player.born?.country||'—'}</dd><dt>Eligibility</dt><dd>{player.born?.loc||'—'}</dd><dt>{player.diedYear?'Died':'Age'}</dt><dd>{player.diedYear||player.age}</dd><dt>Languages</dt><dd>{(player.languages||[]).filter(Boolean).join(', ')||'Not recorded'}</dd>{player.studioResidency?.region?[<dt key="res-label">Residency progress</dt>,<dd key="res-value">{player.studioResidency.years} completed seasons · {player.studioResidency.region}</dd>]:null}</dl>{contractInfo}{statusInfo}</div></section>{!retired?<RatingsOverview ratings={player.ratings}/>:null}</div>
+        {!retired&&g.studioProject?.matchEngineVersion===3?<PlaystyleProfile rating={r}/>:null}
         <nav className="rb-market-nav" aria-label="Player profile sections"><a href="#rb-player-history">Competition history</a><a href="#rb-player-development">Development</a><a href="#rb-player-achievements">Awards & feats</a><a href="#rb-player-transactions">Transactions & salaries</a></nav>
         <div id="rb-player-history">
         <UnifiedPlayerHistory key={player.pid} player={player}/>
