@@ -20,7 +20,7 @@ const acceptContractNegotiation = async (pid: number, amount: number, exp: numbe
     return contractNegotiation.accept(pid, amount, exp);
 };
 
-const submitContractOffer = async (pid, approach) => contractNegotiation.submitOffer(pid,approach);
+const submitContractOffer = async (pid, approach, years) => contractNegotiation.submitOffer(pid,approach,years);
 
 const autoSortRoster = async () => {
     await team.rosterAutoSort(g.userTid);

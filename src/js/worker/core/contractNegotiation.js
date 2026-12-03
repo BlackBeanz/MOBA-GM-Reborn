@@ -51,7 +51,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         orig: {amount: playerAmount, years: playerYears},
         resigning,
         marketMood: marketMood ?? null,
-        ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season}}:{}),
+        ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[]}}:{}),
     };
 
     await idb.cache.negotiations.add(negotiation);
@@ -167,18 +167,18 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     await cancel(pid,true);
 }
 
-function weeklyOptions(n){
+function weeklyOptions(n,years=n.weekly?.quoteYears??n.player.years){
  const start=g.season+1;
- return Weekly.options(n.weekly?.quote,n.player.years,start,g.minContract,g.maxContract);
+ return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years);
 }
-async function submitOffer(pid,approach){
+async function submitOffer(pid,approach,years){
  if(g.phase!==g.PHASE.FREE_AGENCY||lock.get('gameSim')||lock.get('newPhase'))return 'Offers can only be sent while free agency is paused.';
  // Use the existing simulation lock as a short mutex while validating and saving.
  lock.set('gameSim',true);
  try{
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
-  const offer=weeklyOptions(n).find(o=>o.approach===approach);
+  const offer=weeklyOptions(n,years).find(o=>o.approach===approach);
   const next=Weekly.submit(n.weekly,offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);
@@ -192,9 +192,24 @@ async function submitOffer(pid,approach){
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function reply(n,p,outcome,detail=''){
  const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
- const labels={accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
+ const labels={rival:'Competing offer',accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(outcome==='accepted'?['roster',g.teamAbbrevsCache[n.tid]]:outcome==='counter'||outcome==='undecided'?['negotiation',n.pid]:['negotiation'])+'">Open recruitment workspace</a></p>'});
+ await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(outcome==='accepted'?['roster',g.teamAbbrevsCache[n.tid]]:outcome==='counter'||outcome==='undecided'||outcome==='rival'?['negotiation',n.pid]:['negotiation'])+'">Open recruitment workspace</a></p>'});
+}
+async function rivalMarket(){
+ const rows=await idb.cache.negotiations.getAll();
+ return new Map(rows.filter(n=>n.weekly?.season===g.season&&Weekly.protectedOffer(n.weekly,g.daysLeft)).map(n=>[n.pid,n]));
+}
+async function addRival(n,bid){
+ const fresh=await idb.cache.negotiations.get(n.pid);
+ if(!fresh?.weekly||!Weekly.protectedOffer(fresh.weekly,g.daysLeft)||g.userTids.includes(bid.tid))return false;
+ const rivals=fresh.weekly.rivals||[];
+ if(rivals.length>=3||rivals.some(b=>b.tid===bid.tid))return false;
+ fresh.weekly={...fresh.weekly,rivals:[...rivals,bid]};await idb.cache.negotiations.put(fresh);
+ n.weekly=fresh.weekly;
+ const p=await idb.cache.players.get(n.pid);
+ await reply(n,p,'rival',(g.teamNamesCache[bid.tid]||'A rival club')+' has offered '+helpers.formatCurrency(bid.amount/1000,'K')+' per year for '+bid.years+' season(s).');
+ return true;
 }
 async function resolveWeekly(daysLeft){
  const negotiations=(await idb.cache.negotiations.getAll()).filter(n=>n.weekly).sort((a,b)=>a.pid-b.pid);
@@ -203,12 +218,19 @@ async function resolveWeekly(daysLeft){
   if(w.season!==g.season||!g.userTids.includes(n.tid)){await idb.cache.negotiations.delete(n.pid);continue;}
   if(['rejected','withdrawn','draft'].includes(w.status)){if(daysLeft===0)await idb.cache.negotiations.delete(n.pid);continue;}
   if(!p||p.tid!==PLAYER.FREE_AGENT){await reply(n,p,'unavailable','The player is no longer a free agent.');await idb.cache.negotiations.delete(n.pid);continue;}
+  const preferredYears=w.preferredYears??n.player.years;
+  const context=b=>({preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputationScore(g,b.tid)),reputation:reputationScore(g,b.tid)});
+  const bids=Weekly.rankBids(w.rivals,context);
+  const userScore=Weekly.attraction({...w.offer,tid:n.tid},context({tid:n.tid}));
+  const settle=async candidates=>{for(const bid of candidates){if(await freeAgents.signRivalOffer(p.pid,bid)){await reply(n,p,'rejected','The player chose '+(g.teamNamesCache[bid.tid]||'a rival club')+' at '+helpers.formatCurrency(bid.amount/1000,'K')+' per year for '+bid.years+' season(s).');await idb.cache.negotiations.delete(n.pid);return true;}}return false;};
   if(w.status==='counter'){
-   if(daysLeft<=w.expires){n.weekly={...w,status:'rejected'};await idb.cache.negotiations.put(n);await reply(n,p,'expired','The counteroffer expired without an agreement.');if(daysLeft===0)await idb.cache.negotiations.delete(n.pid);}
+   if(daysLeft<=w.expires){if(await settle(bids))continue;n.weekly={...w,status:'rejected'};await idb.cache.negotiations.put(n);await reply(n,p,'expired','The counteroffer expired without an agreement.');if(daysLeft===0)await idb.cache.negotiations.delete(n.pid);}
    continue;
   }
-  const result=Weekly.resolve(w,{mood:effectiveMood(p.freeAgentMood?.[n.tid],reputationScore(g,n.tid)),reputation:reputationScore(g,n.tid),daysLeft,min:g.minContract,max:g.maxContract});
+  if(daysLeft<=w.due&&bids.length&&Weekly.rivalWins(bids[0].score-userScore,w.seed+':'+(w.waits||0))&&await settle(bids.filter(b=>b.score-userScore>.06)))continue;
+  const result=Weekly.resolve(w,{rivalGap:bids.length?Math.max(0,bids[0].score-userScore):0,mood:effectiveMood(p.freeAgentMood?.[n.tid],reputationScore(g,n.tid)),reputation:reputationScore(g,n.tid),daysLeft,min:g.minContract,max:g.maxContract});
   if(!result)continue;
+  if(result.outcome==='rejected'&&await settle(bids))continue;
   if(result.outcome==='accepted'){
    const error=await accept(n.pid,w.offer.amount,w.offer.exp,true);
    if(error){n.weekly={...w,status:'rejected'};await idb.cache.negotiations.put(n);await reply(n,p,'rejected','The player accepted, but the club could not complete the signing: '+error);}
@@ -231,5 +253,5 @@ export default {
     cancel,
     cancelAll,
     create,
-    weeklyOptions, submitOffer, resolveWeekly, protectedPids,
+    weeklyOptions, submitOffer, resolveWeekly, protectedPids, rivalMarket, addRival,
 };

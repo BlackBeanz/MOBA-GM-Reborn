@@ -3,30 +3,33 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(n,f)=>Number.isFinite(n)?n:f;
 const tiers=Object.freeze({conservative:.90,standard:1,aggressive:1.15});
 const statusLabels={draft:'Preparing offer',pending:'Awaiting reply',undecided:'Considering offer',counter:'Counteroffer received',rejected:'Rejected',withdrawn:'Withdrawn'};
-function options(quote,years,start,min,max){
+const termQuote=(quote,years,referenceYears)=>quote*(1+.12*Math.abs(years-referenceYears));
+function options(quote,years,start,min,max,referenceYears=years){
  if(!Number.isFinite(quote)||!Number.isInteger(start)||!Number.isInteger(years)||years<1||years>3||!Number.isFinite(min)||!Number.isFinite(max)||min<=0||max<min)return [];
- return Object.entries(tiers).map(([approach,factor])=>({approach,years,exp:start+years-1,amount:clamp(approach==='standard'?Math.round(quote):Math.round(quote*factor/50)*50,min,max)}));
+ const basis=termQuote(quote,years,referenceYears);
+ return Object.entries(tiers).map(([approach,factor])=>({approach,years,exp:start+years-1,amount:clamp(approach==='standard'?Math.round(basis):Math.round(basis*factor/50)*50,min,max)}));
 }
 function roll(seed){let n=2166136261;for(const c of String(seed)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296;}
 function submit(w,offer,daysLeft,seed){
- if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!Object.hasOwn(tiers,offer.approach)||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp))return null;
+ if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!Object.hasOwn(tiers,offer.approach)||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp)||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return null;
  if(w.status==='counter'&&daysLeft<=w.expires)return null;
  const attempt=(w.attempt||0)+1;
- return {...w,status:'pending',attempt,waits:0,offer:{...offer},due:Math.max(0,daysLeft-7),seed:String(seed)+':'+attempt,agreedCounter:w.status==='counter'&&offer.amount>=w.quote,expires:undefined};
+ return {...w,status:'pending',attempt,waits:0,offer:{...offer},due:Math.max(0,daysLeft-7),seed:String(seed)+':'+attempt,agreedCounter:w.status==='counter'&&offer.years===(w.quoteYears??offer.years)&&offer.amount>=w.quote,expires:undefined};
 }
-function resolve(w,{mood=.5,reputation=0,daysLeft,min,max}){
+function resolve(w,{mood=.5,reputation=0,daysLeft,min,max,rivalGap=0}){
  if(!w||!['pending','undecided'].includes(w.status)||daysLeft>w.due)return null;
- if(w.agreedCounter)return {outcome:'accepted'};
- const ratio=w.offer.amount/Math.max(1,w.quote);
- const appeal=clamp((ratio-1)*1.8-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100,-.5,.5);
+ if(w.agreedCounter&&rivalGap<=.05)return {outcome:'accepted'};
+ const basis=termQuote(w.quote,w.offer.years,w.quoteYears??w.offer.years);
+ const ratio=w.offer.amount/Math.max(1,basis);
+ const appeal=clamp((ratio-1)*1.8-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100-.04*Math.abs(w.offer.years-(w.preferredYears??w.offer.years))-clamp(finite(rivalGap,0),0,.3),-.5,.5);
  const accept=clamp(.59+appeal,.12,.91);
  const counter=clamp(.24-(ratio-1)*.35,.10,.35);
  const undecided=daysLeft>0&&!w.waits ? .14 : 0;
  const r=roll(w.seed+':'+(w.waits||0));
  if(r<accept)return {outcome:'accepted'};
  if(daysLeft>0&&w.attempt<3&&r<accept+counter){
-  const quote=clamp(Math.round(Math.max(w.quote*1.06,w.offer.amount*1.06)/50)*50,min,max);
-  if(quote>w.offer.amount)return {outcome:'counter',next:{...w,status:'counter',quote,expires:Math.max(0,daysLeft-7)}};
+  const quote=clamp(Math.round(Math.max(basis*1.06,w.offer.amount*1.06)/50)*50,min,max);
+  if(quote>w.offer.amount)return {outcome:'counter',next:{...w,status:'counter',quote,quoteYears:w.offer.years,expires:Math.max(0,daysLeft-7)}};
  }
  if(undecided&&r<Math.min(.98,accept+counter+undecided))return {outcome:'undecided',next:{...w,status:'undecided',waits:(w.waits||0)+1,due:Math.max(0,daysLeft-7)}};
  return {outcome:'rejected',next:{...w,status:'rejected'}};
@@ -43,4 +46,18 @@ function commitments(rows,tid,pid,season,daysLeft){
  }
  return {slots,payroll};
 }
-module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll};
+// Offers are comparable in salary, preferred term, current club mood and reputation.
+// Salary is annual, not total contract value: a long term is not inherently better.
+function attraction(offer,{preferredYears=2,mood=.5,reputation=0,market=1}={}){
+ if(!offer||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return -Infinity;
+ return Math.log(offer.amount/Math.max(1,market))-.07*Math.abs(offer.years-preferredYears)-.20*clamp(finite(mood,.5),0,2)+.20*clamp(finite(reputation,0),0,100)/100;
+}
+function rankBids(bids,context){return (bids||[]).filter(b=>Number.isInteger(b.tid)&&Number.isFinite(attraction(b,context(b)))).map(b=>({...b,score:attraction(b,context(b))})).sort((a,b)=>b.score-a.score||a.tid-b.tid);}
+function rivalWins(gap,seed){return gap>.06&&roll(seed+':rival')<clamp((gap-.06)*2.5,.10,.95);}
+function rivalBid(choice,settings,payroll,years,start){
+ const room=Math.min(finite(settings.budget,0),finite(settings.cap,Infinity))-payroll;
+ const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(choice.natural?1.12:1.05)/50)*50);
+ if(!Number.isFinite(amount)||amount<choice.amount||amount<settings.minContract)return null;
+ return {tid:settings.tid,amount,years,exp:start+years-1};
+}
+module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll,termQuote,attraction,rankBids,rivalWins,rivalBid};
