@@ -3,6 +3,7 @@
 import faces from '../../vendor/faces';
 import React from 'react';
 import Identity from '../../../editor/identity.js';
+import Abilities from '../../common/esportsAttributes.cjs';
 //import {player} from '../core';
 import {PHASE, g, helpers} from '../../common';
 import {realtimeUpdate, setTitle, toWorker} from '../util';
@@ -15,7 +16,7 @@ const region = Identity.regions;
 
 const faceOptions = faces.partialFileNames;
 
-const copyValidValues = (source, target, season) => {
+const copyValidValues = (source, target, season, nativeAbilities) => {
     for (const attr of ['hgt', 'tid', 'weight']) {
         const val = parseInt(source[attr], 10);
         if (!isNaN(val)) {
@@ -124,6 +125,7 @@ const copyValidValues = (source, target, season) => {
         }
     }
 
+    if(nativeAbilities){const current=source.ratings[last],row=target.ratings[last];row.gameplayAttributes=Object.fromEntries(Abilities.keys.map(k=>[k,helpers.bound(parseInt(current.gameplayAttributes[k],10),0,100)]));}
     // These are already normalized, cause they are selects
     for (const attr of ['ear', 'eyebrow', 'eye', 'faceform', 'haircut', 'mouth', 'nose', 'glasses']) {
         target.face.partials[attr] = source.face.partials[attr];
@@ -165,7 +167,7 @@ class CustomizePlayer extends React.Component {
         const p = helpers.deepCopy(this.props.p);
 
         // Copy over values from state, if they're valid
-        copyValidValues(this.state.p, p, this.props.season);
+        copyValidValues(this.state.p, p, this.props.season,this.props.nativeAbilities);
 
         // Only save image URL if it's selected
         if (this.state.appearanceOption !== "Image URL") {
@@ -173,7 +175,7 @@ class CustomizePlayer extends React.Component {
         }
 
         try {
-            const pid = await toWorker('upsertCustomizedPlayer', p, this.props.originalTid, this.props.season,this.props.ovrOption);
+            const pid = await toWorker('upsertCustomizedPlayer', p, this.props.originalTid, this.props.season,this.state.ovrOption);
             realtimeUpdate([], helpers.leagueUrl(['player', pid]));
         } catch(e) {this.setState({saving:false,error:e.message||String(e)});}
     }
@@ -222,6 +224,8 @@ class CustomizePlayer extends React.Component {
 		//	} else {		
 		
 				p.stats[p.stats.length - 1][field] = val;
+        } else if(type==='ability'){
+            p.ratings[p.ratings.length-1].gameplayAttributes[field]=val;
         } else if (type === 'rating') {
 			
 		//	if (field == "language1") {
@@ -305,7 +309,9 @@ console.log(val);
 
         let ovrDiv = null;
 
-        if (ovrOption === 'ratings') {
+        if (this.props.nativeAbilities && ovrOption==='ratings') {
+            ovrDiv=<div className="row">{Abilities.fields.map(([key,label,desc])=><div key={key} className="col-xs-6 col-sm-3"><div className="form-group"><label title={desc}>{label}</label><input type="number" min="0" max="100" required className="form-control" onChange={this.handleChange.bind(this,'ability',key)} value={p.ratings[r].gameplayAttributes[key]}/></div></div>)}</div>;
+        } else if (ovrOption === 'ratings') {
 			  ovrDiv =      <div className="row">
                             <div className="col-xs-4">
                                 <h3>Mental</h3>
@@ -629,6 +635,7 @@ console.log(val);
 }
 
 CustomizePlayer.propTypes = {
+    nativeAbilities: React.PropTypes.bool,
     ovrOption: React.PropTypes.oneOf([
         'ratings',
         'OVR',

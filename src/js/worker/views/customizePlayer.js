@@ -1,5 +1,6 @@
 // @flow
 
+import Abilities from '../../common/esportsAttributes.cjs';
 import {PHASE, PLAYER, g} from '../../common';
 import {finances, player} from '../core';
 import {idb} from '../db';
@@ -181,9 +182,12 @@ async function updateCustomizePlayer(
             originalTid = p.tid;
         }
 console.log(p);
+        const nativeAbilities=g.studioProject?.matchEngineVersion===3;
+        if(nativeAbilities){const row=p.ratings[p.ratings.length-1];row.gameplayAttributes=Abilities.read(row,row.pos||p.pos);}
         return {
+            nativeAbilities,
 			//ovrOption: 'ratings',
-			ovrOption: 'OVR',
+			ovrOption: nativeAbilities?'ratings':'OVR',
             appearanceOption,
             godMode: g.godMode,
             originalTid,

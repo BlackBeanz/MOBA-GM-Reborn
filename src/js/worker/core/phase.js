@@ -1,11 +1,14 @@
 // @flow
 
 import _ from 'underscore';
+import Abilities from '../../common/esportsAttributes.cjs';
+import Development from '../../common/developmentSlots.cjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
 import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
+import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
@@ -79,6 +82,7 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
 
 async function newPhasePreseason(conditions: Conditions) {
     const nextYear=g.season+1;
+    if(isModularOnly(g.studioProject))assertModularCalendar(g.studioProject,nextYear,g.gameType);
     const nextProfile=g.studioProject?studio.select(g.studioProject,nextYear,g.gameType):null;
     const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
     if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
@@ -117,7 +121,11 @@ async function newPhasePreseason(conditions: Conditions) {
     }
 
     const teamSeasons = await idb.cache.teamSeasons.indexGetAll('teamSeasonsBySeasonTid', [`${g.season - 1}`, `${g.season}`]);
-    const coachingRanks = new Map(teamSeasons.filter(ts=>ts.season===g.season-1).map(ts=>[ts.tid,ts.expenses?.coaching?.rank]));
+    const previousSeasons=teamSeasons.filter(ts=>ts.season===g.season-1);
+    const coachingRanks = new Map(previousSeasons.map(ts=>[ts.tid,ts.expenses?.coaching?.rank]));
+    const trainingReferences=new Map(previousSeasons.map(ts=>[ts.tid,Development.regularGames(ts)]));
+    const references=[...trainingReferences.values()].filter(n=>n>0).sort((a,b)=>a-b);
+    const typicalTrainingYear=references[Math.floor(references.length/2)]||0;
 
     // Loop through all non-retired players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
@@ -130,9 +138,14 @@ async function newPhasePreseason(conditions: Conditions) {
             experience.games+=row.gp||0;
             for(const c of row.championStats||[])experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));
         }
+        if(g.studioProject?.matchEngineVersion===3){
+            experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
+        }
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
+        if(g.studioProject?.matchEngineVersion===3){const row=p.ratings[p.ratings.length-1];if(row.gameplayAttributeVersion!==Abilities.version||!Abilities.validate(row.gameplayAttributes))throw Error('V3 player development did not produce canonical attributes for player '+p.pid);}
 
+        if(experience.training)p.ratings[p.ratings.length-1].developmentExposure=experience.training;
         // Reuse the history fetched for training instead of reading the cache twice.
         await player.updateValues(p,history.filter(ps=>!ps.playoffs));
 
@@ -195,7 +208,7 @@ async function newPhaseRegularSeason() {
     const split=plan.firstSplit;
     if(split==='Winter')throw Error('Winter career runtime is not active');
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = studio.schedule(g.studioProject, g.season, g.gameType, split, teams);
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
 
   if (g.season > g.startingSeason && (g.autoDeleteUnnotableRetiredPlayers || g.studioCareerLedger?.length)) {
@@ -754,7 +767,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 
 async function newPhaseSecondHalf() {
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = studio.schedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
 
 		await league.setGameAttributes({seasonSplit: 'Summer'});
 		await league.setGameAttributes({playoffType: ''});

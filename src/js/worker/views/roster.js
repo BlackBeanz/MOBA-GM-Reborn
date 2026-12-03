@@ -1,6 +1,7 @@
 // @flow
 
 import {PHASE, g} from '../../common';
+import Development from '../../common/developmentSlots.cjs';
 import {season, team, trade} from '../core';
 import {idb} from '../db';
 import type {UpdateEvents} from '../../common/types';
@@ -10,7 +11,7 @@ async function updateRoster(
     updateEvents: UpdateEvents,
     state: any,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('watchList') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
+    if (updateEvents.includes('watchList') || updateEvents.includes('teamFinances') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
         const vars: any = {
             abbrev: inputs.abbrev,
             season: inputs.season,
@@ -86,6 +87,10 @@ async function updateRoster(
                 idb.cache.players.indexGetAll('playersByTid', inputs.tid),
             ]);
             const payroll = (await team.getPayroll(inputs.tid))[0];
+            const club=await idb.cache.teams.get(inputs.tid);
+            vars.developmentEnabled=g.studioProject?.matchEngineVersion===3;
+            vars.coachingBudget=club?.budget?.coaching?.amount??0;
+            vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
 
             // numGamesRemaining doesn't need to be calculated except for g.userTid, but it is.
             let numGamesRemaining = 0;
@@ -108,7 +113,7 @@ async function updateRoster(
                 numGamesRemaining,
             });
 		///	console.log(players);
-            players.sort((a, b) => a.rosterOrder - b.rosterOrder);
+            players=Development.order(players);
 		//	console.log(players);
             // Add untradable property
             players = trade.filterUntradable(players);

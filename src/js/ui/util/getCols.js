@@ -3,6 +3,7 @@
 /* eslint quote-props: "off" */
 
 import {helpers} from '../../common';
+import Abilities from '../../common/esportsAttributes.cjs';
 import Scouting from './scoutingRatings.cjs';
 import type {SortOrder, SortType} from '../../common/types';
 
@@ -806,9 +807,10 @@ const cols: {
     },
 };
 
+for(const [key,label,description] of Abilities.fields)cols['ability:'+key]={desc:description,title:label,sortSequence:['desc','asc'],sortType:'number'};
 for (const key of Object.keys(cols)) {
     const rating = Scouting.byColumn[key];
-    cols[key].title = rating ? rating.label : key.replace('rating:', '');
+    if(!key.startsWith('ability:'))cols[key].title = rating ? rating.label : key.replace('rating:', '');
     if (rating) cols[key].desc = rating.description;
 }
 

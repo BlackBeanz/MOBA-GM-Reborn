@@ -1,4 +1,5 @@
 import classNames from 'classnames';
+import Development from '../../common/developmentSlots.cjs';
 import React from 'react';
 import DropdownButton from 'react-bootstrap/lib/DropdownButton';
 import MenuItem from 'react-bootstrap/lib/MenuItem';
@@ -106,7 +107,7 @@ PlayingTime.propTypes = {
     p: React.PropTypes.object.isRequired,
 };
 
-const ReorderHandle = SortableHandle(({i, pid, selectedPid}) => {
+const ReorderHandle = SortableHandle(({i, pid, selectedPid, developmentSlots}) => {
     let backgroundColor = 'rgb(91, 192, 222)';
     if (selectedPid === pid) {
         backgroundColor = '#d9534f';
@@ -120,7 +121,8 @@ const ReorderHandle = SortableHandle(({i, pid, selectedPid}) => {
         backgroundColor = 'rgb(66, 139, 202)';
     }
 
-    return <td className="roster-handle" style={{backgroundColor}} />;
+    if(selectedPid===undefined&&Development.slot(i,developmentSlots)==='development')backgroundColor='#b68b38';
+    return <td className="roster-handle" title={Development.slot(i,developmentSlots)} style={{backgroundColor}} />;
 });
 
 ReorderHandle.propTypes = {
@@ -130,16 +132,18 @@ ReorderHandle.propTypes = {
 };
 
 const RosterRow = SortableElement(clickable(props => {
-    const {clicked, editable, i, p, season, selectedPid, showTradeFor, toggleClicked} = props;
+    const {clicked, editable, i, p, season, selectedPid, showTradeFor, toggleClicked, developmentSlots, developmentEnabled} = props;
+    const development=developmentEnabled&&season===g.season&&Development.slot(i,developmentSlots)==='development';
     return <tr
         key={p.pid}
         className={classNames({separator: i === 4, warning: clicked, "rb-roster-starter":season===g.season&&i<5})}
         data-pid={p.pid}
+        style={development?{boxShadow:'inset 3px 0 #b68b38'}:undefined}
     >
-        {editable ? <ReorderHandle i={i} pid={p.pid} selectedPid={selectedPid} /> : null}
+        {editable ? <ReorderHandle i={i} pid={p.pid} selectedPid={selectedPid} developmentSlots={developmentSlots} /> : null}
 
         <td onClick={toggleClicked}>
-            <PlayerIdentity p={p}/>
+            <PlayerIdentity p={p}/>{development?<small style={{color:'inherit',borderBottom:'2px solid #b68b38'}}>Development · 65%</small>:null}
         </td>
         <td onClick={toggleClicked}>{p.ratings.pos}</td>
         <td onClick={toggleClicked}>{p.age}</td>
@@ -189,7 +193,7 @@ RosterRow.propTypes = {
     showTradeFor: React.PropTypes.bool.isRequired,
 };
 
-const TBody = SortableContainer(({editable, players, season, selectedPid, showTradeFor}) => {
+const TBody = SortableContainer(({editable, players, season, selectedPid, showTradeFor, developmentSlots, developmentEnabled}) => {
     return <tbody id="roster-tbody">
         {players.map((p, i) => {
             return <RosterRow
@@ -201,6 +205,8 @@ const TBody = SortableContainer(({editable, players, season, selectedPid, showTr
                 season={season}
                 selectedPid={selectedPid}
                 showTradeFor={showTradeFor}
+                developmentSlots={developmentSlots}
+                developmentEnabled={developmentEnabled}
             />;
         })}
     </tbody>;
@@ -253,7 +259,7 @@ class Roster extends React.Component {
     }
 
     render() {
-        const {abbrev, editable, payroll, players, salaryCap, season, showTradeFor, t, godMode, maxRosterSize} = this.props;
+        const {abbrev, editable, payroll, players, salaryCap, season, showTradeFor, t, godMode, maxRosterSize, developmentEnabled=false, developmentSlots=0, coachingBudget=0} = this.props;
 
         setTitle(`${t.region} Roster - ${season}`);
 
@@ -289,8 +295,9 @@ class Roster extends React.Component {
             <div className="rb-metrics"><Metric label="Roster size" value={players.length} detail={current?Math.max(0,maxRosterSize-players.length)+' open places':'Recorded season players'}/><Metric label="Eligibility region" value={t.country||'—'}/>{current?<Metric label="Local starters" value={starterCount+'/'+Math.min(5,playersSorted.length)} detail="Current ordered lineup"/>:null}{current?<Metric label="Annual payroll" value={helpers.formatCurrency(payroll,'K')}/>:null}</div>
             <section className="rb-panel rb-profile-section"><div className="rb-section-head"><h2>Season record</h2><a href={helpers.leagueUrl(['team_history',abbrev])}>Club history ↗</a></div><div className="rb-form-strip"><span className="rb-role">{g.bothSplits?'Spring '+(t.seasonAttrs?.wonSpring??'—')+'–'+(t.seasonAttrs?.lostSpring??'—'):'Season '+(t.seasonAttrs?.wonSummer??t.seasonAttrs?.won??'—')+'–'+(t.seasonAttrs?.lostSummer??t.seasonAttrs?.lost??'—')}</span>{g.bothSplits?<span className="rb-role">Summer {t.seasonAttrs?.wonSummer??'—'}–{t.seasonAttrs?.lostSummer??'—'}</span>:null}</div></section>
             {current?<section className="rb-panel rb-lineup"><div className="rb-section-head"><h2>Starting five</h2>{editable?<a href={helpers.leagueUrl(['free_agents'])}>Recruitment ↗</a>:null}</div><StarterCards players={playersSorted} region={t.country}/></section>:null}
+            {current&&developmentEnabled?<section className="rb-panel rb-lineup"><div className="rb-section-head"><h2>Development roster</h2><a href={helpers.leagueUrl(['team_finances',abbrev])}>Coaching budget ↗</a></div><div className="rb-form-strip"><span className="rb-role">{Math.min(developmentSlots,Math.max(0,playersSorted.length-5))}/{developmentSlots} assigned</span><span className="rb-role">65% training</span><span className="rb-role">Reserves: 35%</span></div>{developmentSlots>0?<div className="rb-starter-grid" style={{marginTop:12}}>{Array.from({length:developmentSlots},(_,i)=>{const p=playersSorted[5+i];return <div key={i} className="rb-starter-card" style={{borderTop:'3px solid #b68b38'}}><div className="rb-starter-top"><span>DEV {i+1}</span><small>65% training</small></div>{p?<div><PlayerIdentity p={p} region={t.country}/><div className="rb-starter-values"><span>POS <b>{p.ratings?.pos}</b></span><span>OVR <b>{p.ratings?.ovr??'—'}</b></span><span>POT <b>{p.ratings?.pot??'—'}</b></span></div></div>:<p className="text-muted">Open development position</p>}</div>;})}</div>:<p className="text-muted">No development positions funded.</p>}<p className="small text-muted" style={{marginTop:10}}>{developmentSlots<Math.min(4,Math.max(0,maxRosterSize-5))?'Next slot at '+helpers.formatCurrency(Development.thresholds[developmentSlots]/1000,'K')+' annual coaching budget. ':'Development capacity at its current limit. '}{editable?'Drag contracted players below the starting five to assign training. ':'Positions are assigned by roster order.'} Development positions count toward the normal roster limit.</p></section>:null}
             <section className="rb-panel"><div className="rb-section-head"><h2>{current?'Full roster & lineup order':'Historical roster'}</h2>{editable?<button className="btn btn-default" onClick={handleAutoSort}>Auto sort roster</button>:null}</div>
-            {editable?<p className="small text-muted">Drag the row handles to change the starting five and reserve order. The first five rows are starters.</p>:null}
+            {editable?<p className="small text-muted">Drag the row handles to assign the starting five{developmentEnabled?', gold development rows, and reserves':', followed by reserves'}.</p>:null}
             <div className="table-responsive">
                 <table className="table table-striped table-condensed table-hover rb-roster-table">
                     <thead>
@@ -320,6 +327,8 @@ class Roster extends React.Component {
                     </thead>
                     <TBody
                         players={playersSorted}
+                        developmentSlots={developmentSlots}
+                        developmentEnabled={developmentEnabled}
                         editable={editable}
                         onSortEnd={this.handleReorderDrag}
                         onSortStart={onSortStart}

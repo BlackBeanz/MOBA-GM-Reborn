@@ -2,6 +2,7 @@
 
 /* eslint-disable import/first */
 import api from './api';
+import {BUILD_ID,supportedEngineVersions} from '../common/runtimeBuild.mjs';
 import * as common from '../common';
 import * as core from './core';
 import * as db from './db';
@@ -14,6 +15,7 @@ self.bbgm = Object.assign({}, common, core, db, util);
 
 // God damn this function is ugly, clean up! Can probably share with ui.
 util.promiseWorker.register(([name, ...params], hostID) => {
+    if(name==='runtimeBuild')return {buildId:BUILD_ID,engineVersions:supportedEngineVersions};
     const conditions = {
         hostID,
     };

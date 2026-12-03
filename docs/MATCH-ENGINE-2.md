@@ -1,0 +1,158 @@
+# Match Engine 2.0 — calibration foundation
+
+Experimental branch from feature/modular-only. Phase 2 introduced V2 pacing. The current staged rewrite is engine version 3. Fresh built-in presets on this experimental branch activate V3; existing projects retain their recorded version (absent means V1).
+
+## Dataset
+
+Use the separately supplied `mobagm_professional_benchmarks.json` (schema_version 1), generated from the user-supplied Oracle's Elixir CSV archive. Keep raw data and full derived benchmark outside the runtime bundle. The archive covers 2014–2020 and 2022–2026; 2021 is missing, 2026 is partial. The benchmark includes descriptive annual, league, role and patch distributions. It is not a training/holdout split. League coverage varies. Some historical columns may use zero placeholders; in particular, the 2014 dragon and vision-score values should not be interpreted as actual absence of those mechanics. Inspect source coverage before fitting.
+
+## Commands
+
+From the repository root, put the benchmark file and optional exported save outside the repository or in an ignored local directory:
+
+```sh
+npm run calibrate:matches -- save /path/to/benchmarks.json 2023 /path/to/league.json
+npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000
+npm test
+```
+
+The first command evaluates retained games for the selected year, not all career matches. The second calls the current fast engine with fixed seeds and repeatable synthetic rosters. Its year is the comparison target only; it does NOT change runtime game rules or simulate authentic historical rosters. Keep these two samples separate. Outputs include counts, population SD, interpolated percentiles, signed deltas, relative deltas (when defined), and integrity issues. Missing target years fail explicitly. No calibration threshold is enforced yet.
+
+Legacy fields are normalized in the validator: fg = kills, fga = deaths, fgp = assists, tp = CS, drb = dragons, tov = Barons, pf = towers. Team gold is not compared because current trb is a simplified generated proxy; vision and inhibitor placeholders are excluded. Blue side is not inferred from home/away. Real-world zero placeholders in older source columns require review.
+
+## Initial 2023 reference
+
+| Metric | League 44 (2536 games) | Professional (11097 games) |
+|---|---:|---:|
+| Duration mean, minutes | 29.9832 | 31.2496 |
+| Duration population SD | 3.2189 | 5.5951 |
+| Total kills mean | 31.5840 | 28.3214 |
+| Total kills population SD | 5.8782 | 9.3368 |
+| Absolute kill difference mean | 7.1108 | 10.3009 |
+| Winner fewer kills | 8.08% | 3.5325% |
+
+## Implementation sequence
+
+1. Establish benchmark schema, save audit and deterministic synthetic comparison.
+2. Create independent, opt-in versioned gameplay profile and pacing/combat model; keep legacy default and deterministic serial/parallel parity.
+3. Calibrate joint distributions of duration, combat, economy, objectives and wins using real data split by game ID or time. Validate on untouched holdout samples; never treat these descriptive summaries as fitted coefficients or independent validation.
+4. Add era-aware champion pools and drafts, tactical identities and role-level resource allocation, followed by vision and late-game systems.
+5. Validate real roster simulations, replay consistency, save/resume, and performance on mobile and desktop before considering integration with develop.
+
+The synthetic fixture is deliberately small and cannot establish realistic upset rates or regional balance. Match data only measures associations, not causal mechanics. Do not tune a statistic independently in a way that violates kill/death conservation, objective supply or winner/replay consistency.
+
+## Pacing and combat V2 prototype
+
+For the historical V2 pacing prototype set `studioProject.matchEngineVersion` to 2 in an exported project/save for subsequent games. Version 1 or absent retains the legacy engine. New V2 match records contain `matchFlow.engineVersion: 2`; existing records are not rewritten. A mixed-version save should not be treated as a pure V2 sample. The fast batch worker receives the version with each game. The CLI supports explicit version selection:
+
+```sh
+npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 1
+npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 2
+```
+
+The prototype retains the existing stage-based winner probability; it adds a skewed duration model, shared fight intensity, and a kill margin tied to realized mid/late control. Existing player attribution and objective logic remain in place. This is NOT a new economy model, historical ruleset or independently simulated timeline. Parameters are preliminary estimates against the 2023 aggregate targets, not coefficients fitted to a holdout dataset.
+
+A local component-only check reused 5,067 archived stage states from League 44 and 45 with neutral tactical modifiers and an independent deterministic random stream. It produced mean duration 31.149 min (SD 5.583), mean total kills 28.180 (SD 9.283), mean absolute margin 10.250, 4.381% winners with fewer kills, and 6.256% games over 40 min. This is a conditional resampling check, not a full engine run, not held-out professional validation. Full browser and multi-season tests are required before promotion.
+
+## Version 3: shared staged match simulation
+
+The runtime used for regular-season and modular tournament jobs now supports engine version 3. It generates farm, combat, objectives and gold in three bounded stages (0–10, 10–15, 15–end minutes). Economic leads affect subsequent control. Victory is resolved from final control, resources, kills and map progression rather than selecting a winner before the statistics. Objectives use shared spawn opportunities for a preliminary 2023 reference ruleset. A successful closing team has at least three lane towers and two nexus towers. Player gold allocation reconciles to the stage-generated team economy; trb remains gold in thousands for compatibility. This is an aggregate simulation, not a tick-accurate reproduction of League. Existing live replays remain estimated timelines derived from totals; checkpoint values are not reconstructed replay events.
+
+### Attribute adapter
+
+New gameplay attributes are optional fields on the active rating row's `gameplayAttributes` object: mechanics, laning, teamfighting, farming, macro, objectiveControl, consistency, teamwork (0–100). These are provisional dimensions, not a completed player development or scouting redesign. Missing dimensions fall back to OVR. Explicit attributes drive baseline ability, stage control, farm, kill/death/assist allocation and variance. The worker strips its temporary attribute object from the result. Existing ratings, player contracts, draft logic and career records are not migrated. A later attributes project must implement generation, growth, scouting, UI, training and migration before these fields are authoritative for management decisions.
+
+### Environment settings
+
+Studio sidebar → Match Engine → Staged simulation (experimental). Select Entire career, Tier ID, Division ID or Competition ID. Blank inherits; 1.00 is neutral. The project persists `matchEngineVersion:3` and optional `matchTuning`. Precedence for each individual field is global → shared tier → shared division → explicit competition. Mixed-tier matches do not inherit either team's tier-specific modifier, unless a tournament override applies. Untiered divisions resolve to tier ID 1; use actual topology tier IDs (not the displayed tier level). Current team division determines the tier after promotion/relegation. Separate competition overrides resolve from the active fixture owner, including concurrent cups. Configuration is currently project-wide (not historical-era-specific).
+
+| Field | Range | Effect |
+|---|---|---|
+| statScale | 0.50–1.50 | Overall combat and farm volume; gold responds to those resources |
+| killRate | 0.50–1.60 | Combat frequency independent of farm |
+| farmRate | 0.65–1.25 | CS generation independent of kill frequency |
+| durationScale | 0.75–1.35 | Closing time, subject to 16–65 minute bounds |
+| volatility | 0.60–1.60 | Stage performance uncertainty |
+| objectiveRate | 0.65–1.25 | Tower and neutral objective capture opportunities |
+
+Illustrative configuration (not fitted):
+```json
+{
+  "matchEngineVersion": 3,
+  "matchTuning": {
+    "default": {"statScale": 1},
+    "tiers": {"2": {"killRate": 1.15, "farmRate": 0.90, "volatility": 1.15}},
+    "competitions": {"academy-cup": {"killRate": 1.20}}
+  }
+}
+```
+
+Use actual competition IDs, not competition names. These multipliers never directly modify player ratings or rescale final box scores. They are applied inside the simulation before outcome resolution. Unconfigured projects remain neutral; no automatic lower-tier penalties were selected.
+
+2023 empirical relative kill-rate reference from the supplied Oracle's Elixir benchmark (ratio of mean kills/minutes, lower league versus corresponding top league):
+
+| Pair | Top games | Lower games | Relative kills/min |
+|---|---:|---:|---:|
+| LCS / NACL | 264 | 860 | 1.227 |
+| LCK / LCKC | 487 | 499 | 1.126 |
+| CBLOL / CBLOLA | 242 | 248 | 1.062 |
+| LJL / LJLA | 258 | 91 | 1.204 |
+| LFL / LFL2 | 242 | 249 | 1.195 |
+| LPL / LDL | 755 | 848 | 1.096 |
+
+These ratios illustrate the need for regional and tier variation, but are not independent estimates of player skill or fitted multipliers. Apply only after calibrating a corresponding top-tier profile; actual league coverage varies.
+
+### Preliminary full fast-engine check
+
+A 3,000-game synthetic fixture with varying team and player strengths, alternate deterministic seeds, draft stage differences and neutral tactics yielded zero integrity failures. The revised staged engine and professional 2023 targets:
+
+| Metric | V3 synthetic | Professional 2023 |
+|---|---:|---:|
+| Duration mean | 31.49 | 31.25 |
+| Duration SD | 5.60 | 5.60 |
+| Total kills mean | 28.10 | 28.32 |
+| Total kills SD | 10.46 | 9.34 |
+| Absolute kill difference mean | 8.58 | 10.30 |
+| Winners with fewer kills | 8.17% | 3.53% |
+| Winners behind in gold at 15 min | 13.93% | 25.17% |
+| Team gold | 56,656 | 56,730 |
+| Dragons/team | 2.13 | 2.16 |
+| Barons/team | 0.72 | 0.74 |
+| Towers/team | 5.62 | 6.03 |
+| Heralds/team | 0.98 | 0.99 |
+
+Paired synthetic runs using statScale 0.8, 1.0 and 1.2 generated 22.53, 28.10 and 33.66 combined kills per game, and mean gold/team of 50,718, 56,656 and 62,581. This confirms control responsiveness, not empirical academy calibration. No gold reconciliation failures in those runs. The synthetic sample is not a true held-out professional evaluation. Kill dominance, comeback frequency, extreme imbalance, role attribution and objective progression need further calibration. Existing replay timeline remains estimated, and era-specific objectives are not yet modeled. Strong explicit attribute gaps produced near-certain wins in the synthetic test and require calibration against actual team strength before the rating migration.
+
+Use `npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 3` or `npm run calibrate:matches -- save /path/to/benchmarks.json 2023 /path/to/league.json 3`. The final argument filters retained saves to the specified engine version when provided; the report includes per-version counts. V3 regular and competition records persist engine version, gold leads at 10 and 15 minutes and at the end, and resolved tuning. Only V3 records are eligible for meaningful gold and Herald benchmark comparisons. This check is read-only; no existing save is rewritten.
+
+## Player ability model (first native rating phase)
+
+Engine version 3 careers now store `gameplayAttributes` and `gameplayAttributeVersion:1` on the active rating row. The eight canonical abilities are role-weighted into overall. All weights are provisional, not fitted to match-level player data. Player initial talent and natural role still originate from the established roster generator; the translated ability vector is centered on the legacy OVR and given small specialty variation. Existing imported active non-retired rows are initialized from legacy data or existing explicit abilities; historical rows remain untouched. Previously running V3 saves translate on match load and persist the new row at the next annual development cycle.
+
+The shared model is `src/js/common/esportsAttributes.cjs`. Annual V3 development uses age, headroom to potential, coaching and prior-season native player-stat participation (currently not the separate competition ledger). Mechanical ability declines sooner than macro and teamwork. Potential, MMR, champion mastery, recruitment and contracts continue to use the existing management infrastructure with updated overall ability. Legacy keys remain stored, with approximate deltas maintained for remaining compatibility surfaces. They are not deleted. V3 preserves natural roles rather than randomly reassigning them with the legacy position classifier. Automatic role retraining, ability-specific training, prospect ceilings, team cohesion, separate injury resistance and an empirical player-aging fit are still future work. Do not assume the provisional development coefficients reproduce real career outcomes.
+
+The player detail page and rating directory show the new abilities; historical legacy estimates are translated at read time. Worker-side scouting fuzz is applied to ability estimates using the established scouting budget and God Mode rules. Native editing in God Mode supports individual abilities and OVR boosts; it preserves learned champion mastery. Other management pages and Studio roster editing may still show legacy compatibility fields.
+
+Validation: a seeded synthetic migration check over 10,000 rating rows across all five roles preserved every starting OVR. Generated specialty variation had a mean OVR difference of -0.0048. In a component-level career curve check, 1,000 simulated players per condition began with eight 55 ratings and fixed potential 85; at age 25 regular players with better coaching averaged 77.39 OVR versus 68.32 for reserves with weaker coaching. These are illustrative model results, not a full offseason/league test or independently validated career curves.
+
+Prior V3 CI passed (run 47052121737). A fresh CI run and multi-season save/export test are required for the player overhaul before promotion.
+
+## Activation safeguard (League 47, 2028 preseason)
+
+League 47 requested numeric engine V3, but all 2,552 retained games and 11,830 player rating rows lack the V3 and native-rating markers. Its five-year results cannot validate the new model. Inspection found an unversioned UI/worker asset path and reusable SharedWorker, a plausible mixed-deployment failure; the save cannot establish the exact cause.
+
+Each build now injects a unique ID into all bundles, writes gen/runtime-build.json, versions bootstrap/UI/worker requests, and verifies the main worker before opening the database. The build executes a V3 game against the actual compiled simulation-worker bundle before replacing a previous working build. Parallel worker results are checked against their build and requested engine; invalid results are discarded and recomputed with verified serial simulation. The main worker independently checks every batch before persisting results. V3 requires actual gold checkpoints. Match records store engineVersion and buildId; the club dashboard displays the requested version, current build and first verified match of the season. Annual V3 development asserts canonical native ability rows. No match tuning or player-pool coefficients changed.
+
+Smoke test:
+1. Close every game tab (including any old deployment tabs on the same origin). Build the latest feature/match-engine-2 checkout and deploy the complete build directory together; do not mix individual assets. Reopen with a hard refresh. Never clear IndexedDB or site data.
+2. Start a fresh built-in V3 preset. Simulate one regular-season batch. The club dashboard should show Match engine V3 and a verified match ID. Check that the build ID matches gen/runtime-build.json. Export games, players and game attributes.
+3. Run `npm run verify:engine -- /path/to/save.json 2023` (choose the actual season). Require retainedGames > 0, incorrectEngineGames=0, missingGoldTelemetry=0, nativeRatingRows= signedPlayers, both verification flags true. For an older career, mixed historical engine records remain mixed; prefer fresh test careers.
+4. Simulate through one modular competition and one annual transition, re-export, and check those seasons separately. Only after those pass, repeat a five-year test. Older results are not retroactively relabeled.
+
+The new protection is not proof of a successful real browser deployment. The build-specific SharedWorker must not be used concurrently with an older worker on the same IndexedDB database; close old tabs first. The separate player-identity branch is not merged here.
+
+## Coaching-funded development roster (V3)
+
+The first five ordered players remain starters. The next funded positions are gold-accented development slots; remaining contracted players are reserves. Capacity is 0–4 slots, one per 10,000 internal annual coaching budget units, capped at maxRosterSize minus five. These are training assignments, not additional contract capacity or academy teams. Drag roster rows to assign them; automatic sorting keeps the normal starting five and prioritizes reserve upside when slots are funded. The budget editor previews capacity.
+
+During each successfully saved regular-season game, players receive training credit (actual starter 1.0, assigned development player 0.65, ordinary reserve 0.35). Accumulate per-player counts in developmentTraining with season; no fictional games, kills, champion experience or role appearances are awarded. Annual development uses the weighted rate relative to the prior club's regular schedule (or median prior schedule for departed players), with the existing exposure ceiling of 1.2. Only the learning term is scaled, not independent aging and variance. Historical rating rows retain developmentExposure for auditing. No retroactive training is invented for older saves; no recorded opportunities retains the previous participation-based fallback. Training currently counts regular-season games only; tournament-only experience and detailed training histories remain future work. Midseason budget and lineup changes affect subsequent credits. Existing roster limits, free-agent generation, retirement, salary rules and match outcome coefficients remain unchanged. Thresholds and percentages are provisional.

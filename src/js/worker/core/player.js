@@ -1,6 +1,8 @@
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
+import Abilities from '../../common/esportsAttributes.cjs';
+const nativeAbilities=()=>g.studioProject?.matchEngineVersion===3;
 import StudioIdentity from '../../../editor/identity.js';
 import RosterModel from '../../../editor/roster-model.js';
 import Live from '../../../editor/live-tournament.js';
@@ -67,6 +69,7 @@ function limitRating(rating: number): number {
 }*/
 
     function ovr(ratings: PlayerRatings): number {
+        if(nativeAbilities()&&Abilities.validate(ratings.gameplayAttributes))return Abilities.overall(ratings.gameplayAttributes,ratings.pos);
         ////return Math.round((ratings.hgt + ratings.stre + ratings.spd + ratings.jmp + ratings.endu + ratings.ins + ratings.dnk + ratings.ft + ratings.fg + ratings.tp + ratings.blk + ratings.stl + ratings.drb + ratings.pss + ratings.reb) / 15);
 
 
@@ -736,7 +739,7 @@ function develop(
 				val = -3+(p.ratings[r].reb-100)/100; //was 10 // was 5 // was 25
 			}		*/
 				//console.log(JSON.stringify(p.ratings[r]));
-            baseChange = calcBaseChange(age, p.ratings[r].pot - p.ratings[r].ovr);
+            if(!nativeAbilities())baseChange = calcBaseChange(age, p.ratings[r].pot - p.ratings[r].ovr);
 
 			//console.log(baseChange);
 			//console.log(coachingRank);
@@ -744,8 +747,13 @@ function develop(
             // Better coaching boosts improvement and moderates decline. Playing time matters for prospects.
             const previousOverall=p.ratings[r].ovr;
             const multiplier=developmentMultiplier(age,coachingRank,g.numTeams,experience===null||experience.games>=8);
-            baseChange *= baseChange>=0?multiplier:1/multiplier;
+            if(!nativeAbilities())baseChange *= baseChange>=0?multiplier:1/multiplier;
 			//	console.log(JSON.stringify(p.ratings[r]));
+            if(nativeAbilities()){
+                const row=p.ratings[r],role=p.pos||row.pos;
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
+                Abilities.apply(row,next,role,{mirrorDelta:true});
+            }else{
             // Ratings that can increase a lot, but only when young. Decrease when old.
 //            ratingKeys = ["stre", "dnk", "blk", "stl"];
             if (age > 23 && !g.retirementPlayers) {
@@ -777,6 +785,7 @@ function develop(
 //console.log([age, p.ratings[r].pot - p.ratings[r].ovr, ovr(p.ratings[r]) - p.ratings[r].ovr])
             // Update overall and potential
             p.ratings[r].ovr = ovr(p.ratings[r]);
+            }
             p.ratings[r].pot = limitRating(p.ratings[r].pot - 1 + Math.round(random.realGauss(0, 2)));
             if (p.ratings[r].ovr > p.ratings[r].pot || age > 25) {
                 p.ratings[r].pot = p.ratings[r].ovr;
@@ -893,7 +902,7 @@ function develop(
 			// or allows just one position change, OK for now I guess.
             p.ratings[r].pos = p.pos;
         } else {
-			if (g.yearPositionChange) {
+			if (g.yearPositionChange && !nativeAbilities()) {
 				p.ratings[r].pos = pos(p.ratings[r]);
 				p.pos = p.ratings[r].pos;
 			} else {
@@ -907,6 +916,7 @@ function develop(
 
 			//	console.log(r);
 	//	console.log(JSON.stringify(p.ratings[r]));
+        if(nativeAbilities())p.ratings[r].skills=skills(p.ratings[r]);
         return p;
     }
 
@@ -927,6 +937,14 @@ function bonus(p: Player | PlayerWithoutPid, amount: number) {
 
     const r = p.ratings.length - 1;
 
+    if(nativeAbilities()){
+        const row=p.ratings[r],role=p.pos||row.pos;
+        row.pot=limitRating(row.pot+amount);
+        Abilities.apply(row,Abilities.adjust(Abilities.read(row,role),amount),role,{mirrorDelta:true});
+        if(age>22)row.pot=row.ovr;
+        row.skills=skills(row);
+        return;
+    }
     const ratingKeys = ['stre', 'spd', 'jmp', 'endu', 'ins', 'dnk', 'ft', 'fg', 'tp', 'blk', 'stl', 'drb', 'pss', 'reb', 'pot'];
     for (let i = 0; i < ratingKeys.length; i++) {
         const key = ratingKeys[i];
@@ -1934,6 +1952,9 @@ function addRatingsRow(
     scoutingRank: number,
 ) {
     const newRatings = Object.assign({}, p.ratings[p.ratings.length - 1]);
+    delete newRatings.developmentExposure;
+    if(newRatings.gameplayAttributes)newRatings.gameplayAttributes={...newRatings.gameplayAttributes};
+    if(nativeAbilities())Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);
     newRatings.season = g.season;
     newRatings.seasonSplit = g.seasonSplit;
 
@@ -2923,6 +2944,7 @@ function generate(
 
 		p.ratings[0].pos = pos(p.ratings[0]);// Position (TOP,MID,JGL,ADC,SUP)
         p.pos = p.ratings[0].pos;
+        if(nativeAbilities())Abilities.apply(p.ratings[0],Abilities.generate(p.ratings[0],p.pos),p.pos);
 //console.log(p.ratings);
       //  p.pos2 = pos2(p.ratings[0]);  // Position (PG, SG, SF, PF, C, G, GF, FC)
 

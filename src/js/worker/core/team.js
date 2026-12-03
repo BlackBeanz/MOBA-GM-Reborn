@@ -4,6 +4,7 @@ import _ from 'underscore';
 import {evaluateRosterTrade,performanceIndex,regionalStarterOverride} from './tradeValuation.mjs';
 import {rosterNeeds} from './fastData.mjs';
 import {lineupOrder} from './gameplay.mjs';
+import Development from '../../common/developmentSlots.cjs';
 import Coaching from '../../common/coachingPlan.cjs';
 import Tactics from '../../common/teamTactics.cjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -484,7 +485,7 @@ async function rosterAutoSort(tid: number) {
     let players = helpers.deepCopy(playersFromCache);
     players = await idb.getCopies.playersPlus(players, {
         attrs: ["pid", "valueNoPot", "valueNoPotFuzz","valueMMR"],
-        ratings: ["pos"],
+        ratings: ["pos","ovr","pot"],
         season: g.season,
         showNoStats: true,
         showRookies: true,
@@ -503,6 +504,13 @@ async function rosterAutoSort(tid: number) {
     const quota=g.regionalRestrictions?regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season):null;
     const eligibility=new Map(playersFromCache.map(p=>[p.pid,p.born?.loc]));
     players = lineupOrder(positions,players.map(p=>eligibility.get(p.pid)===g.teamCountryCache?.[tid]),quota??0).map(i => players[i]);
+    if(g.studioProject?.matchEngineVersion===3&&players.length>5){
+        const club=await idb.cache.teams.get(tid);
+        if(Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize)>0){
+            const score=p=>Number(p.ratings.pot||0)+Math.max(0,Number(p.ratings.pot||0)-Number(p.ratings.ovr||0))*.75;
+            players=[...players.slice(0,5),...players.slice(5).sort((a,b)=>score(b)-score(a)||a.pid-b.pid)];
+        }
+    }
 
 	//console.log(players.length);
     for (let i = 0; i < players.length; i++) {

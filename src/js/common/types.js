@@ -527,6 +527,8 @@ export type PlayerInjury = {
 export type PlayerSkill = '3' | 'A' | 'B' | 'Di' | 'Dp' | 'Po' | 'Ps' | 'R';
 
 export type PlayerRatings = {
+    gameplayAttributes?: {[key: string]: number},
+    gameplayAttributeVersion?: number,
     blk: number,
     dnk: number,
     drb: number,

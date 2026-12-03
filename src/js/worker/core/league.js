@@ -1,4 +1,6 @@
 // @flow
+import Abilities from '../../common/esportsAttributes.cjs';
+import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
 import backboard from 'backboard';
 import defaultTeams from '../../common/defaultLeagueTeams.cjs';
@@ -9,6 +11,7 @@ import RosterModel from '../../../editor/roster-model.js';
 import liveTournament from '../../../editor/live-tournament.js';
 import Ecosystem from '../../../editor/ecosystem.js';
 import studio from '../../../editor/engine.js';
+import {isModularOnly,compileModularSeason} from './modularLifecycle.mjs';
 import {startRun} from './simMetrics.mjs';
 import _ from 'underscore';
 import {Cache, connectLeague, idb} from '../db';
@@ -855,6 +858,12 @@ console.log(randomizeRosters);*/
         }
     }
 
+    // Strict careers must be admitted before allocating the league database.
+    if(isModularOnly(studioProject)){
+        const importedYear=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.find(a=>a.key==='season');
+        compileModularSeason(studioProject,importedYear?importedYear.value:startingSeason,typeid,teams);
+    }
+
     g.lid = await idb.meta.leagues.add({
         name,
         tid,
@@ -985,6 +994,8 @@ console.log(randomizeRosters);*/
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
     gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
+    requestedEngineVersion(studioProject);
+    gameAttributes.studioEngineStatus=gameAttributes.studioEngineStatus??null;
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
 
@@ -1644,6 +1655,7 @@ console.log(randomizeRosters);*/
 			}
 			p0 = p;
             var p: any = player.augmentPartialPlayer(p0, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP, mobaGMChampFile);
+            if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);}
 
 
 			//console.log(p);
@@ -2281,6 +2293,10 @@ async function loadGameAttributes() {
     // Shouldn't be necessary, but some upgrades fail http://www.reddit.com/r/BasketballGM/comments/2zwg24/cant_see_any_rosters_on_any_teams_in_any_of_my/cpn0j6w
     if (g.userTids === undefined) { g.userTids = [g.userTid]; }
 
+    // League-specific config must not leak from a previously opened league.
+    if(!gameAttributes.some(a=>a.key==='studioProject'))g.studioProject=null;
+    if(!gameAttributes.some(a=>a.key==='studioEngineStatus'))g.studioEngineStatus=null;
+    requestedEngineVersion(g.studioProject);
     // Set defaults to avoid IndexedDB upgrade
     helpers.keys(defaultGameAttributes).forEach(key => {
         if (g[key] === undefined) {

@@ -1,4 +1,5 @@
 import React from 'react';
+import {BUILD_ID,engineVersion} from '../../common/runtimeBuild.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Navigation from '../components/renaissance.cjs';
 import Presentation from '../components/competitionPresentation.cjs';
@@ -14,6 +15,8 @@ import {NewWindowLink, PlayerNameLabels, PlayoffMatchup, RatingWithChange} from 
 const LeagueDashboard = ({abbrev, ast, astRank, att, cash, completed, confTeams, fg, fga, fgp, fgRank,fgaRank,fgpRank,leagueLeaders, lost, lostSpring, lostSummer, messages, name, oppPts, oppPtsRank, payroll, playoffRoundsWon, playoffsByConference, profit, pts, ptsRank, rank, region, revenue, salaryCap, season, series, seriesTitle, showPlayoffSeries, starters, teamLeaders, trb, trbRank, tp, tpRank, typeCutoff, upcoming, won, wonSpring, wonSummer}) => {
     setTitle('Club overview');
 
+    const requested=engineVersion(g.studioProject),runtime=g.studioEngineStatus;
+    const verified=runtime?.buildId===BUILD_ID&&runtime?.engineVersion===requested&&runtime?.season===g.season;
     const coverage=Navigation.roleCoverage(starters);
     const editions=Live.catalog(g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory,g.studioTournamentPeers);
     const active=Presentation.currentCup(g);
@@ -28,6 +31,7 @@ const LeagueDashboard = ({abbrev, ast, astRank, att, cash, completed, confTeams,
     const rankText=Number.isFinite(rank)&&rank>0?helpers.ordinal(rank)+' in conference':'Not ranked';
     return <div className="rb-club-dashboard">
         <WorkspaceHeader kicker={'CLUB OVERVIEW · '+season} title={region} description={rankText} tid={g.userTid} abbrev={abbrev} actions={<span><a className="btn btn-default" href={helpers.leagueUrl(['roster'])}>Manage roster</a>{' '}<a className="btn btn-default" href={helpers.leagueUrl(['god_mode2'])}>Coaching</a>{' '}<a className="btn btn-primary" href={helpers.leagueUrl(['free_agents'])}>Recruitment</a></span>}/>
+        <div className="rb-panel" role="status"><strong>Match engine V{requested}</strong>{' · '}{verified?'Verified in saved match #'+runtime.verifiedGid:'Awaiting first verified match this season'}<small className="text-muted"> · Build {BUILD_ID.slice(0,12)}</small></div>
         <div className="rb-metrics">
             <div className="rb-metric"><span>{g.gameType>5&&g.seasonSplit==='Spring'?'Spring record':'Summer record'}</span><strong>{g.gameType>5&&g.seasonSplit==='Spring'?`${wonSpring}–${lostSpring}`:`${wonSummer}–${lostSummer}`}</strong><small>{g.gameType>5?(g.seasonSplit==='Spring'?`Summer: ${wonSummer}–${lostSummer}`:`Spring: ${wonSpring}–${lostSpring}`):'Regular season'}</small></div>
             <div className="rb-metric"><span>Annual payroll</span><strong>{helpers.formatCurrency(payroll,'K')}</strong><small><a href={helpers.leagueUrl(['team_finances'])}>Club finances</a></small></div>

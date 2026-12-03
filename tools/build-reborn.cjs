@@ -4,6 +4,8 @@ const path = require('node:path');
 const {performance} = require('node:perf_hooks');
 const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
+const {randomBytes}=require('node:crypto');
+const vm=require('node:vm');
 
 // Flow annotations must be stripped before esbuild reads the original JSX.
 // Do not transpile the simulation's JS to ES5 or transform node_modules.
@@ -52,6 +54,7 @@ async function build() {
     const destination = path.join(root, 'build');
     const backup = path.join(root, 'build-reborn-backup');
     const started = performance.now();
+    const buildId=randomBytes(12).toString('hex');
     await fs.rm(stage, {recursive: true, force: true});
     await fs.mkdir(path.join(stage, 'gen'), {recursive: true});
     try {
@@ -74,7 +77,7 @@ async function build() {
                 platform: 'browser',
                 format: 'iife',
                 target: ['chrome100', 'firefox100', 'edge100', 'safari16'],
-                define: {'process.env.NODE_ENV': '"production"', global: 'globalThis'},
+                define: {'process.env.NODE_ENV': '"production"', global: 'globalThis', __REBorn_BUILD_ID__:JSON.stringify(buildId)},
                 inject: [path.join(root, 'tools/browser-globals.mjs')],
                 loader: {'.js': 'jsx'},
                 jsx: 'transform',
@@ -91,6 +94,20 @@ async function build() {
             await fs.writeFile(path.join(stage, 'gen', `${name}-build.json`), JSON.stringify(result.metafile, null, 2));
         }
         await fs.writeFile(path.join(stage, 'gen/reborn-version.txt'), manifest.version + '\n');
+        await fs.writeFile(path.join(stage,'gen/runtime-build.json'),JSON.stringify({version:manifest.version,buildId,engineVersions:[1,2,3]}));
+        const boot=await fs.readFile(path.join(stage,'boot.js'),'utf8');
+        await fs.writeFile(path.join(stage,'boot.js'),boot.replace('__BUILD_ID_PLACEHOLDER__',buildId).replace('__VERSION_PLACEHOLDER__',manifest.version));
+        const index=await fs.readFile(path.join(stage,'index.html'),'utf8');
+        await fs.writeFile(path.join(stage,'index.html'),index.replace('src="/boot.js"','src="/boot.js?v='+buildId+'"'));
+        // Execute the generated browser simulation bundle, not just its source modules.
+        const {fixture}=await import('./benchmark-sim.mjs');
+        const {pool,jobs}=fixture();const job=jobs()[0];job.game.matchEngineVersion=3;
+        let reply;const context=vm.createContext({self:{postMessage:r=>{reply=r;}},console,performance,setTimeout,clearTimeout,structuredClone});
+        vm.runInContext(await fs.readFile(path.join(stage,'gen/sim-worker.js'),'utf8'),context,{timeout:10000});
+        context.self.onmessage({data:{id:1,chunk:[{index:0,job}],pool}});
+        const matchFlow=reply?.results?.[0]?.result?.matchFlow;
+        if(reply?.buildId!==buildId||matchFlow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(matchFlow[k])))throw Error('Built simulation worker failed V3 smoke test: '+(reply?.error||JSON.stringify(matchFlow)));
+        console.log('Runtime build ID: '+buildId+' · compiled V3 worker verified');
         // Preserve any working build until the replacement is complete.
         try {
             await fs.access(backup);

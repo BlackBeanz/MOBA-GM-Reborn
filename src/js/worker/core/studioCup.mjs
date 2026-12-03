@@ -1,5 +1,6 @@
 /* Isolated tournament bridge: actual game sim, separate stats, native phase lifecycle. */
 import Studio from '../../../editor/engine.js';
+import {competitionRules} from './modularLifecycle.mjs';
 import Live from '../../../editor/live-tournament.js';
 import {prepareMatchWrites} from './competitionMatches.mjs';
 function latest(g){return Live.current(g.studioTournament,g.season,g.seasonSplit);}
@@ -7,7 +8,7 @@ export function active(g){const c=latest(g);return c?.position==='pre'&&c.native
 export function replacesNative(g){return rules(g).replaceNative;}
 export function config(g){return Studio.cup(g.studioProject,g.season,g.gameType,g.seasonSplit);}
 export async function entrants(g,idb){const teams=await idb.cache.teams.getAll();return Promise.all(teams.map(async t=>{const r=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);if(!r)throw Error('Missing season for cup entrant '+t.tid);const suffix=g.seasonSplit==='Spring'?'Spring':'Summer';const w=r['won'+suffix]??r.won??0,l=r['lost'+suffix]??r.lost??0;const label=Live.conferenceLabel(t,g.confs,g.divs);return {tid:t.tid,cid:t.cid,did:t.did,abbrev:t.abbrev,region:t.region,name:t.name,...(label?{regionCode:label.code,conferenceName:label.name}:{}),winp:w+l?w/(w+l):0};}));}
-function rules(g){return Studio.competitionSchedule(g.studioProject,g.season,g.gameType,g.seasonSplit);}
+function rules(g){return competitionRules(g.studioProject,g.season,g.gameType,g.seasonSplit);}
 function archiveFor(g){return Live.storeEdition(g.studioCompetitionArchive,g.studioTournament);}
 function wave(g){const c=active(g);return c?[c,...(g.studioTournamentPeers||[])]:[];}
 function groupRules(g,order,position){const {pre,post}=rules(g);const list=position==='pre'?pre:post,offset=position==='pre'?0:pre.length;const first=list[order-offset];if(!first?.parallelGroup)return [];const result=[];for(let i=order-offset+1;i<list.length&&list[i].parallelGroup===first.parallelGroup;i++)result.push({rule:list[i],order:i+offset});return result;}
