@@ -1470,7 +1470,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const saveStart = performance.now();
         await updateStatus(`Saving ${results.length} matches...`);
         await cbSaveResults(results);
-        if(g.studioEngineStatus?.buildId!==BUILD_ID||g.studioEngineStatus?.engineVersion!==engineVersion||g.studioEngineStatus?.season!==g.season){
+        if(results.length&&(g.studioEngineStatus?.buildId!==BUILD_ID||g.studioEngineStatus?.engineVersion!==engineVersion||g.studioEngineStatus?.season!==g.season)){
             await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:g.season,verifiedGid:results[0].gid}});
         }
         // Both native and Studio matches are persisted before opening the broadcast.
