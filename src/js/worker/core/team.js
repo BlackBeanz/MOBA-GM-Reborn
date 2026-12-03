@@ -857,7 +857,7 @@ async function valueChange(tid,pidsAdd,pidsRemove,dpidsAdd,dpidsRemove,estValues
 async function updateStrategies(reviewPlansOnly=false) {
     const teams = await idb.cache.teams.getAll();
     if(g.studioProject?.matchEngineVersion===3){
-        const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p)=>n+matchReadiness(p),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
+        const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p,i)=>n+matchReadiness(p,['TOP','JGL','MID','ADC','SUP'][i]),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
         for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
             const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
             const d=decideOrganization(roster,settings,reviewPlansOnly?null:record,peerStrength);
@@ -952,7 +952,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 				if (g.userTids.includes(tid) && local.autoPlaySeasons == 0) {
 				} else if (numPlayersOnRoster > 5 || (explicitQuota!==null&&numPlayersOnRoster>=5)) {
                     await rosterAutoSort(tid);
-                    if(explicitQuota!==null)players=await idb.cache.players.indexGetAll('playersByTid',tid);
+                    if(explicitQuota!==null||g.studioProject?.matchEngineVersion===3)players=await idb.cache.players.indexGetAll('playersByTid',tid);
                 }
                 // Do not automatically release contracted imports merely because a new era begins.
                 if(explicitQuota!==null&&players.length>=5){
