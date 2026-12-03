@@ -87,7 +87,6 @@ async function newPhasePreseason(conditions: Conditions) {
     if(isModularOnly(g.studioProject))assertModularCalendar(g.studioProject,nextYear,g.gameType);
     const nextProfile=g.studioProject?studio.select(g.studioProject,nextYear,g.gameType):null;
     const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
-    if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
     if(g.studioProject?.yearDriven)studio.validateEraRoster(g.studioProject,nextYear,g.gameType,await idb.cache.teams.getAll());
     // Resolve promotion before any roster mutations; a missing edition must stop here.
     await nextStructure(g,idb,{preview:true});
@@ -214,7 +213,6 @@ async function newPhaseRegularSeason() {
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
-    if(split==='Winter')throw Error('Winter career runtime is not active');
     const teams = await idb.cache.teams.getAll();
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
@@ -263,7 +261,7 @@ async function newPhaseMSI(conditions: Conditions, liveGameSim?: boolean = false
     if (g.studioProject) {
         await studioCup.preflight(g,idb);
         if (studioCup.replacesNative(g)) {
-            await finances.assessPayrollMinLuxury();
+            if(g.seasonSplit!=='Winter')await finances.assessPayrollMinLuxury();
             await studioCup.startPre(g,idb,season,league);
             return [liveGameSim ? undefined : helpers.leagueUrl(['studio_competitions']), ['teamFinances']];
         }
@@ -630,6 +628,13 @@ console.log(g.confs);
 // add newSeason (create schedule, but no new stats)
 
 async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean = false) {
+    if(g.seasonSplit==='Winter'&&isModularOnly(g.studioProject)){
+        await freeAgents.autoSign();
+        await league.setGameAttributes({seasonSplit:'Spring'});
+        const players=await idb.cache.players.indexGetAll('playersByTid',[PLAYER.FREE_AGENT,Infinity]);
+        for(const p of players){if(p.tid>=0)await player.addStatsRow(p,false);await idb.cache.players.put(p);}
+        return [liveGameSim||local.autoPlaySeasons>0?undefined:helpers.leagueUrl(['event_history',g.season,'Winter']),['playerMovement']];
+    }
 
     await season.doAwardsMSI(conditions);
 
@@ -775,9 +780,10 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 
 async function newPhaseSecondHalf() {
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
+    const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
 
-		await league.setGameAttributes({seasonSplit: 'Summer'});
+		await league.setGameAttributes({seasonSplit: split});
 		await league.setGameAttributes({playoffType: ''});
 
     if (customSchedule) {
