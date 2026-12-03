@@ -136,3 +136,17 @@ The player detail page and rating directory show the new abilities; historical l
 Validation: a seeded synthetic migration check over 10,000 rating rows across all five roles preserved every starting OVR. Generated specialty variation had a mean OVR difference of -0.0048. In a component-level career curve check, 1,000 simulated players per condition began with eight 55 ratings and fixed potential 85; at age 25 regular players with better coaching averaged 77.39 OVR versus 68.32 for reserves with weaker coaching. These are illustrative model results, not a full offseason/league test or independently validated career curves.
 
 Prior V3 CI passed (run 47052121737). A fresh CI run and multi-season save/export test are required for the player overhaul before promotion.
+
+## Activation safeguard (League 47, 2028 preseason)
+
+League 47 requested numeric engine V3, but all 2,552 retained games and 11,830 player rating rows lack the V3 and native-rating markers. Its five-year results cannot validate the new model. Inspection found an unversioned UI/worker asset path and reusable SharedWorker, a plausible mixed-deployment failure; the save cannot establish the exact cause.
+
+Each build now injects a unique ID into all bundles, writes gen/runtime-build.json, versions bootstrap/UI/worker requests, and verifies the main worker before opening the database. The build executes a V3 game against the actual compiled simulation-worker bundle before replacing a previous working build. Parallel worker results are checked against their build and requested engine; invalid results are discarded and recomputed with verified serial simulation. The main worker independently checks every batch before persisting results. V3 requires actual gold checkpoints. Match records store engineVersion and buildId; the club dashboard displays the requested version, current build and first verified match of the season. Annual V3 development asserts canonical native ability rows. No match tuning or player-pool coefficients changed.
+
+Smoke test:
+1. Close every game tab (including any old deployment tabs on the same origin). Build the latest feature/match-engine-2 checkout and deploy the complete build directory together; do not mix individual assets. Reopen with a hard refresh. Never clear IndexedDB or site data.
+2. Start a fresh built-in V3 preset. Simulate one regular-season batch. The club dashboard should show Match engine V3 and a verified match ID. Check that the build ID matches gen/runtime-build.json. Export games, players and game attributes.
+3. Run `npm run verify:engine -- /path/to/save.json 2023` (choose the actual season). Require retainedGames > 0, incorrectEngineGames=0, missingGoldTelemetry=0, nativeRatingRows= signedPlayers, both verification flags true. For an older career, mixed historical engine records remain mixed; prefer fresh test careers.
+4. Simulate through one modular competition and one annual transition, re-export, and check those seasons separately. Only after those pass, repeat a five-year test. Older results are not retroactively relabeled.
+
+The new protection is not proof of a successful real browser deployment. The build-specific SharedWorker must not be used concurrently with an older worker on the same IndexedDB database; close old tabs first. The separate player-identity branch is not merged here.
