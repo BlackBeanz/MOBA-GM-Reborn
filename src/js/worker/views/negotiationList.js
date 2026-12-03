@@ -28,9 +28,10 @@ async function updateNegotiationList(): void | {[key: string]: any} {
     for (let i = 0; i < players.length; i++) {
         for (let j = 0; j < negotiations.length; j++) {
             if (players[i].pid === negotiations[j].pid) {
+                players[i].weekly=negotiations[j].weekly??null;
                 players[i].negotiationMood=negotiations[j].marketMood??players[i].freeAgentMood?.[g.userTid];
                 players[i].contract = {};
-                players[i].contract.amount = negotiations[j].player.amount;
+                players[i].contract.amount = negotiations[j].weekly?.status==='counter'?negotiations[j].weekly.quote/1000:negotiations[j].weekly?.offer?.amount!=null?negotiations[j].weekly.offer.amount/1000:negotiations[j].player.amount;
                 players[i].contract.exp = g.season + negotiations[j].player.years - (g.phase<=g.PHASE.AFTER_TRADE_DEADLINE?1:0);
 				
                 break;

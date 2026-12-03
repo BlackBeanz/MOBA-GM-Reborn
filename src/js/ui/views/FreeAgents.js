@@ -18,7 +18,7 @@ class FreeAgents extends React.Component {
  cols[0]={...cols[0],title:'Player',sortType:'string'};cols[3]={...cols[3],title:'Eligibility'};cols[8]={...cols[8],title:'Fit',desc:'Estimated role need, ability, upside and salary value'};cols[9]={...cols[9],sortSequence:[]};
  if(this.state.detail)cols.splice(6,0,...getCols('MMR','KDA','Languages'));
  const rows=filtered.map(p=>{
- const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
+ const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=phase!==g.PHASE.FREE_AGENCY&&g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
  const data=[playerIdentityCell({p,region}),p.ratings.pos,p.age,p.born?.loc||'—',p.ratings.ovr,p.ratings.pot,<span>{helpers.formatCurrency(p.contract.amount,'K')}/yr <small className="text-muted">· {p.contract.exp}</small></span>,moodCell(mood),p.fitScore,refuses?<span className="text-warning">Declines talks</span>:<button type="button" className="btn btn-default btn-sm" disabled={closed||gamesInProgress||numRosterSpots<=0||this.state.busy!==null} onClick={()=>this.negotiate(p.pid)}>{this.state.busy===p.pid?'Opening…':'Negotiate'}</button>];
  if(this.state.detail)data.splice(6,0,p.ratings.MMR,Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',p.ratings.languagesGrouped||'—');
  return {key:p.pid,data};

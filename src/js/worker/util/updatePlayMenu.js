@@ -99,6 +99,7 @@ const updatePlayMenu = async () => {
         keys = ["contractNegotiationList", "untilFreeAgency"];
     } else if (g.phase === g.PHASE.FREE_AGENCY) {
         // Offseason - free agency
+        allOptions.week.label = 'Advance one week';
         keys = ["day", "week", "untilPreseason"];
     }
 

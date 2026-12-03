@@ -3,7 +3,7 @@
 import {organizationSettings,trainingTarget} from './organizationStrategy.mjs';
 import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
-import {league, phase, player, team} from '../core';
+import {contractNegotiation, league, phase, player, team} from '../core';
 import {idb} from '../db';
 import {local, lock, logEvent, random, updatePlayMenu, updateStatus, toUI} from '../util';
 import type {Conditions} from '../../common/types';
@@ -21,7 +21,9 @@ async function autoSign() {
         idb.getCopies.teamsPlus({attrs: ['tid','strategy'],seasonAttrs:['hype'],season:g.season}),
         idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT),
     ]);
-    if (!players.length) return;
+    const held=g.phase===g.PHASE.FREE_AGENCY?await contractNegotiation.protectedPids():new Set();
+    const available=players.filter(p=>!held.has(p.pid));
+    if (!available.length) return;
     const byTid=new Map(teams.map(t=>[t.tid,t]));
     const tids = [...byTid.keys()]; random.shuffle(tids);
     const minimum=Math.max(5,g.minRosterSize||5),maximum=g.maxRosterSize||10;
@@ -45,7 +47,7 @@ async function autoSign() {
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=offseason?maximum:1;
         for(let n=0;n<limit;n++){
-            const choice=chooseRecruit(players,roster,payroll,settings);
+            const choice=chooseRecruit(available,roster,payroll,settings);
             if(!choice)break;
             const p=choice.player;
             p.tid=tid;
@@ -126,6 +128,7 @@ function amountWithMood(amount: number, mood: number = 0.5): number {
 async function play(numDays: number, conditions: Conditions, start?: boolean = true) {
     // This is called when there are no more days to play, either due to the user's request (e.g. 1 week) elapsing or at the end of free agency.
     const cbNoDays = async () => {
+        await idb.cache.flush();
         lock.set('gameSim', false);
         await updatePlayMenu();
 
@@ -141,10 +144,11 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         // This is called if there are remaining days to simulate
         const cbYetAnother = async () => {
             await decreaseDemands();
-            await autoSign();
             await league.setGameAttributes({daysLeft: g.daysLeft - 1});
+            await contractNegotiation.resolveWeekly(g.daysLeft);
+            await autoSign();
+            await toUI(['realtimeUpdate', ['playerMovement','messages']]);
             if (g.daysLeft > 0 && numDays > 0) {
-                await toUI(['realtimeUpdate', ['playerMovement']]);
                 await updateStatus(`${g.daysLeft} days left`);
                 await play(numDays - 1, conditions, false);
             } else {

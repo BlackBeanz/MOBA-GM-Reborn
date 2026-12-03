@@ -45,7 +45,7 @@ const set = (name: $Keys<Locks>, value: boolean) => {
  */
 async function negotiationInProgress(): Promise<boolean> {
     const negotiations = await idb.cache.negotiations.getAll();
-    return negotiations.length > 0;
+    return negotiations.some(n=>!n.weekly);
 }
 
 /**
@@ -93,8 +93,9 @@ async function canStartNegotiation(): Promise<boolean> {
 
     // Allow multiple parallel negotiations only for re-signing players
     const negotiations = await idb.cache.negotiations.getAll();
+    if(locks.gameSim)return false;
     for (const negotiation of negotiations) {
-        if (!negotiation.resigning) {
+        if (!negotiation.resigning&&!negotiation.weekly) {
             return false;
         }
     }

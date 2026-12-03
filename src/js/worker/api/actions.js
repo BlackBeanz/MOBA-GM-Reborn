@@ -28,6 +28,8 @@ const negotiate = async (pid: number, conditions: Conditions) => {
         } else {
             toUI(['realtimeUpdate', [], helpers.leagueUrl(["negotiation", pid])], conditions);
         }
+    } else if(negotiation.tid!==undefined&&negotiation.tid!==g.userTid){
+        logEvent({type:'error',text:'Another controlled organization is already negotiating with this player.',saveToDb:false},conditions);
     } else {
         toUI(['realtimeUpdate', [], helpers.leagueUrl(["negotiation", pid])], conditions);
     }
@@ -90,7 +92,7 @@ const playAmount = async (amount: 'day' | 'week' | 'month' | 'untilPreseason', c
     if (amount === "day") {
         numDays = 1;
     } else if (amount === "week") {
-		if (g.phase == g.PHASE.MSI || g.phase == g.PHASE.PLAYOFFS) {
+		if (g.phase == g.PHASE.MSI || g.phase == g.PHASE.PLAYOFFS || g.phase === g.PHASE.FREE_AGENCY) {
         numDays = 7;			
 		} else {
         numDays = 1;
@@ -127,7 +129,7 @@ const playStop = async () => {
         // This is needed because we can't be sure if core.game.play will be called again
         await updateStatus(lock.get('gameSim') ? 'Stopping after batch...' : 'Idle');
     }
-    if (g.phase === g.PHASE.FREE_AGENCY) lock.set('gameSim', false);
+    // Free agency releases its own lock after the current day finishes.
     await updatePlayMenu();
 };
 
