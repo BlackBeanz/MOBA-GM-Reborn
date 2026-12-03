@@ -1,6 +1,7 @@
 // @flow
 
 import _ from 'underscore';
+import Abilities from '../../common/esportsAttributes.cjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
@@ -134,6 +135,7 @@ async function newPhasePreseason(conditions: Conditions) {
         }
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
+        if(g.studioProject?.matchEngineVersion===3){const row=p.ratings[p.ratings.length-1];if(row.gameplayAttributeVersion!==Abilities.version||!Abilities.validate(row.gameplayAttributes))throw Error('V3 player development did not produce canonical attributes for player '+p.pid);}
 
         // Reuse the history fetched for training instead of reading the cache twice.
         await player.updateValues(p,history.filter(ps=>!ps.playoffs));
