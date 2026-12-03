@@ -74,6 +74,28 @@ function combatPreferences(weights,rows){
  death:weights.death.map((v,i)=>v*clamp(1+.22*normalized(a[i].aggression)+.28*normalized(a[i].riskTolerance),.55,1.5)),
  assist:weights.assist.map((v,i)=>clamp(v+.07*normalized(a[i].roaming)-.04*normalized(a[i].resourcePriority),.12,.94))};
 }
+// Coaching instructions steer preferences; teamwork determines responsiveness.
+// Role pressure and jungle attention are distinct from team-wide strategy sliders.
+function coachedRows(rows,plan,attributes){
+ if(plan?.enabled!==true)return rows;
+ const coach=plan.coach||{},focus=roles.map(r=>finite(coach[r.toLowerCase()+'JGL'],5)),center=mean(focus);
+ return rows.map((p,i)=>{
+  const a=readTendencies(p),pressure=clamp((finite(coach[roles[i].toLowerCase()],5)-5)/5,-.8,1),attention=clamp((focus[i]-center)/5,-1,1);
+  const response=.45+.35*finite(attributes?.[i]?.teamwork)/100;
+  return {...p,playerTendencies:{...a,aggression:score(a.aggression+pressure*24*response),riskTolerance:score(a.riskTolerance+pressure*12*response),resourcePriority:score(a.resourcePriority+attention*15*response),roaming:score(a.roaming+(i===1?mean(focus.map(v=>Math.abs(v-center)))*4:attention*12)*response)}};
+ });
+}
+// A targeted lane creates opportunity early but spends attention elsewhere.
+// Only relative priority matters, and a mismatch with player preference reduces execution.
+function coachingControl(rows,plan,attributes){
+ if(plan?.enabled!==true)return [0,0,0];
+ const c=plan.coach||{},focus=roles.map(r=>finite(c[r.toLowerCase()+'JGL'],5)),avg=mean(focus);
+ const pressure=roles.map(r=>clamp((finite(c[r.toLowerCase()],5)-5)/5,-.8,1));
+ const fit=mean(rows.map((p,i)=>pressure[i]*normalized(readTendencies(p).aggression)));
+ const lane=mean(attributes.map((a,i)=>((focus[i]-avg)/5)*(a.laning-50)/25));
+ const coordination=mean(attributes.map((a,i)=>pressure[i]*(a.teamwork-50)/50));
+ return [clamp(lane*1.4+fit*.7+coordination*.4,-2,2),clamp(fit*.5+coordination*.5,-1,1),clamp(-lane*.5+fit*.3,-1,1)];
+}
 function addRoleGames(counts,role,games){
  const r=role==='JNG'||role==='JUNGLE'?'JGL':role==='SUPPORT'?'SUP':role;
  if(roles.includes(r)&&Number.isFinite(games)&&games>0)counts[r]=(counts[r]||0)+games;
@@ -95,4 +117,4 @@ function competitionExperience(ledger,year){
  }
  return out;
 }
-module.exports={version,roles,fields,keys,neutral,readTendencies,readRoles,generate,initialize,advanceRoles,rolePenalty,roleLabel,teamBehavior,distributeFarm,combatPreferences,addRoleGames,competitionExperience,validateTendencies:v=>valid(v,keys),validateRoles:v=>valid(v,roles)};
+module.exports={coachedRows,coachingControl,version,roles,fields,keys,neutral,readTendencies,readRoles,generate,initialize,advanceRoles,rolePenalty,roleLabel,teamBehavior,distributeFarm,combatPreferences,addRoleGames,competitionExperience,validateTendencies:v=>valid(v,keys),validateRoles:v=>valid(v,roles)};
