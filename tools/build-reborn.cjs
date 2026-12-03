@@ -5,6 +5,7 @@ const {performance} = require('node:perf_hooks');
 const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
 const {randomBytes}=require('node:crypto');
+const vm=require('node:vm');
 
 // Flow annotations must be stripped before esbuild reads the original JSX.
 // Do not transpile the simulation's JS to ES5 or transform node_modules.
@@ -98,7 +99,15 @@ async function build() {
         await fs.writeFile(path.join(stage,'boot.js'),boot.replace('__BUILD_ID_PLACEHOLDER__',buildId).replace('__VERSION_PLACEHOLDER__',manifest.version));
         const index=await fs.readFile(path.join(stage,'index.html'),'utf8');
         await fs.writeFile(path.join(stage,'index.html'),index.replace('src="/boot.js"','src="/boot.js?v='+buildId+'"'));
-        console.log('Runtime build ID: '+buildId);
+        // Execute the generated browser simulation bundle, not just its source modules.
+        const {fixture}=await import('./benchmark-sim.mjs');
+        const {pool,jobs}=fixture();const job=jobs()[0];job.game.matchEngineVersion=3;
+        let reply;const context=vm.createContext({self:{postMessage:r=>{reply=r;}},console,performance,setTimeout,clearTimeout,structuredClone});
+        vm.runInContext(await fs.readFile(path.join(stage,'gen/sim-worker.js'),'utf8'),context,{timeout:10000});
+        context.self.onmessage({data:{id:1,chunk:[{index:0,job}],pool}});
+        const flow=reply?.results?.[0]?.result?.matchFlow;
+        if(reply?.buildId!==buildId||flow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(flow[k])))throw Error('Built simulation worker failed V3 smoke test: '+(reply?.error||JSON.stringify(flow)));
+        console.log('Runtime build ID: '+buildId+' · compiled V3 worker verified');
         // Preserve any working build until the replacement is complete.
         try {
             await fs.access(backup);
