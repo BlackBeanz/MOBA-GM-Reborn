@@ -15,7 +15,7 @@ export async function applyMatchdayHealth(g,cache,results,{notice=()=>{},sort=as
    p.injury=next.injury;await cache.players.put(p);
    if(next.event){changedAvailability=true;const change={pid:p.pid,tid:p.tid,name:p.userID||[p.firstName,p.lastName].join(' '),event:next.event,injury:p.injury};changes.push(change);notice(change);}
   }
-  if(changedAvailability&&!g.userTids?.includes(side.id))await sort(side.id);
+  if(changedAvailability&&!((g.userTids||[g.userTid]).includes(side.id)))await sort(side.id);
  }
  return changes;
 }
