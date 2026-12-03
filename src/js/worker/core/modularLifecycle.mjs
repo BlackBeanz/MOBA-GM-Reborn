@@ -35,6 +35,10 @@ export function regularSchedule(project,year,gameType,split,teams){
  if(!event)fail('No modular regular-season event for '+split);
  return {fixtures:event.fixtures,counts:event.counts};
 }
+export function nextRegularPhase(g){
+ if(!isModularOnly(g.studioProject)||![g.PHASE.REGULAR_SEASON,g.PHASE.AFTER_TRADE_DEADLINE,g.PHASE.SECOND_HALF].includes(g.phase))return null;
+ return g.seasonSplit==='Summer'?g.PHASE.PLAYOFFS:g.PHASE.MSI;
+}
 export function competitionRules(project,year,gameType,split){
  const rules=E.competitionSchedule(project,year,gameType,split);
  if(isModularOnly(project)&&(!rules.replaceNative||!rules.post.length))fail('Modular-only competition cannot fall back to native playoffs: '+split);
@@ -44,7 +48,7 @@ export function compileModularSeason(project,year,gameType,teams){
  assertModularCalendar(project,year,gameType);
  const profile=E.select(project,year,gameType);
  if(profile.leagueDesign)Eco.assertMembership(profile.leagueDesign,teams);
- const splits=profile.mode==='double'?['Spring','Summer']:['Summer'];
+ const splits=profile.winterDraft?['Winter','Spring','Summer']:profile.mode==='double'?['Spring','Summer']:['Summer'];
  const events=[{id:'preseason',kind:'annual-preseason'}];
  for(const split of splits){
   const schedule=E.schedule(project,year,gameType,split,teams);
@@ -52,7 +56,8 @@ export function compileModularSeason(project,year,gameType,teams){
   if(!schedule||!competition.replaceNative)fail('Unexpected native fallback for '+split);
   events.push({id:split.toLowerCase()+'-regular',kind:'regular-season',split,fixtures:schedule.fixtures,counts:schedule.counts});
   for(const [order,rule] of [...competition.pre,...competition.post].entries())events.push({id:split.toLowerCase()+'-competition-'+order,kind:'competition',split,order,position:order<competition.pre.length?'pre':order===competition.pre.length?'replacement':'post',rule:copy(rule)});
-  if(split==='Spring')events.push({id:'midseason',kind:'management-break'});
+  if(split==='Winter')events.push({id:'winter-break',kind:'management-break',split:'Winter',days:profile.winterDraft.breakDays});
+  if(split==='Spring')events.push({id:'midseason',kind:'management-break',split:'Spring'});
  }
  events.push({id:'awards',kind:'annual-awards'},{id:'resign',kind:'annual-contracts'},{id:'free-agency',kind:'free-agency',days:E.freeAgencyDays(project,year,gameType)},{id:'end',kind:'next-year'});
  return {version:1,year,profileId:profile.id,splits,events};
