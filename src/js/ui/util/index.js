@@ -1,7 +1,10 @@
 // @flow
 
 import PromiseWorker from 'promise-worker-bi';
-const worker = window.useSharedWorker ? new SharedWorker('/gen/worker.js') : new Worker('/gen/worker.js');
+import {BUILD_ID,assertWorkerBuild} from '../../common/runtimeBuild.mjs';
+assertWorkerBuild(window.rebornBuildId,BUILD_ID);
+const workerUrl='/gen/worker.js?v='+encodeURIComponent(BUILD_ID);
+const worker = window.useSharedWorker ? new SharedWorker(workerUrl,{name:'mobagm-'+BUILD_ID}) : new Worker(workerUrl);
 export const promiseWorker = new PromiseWorker(worker);
 promiseWorker.registerError((e) => {
     if (window.Bugsnag) {
