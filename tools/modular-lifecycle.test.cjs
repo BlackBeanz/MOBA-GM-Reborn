@@ -31,3 +31,26 @@ test('strict career admission rejects native schedules, native championships, mi
  const winter=E.addSplitEra(P.make('worlds-2019'),'worlds-2019',2025,3,P.sampleTeams('worlds-2019'));
  A.throws(()=>assertModularCalendar(winter,2026,6),/preview only/);
 });
+
+test('strict runtime schedules match the compiled season and refuse native competition fallback',async()=>{
+ const {regularSchedule,competitionRules,isModularOnly,compileModularSeason}=await M;
+ for(const preset of P.presets){
+  const project=P.make(preset.id),teams=P.sampleTeams(preset.id),year=preset.startYear||2026,type=preset.typeid===-1?0:preset.typeid;
+  A.equal(isModularOnly(project),true);
+  const compiled=compileModularSeason(project,year,type,teams);
+  for(const split of compiled.splits){
+   const event=compiled.events.find(e=>e.kind==='regular-season'&&e.split===split);
+   A.deepEqual(regularSchedule(project,year,type,split,teams),{fixtures:event.fixtures,counts:event.counts});
+   const rules=competitionRules(project,year,type,split);
+   A.equal(rules.replaceNative,true);
+   A.equal(compiled.events.filter(e=>e.split===split&&e.position==='replacement').length,1);
+  }
+ }
+ const legacy=E.makeProject();
+ A.equal(isModularOnly(legacy),false);
+ A.equal(competitionRules(legacy,2026,0,'Summer').replaceNative,false);
+ const strict={...legacy,modularOnly:true};
+ A.throws(()=>regularSchedule(strict,2026,0,'Summer',P.sampleTeams('na-classic')),/explicit modular schedule/);
+ A.throws(()=>competitionRules(strict,2026,0,'Summer'),/cannot fall back/);
+ A.throws(()=>E.assertProject({...legacy,modularOnly:false}),/explicit true/);
+});
