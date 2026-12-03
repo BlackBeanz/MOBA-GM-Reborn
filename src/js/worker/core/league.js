@@ -842,9 +842,11 @@ console.log(randomizeRosters);*/
     }
     // Validate the active format against the actual roster before allocating a save.
     if (studioProject) {
+        studio.assertPlayable(studioProject);
         const importedYear = Array.isArray(leagueFile.gameAttributes) && leagueFile.gameAttributes.find(a => a.key === 'season');
         const year = importedYear ? importedYear.value : startingSeason;
         const profile = studio.select(studioProject, year, typeid);
+        if(studioProject.yearDriven){studio.validateEraRoster(studioProject,year,typeid,teams);const plan=studio.seasonPlan(studioProject,year,typeid);startingSplit=plan.firstSplit;bothSplits=plan.bothSplits;}
         if (profile) {
             const restoring=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.some(a=>a.key==='phase');
             if(profile.leagueDesign&&!restoring){teams=Ecosystem.projectTeams(profile.leagueDesign,teams);studioInitialDefinitions=Ecosystem.definitions(profile.leagueDesign);}
@@ -2322,7 +2324,7 @@ async function autoPlay(conditions: Conditions) {
 			RESIGN_PLAYERS: 8,
 			FREE_AGENCY: 9,	*/
 		//	console.log(g.gameType+" "+g.phase);
-	if (g.gameType < 6) {
+	if (!(g.studioProject?.yearDriven ? g.bothSplits : g.gameType >= 6)) {
 	//	console.log(g.phase);
 		if (g.phase === g.PHASE.PRESEASON) {
 	//	console.log(g.phase);

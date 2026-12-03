@@ -125,7 +125,7 @@ async function writeTeamStats(results: GameResults) {
 		}
 
 		// need to double games to account for splits
-		if (g.gameType >= 6) {
+		if (g.studioProject?.yearDriven ? g.bothSplits : g.gameType >= 6) {
 			numGames *= 2;
 		}
 
@@ -1252,14 +1252,15 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 				//	console.log("SCHEDULE");
 				//	console.log(g.phase+" "+g.seasonSplit);
 			//	console.log(g.phase);
-		if ((g.phase < g.PHASE.PLAYOFFS && g.gameType <6) ||
-		(g.phase < g.PHASE.MSI && g.gameType >= 6 && g.seasonSplit == "Spring") ||
-		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && g.gameType >= 6 && g.seasonSplit == "Summer")) {
+		const twoSplits=g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6;
+        if ((g.phase < g.PHASE.PLAYOFFS && !twoSplits) ||
+		(g.phase < g.PHASE.MSI && twoSplits && g.seasonSplit == "Spring") ||
+		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && twoSplits && g.seasonSplit == "Summer")) {
             const schedule = await season.getSchedule();
 			//console.log(schedule.length);
 			//console.log(schedule);
             if (schedule.length === 0) {
-				if (g.gameType < 6) {
+				if (!twoSplits) {
 			//		console.log("PLAYOFFS");
 					await phase.newPhase(g.PHASE.PLAYOFFS, conditions, gidPlayByPlay !== undefined);
 				} else if (g.seasonSplit == "Spring") {
@@ -1650,4 +1651,6 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 export default {
     // eslint-disable-next-line import/prefer-default-export
     play,
+    // Shared roster/pool loader for the gated Winter worker adapter.
+    loadTeams,
 };
