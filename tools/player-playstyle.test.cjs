@@ -45,3 +45,21 @@ test('seeded match state responds to contrasting styles without losing conservat
  }
  assert.ok(high>low*1.15);
 });
+
+test('coaching steers tendencies according to teamwork without modifying player ability',()=>{
+ const C=require('../src/js/common/coachingPlan.cjs');
+ const rows=P.roles.map(()=>({playerTendencies:flat(50)}));
+ const abilities=P.roles.map(()=>({teamwork:80,laning:65}));
+ const original=JSON.stringify(rows),plan={enabled:true,coach:{...C.neutral(),mid:9,midJGL:10,topJGL:2}};
+ const coached=P.coachedRows(rows,plan,abilities);
+ assert.ok(coached[2].playerTendencies.aggression>50);
+ assert.ok(coached[2].playerTendencies.resourcePriority>50);
+ assert.ok(coached[0].playerTendencies.resourcePriority<50);
+ assert.equal(JSON.stringify(rows),original);
+ assert.deepEqual(P.coachedRows(rows,{enabled:false,coach:plan.coach},abilities),rows);
+ assert.deepEqual(P.coachedRows(rows,{enabled:true,coach:C.neutral()},abilities),rows);
+ assert.deepEqual(P.coachingControl(rows,{enabled:true,coach:C.neutral()},abilities),[0,0,0]);
+ const high=rows.map(()=>({playerTendencies:{...flat(50),aggression:90}}));
+ const low=rows.map(()=>({playerTendencies:{...flat(50),aggression:10}}));
+ assert.ok(P.coachingControl(high,plan,abilities)[0]>P.coachingControl(low,plan,abilities)[0]);
+});
