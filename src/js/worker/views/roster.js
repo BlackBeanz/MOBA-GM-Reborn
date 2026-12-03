@@ -89,6 +89,7 @@ async function updateRoster(
             const payroll = (await team.getPayroll(inputs.tid))[0];
             const club=await idb.cache.teams.get(inputs.tid);
             vars.developmentEnabled=g.studioProject?.matchEngineVersion===3;
+            vars.organizationPlan=vars.developmentEnabled?{strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
             vars.coachingBudget=club?.budget?.coaching?.amount??0;
             vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
 
