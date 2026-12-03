@@ -738,7 +738,7 @@ function develop(
 				val = -3+(p.ratings[r].reb-100)/100; //was 10 // was 5 // was 25
 			}		*/
 				//console.log(JSON.stringify(p.ratings[r]));
-            baseChange = calcBaseChange(age, p.ratings[r].pot - p.ratings[r].ovr);
+            if(!nativeAbilities())baseChange = calcBaseChange(age, p.ratings[r].pot - p.ratings[r].ovr);
 
 			//console.log(baseChange);
 			//console.log(coachingRank);
@@ -746,7 +746,7 @@ function develop(
             // Better coaching boosts improvement and moderates decline. Playing time matters for prospects.
             const previousOverall=p.ratings[r].ovr;
             const multiplier=developmentMultiplier(age,coachingRank,g.numTeams,experience===null||experience.games>=8);
-            baseChange *= baseChange>=0?multiplier:1/multiplier;
+            if(!nativeAbilities())baseChange *= baseChange>=0?multiplier:1/multiplier;
 			//	console.log(JSON.stringify(p.ratings[r]));
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
