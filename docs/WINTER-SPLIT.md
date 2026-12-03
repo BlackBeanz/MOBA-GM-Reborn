@@ -27,3 +27,9 @@ Every batch is validated before creating a new checkpoint. The adapter accepts a
 The gated `winterWorker.mjs` adapter connects the checkpoint runtime to the shared roster loader, draft setup and parallel/serial match batch engine. It uses a single `studioWinterCheckpoint` game attribute and the existing cache flush. It requires the caller's simulation lock, compares revisions, rejects concurrent actions, and stops on a failed persistence operation. Checkpoint-local match IDs must not be reused as game-log IDs. The seed is stable for a given year/revision/matchup, so retries with identical inputs produce identical outcomes.
 
 The new default attribute is null for ordinary careers. No public worker action or native phase hook invokes the adapter yet. Tests cover mocked cache persistence and restart, not actual browser IndexedDB or a complete live career. Next: connect the adapter under native locks, define real match-log persistence and split-aware views, then enable an explicitly experimental career format.
+
+## Year-driven schedule eras (schema 21)
+
+Studio Format Settings has Add split-count era. Choose a transition year and one, two or three splits. The old era ends the previous year. Same-native-mode changes preserve the graph; changing native mode creates a fresh round-robin graph. Winter appears in Schedule Lab. Continuous non-overlapping eras are selected by year for preview independently of the old game-type lanes. Live career creation rejects Winter and mixed native-mode projects; no annual phase switches have been enabled.
+
+The NA LCS & Challenger Series preset reuses the existing 6/4 division topology and direct annual exchange based on regular-season win percentage, not a historical promotion tournament. Separate tier championships do not determine movement. It is a single-split prototype; clubs retain IDs and players.
