@@ -4,6 +4,7 @@ import {reputationScore,commercialRevenue,attendanceWithReputation} from '../../
 import * as studioCup from './studioCup.mjs';
 import Studio from '../../../editor/engine.js';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Development from '../../common/developmentSlots.cjs';
 import {createTarget,targetReached} from './simulationTarget.mjs';
 import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
@@ -1347,6 +1348,26 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             return result.gid;
         }));
 
+        // Count training only after regular games have been written. No fabricated player stats.
+        if(!playoffs&&g.studioProject?.matchEngineVersion===3){
+            const sides=new Map();
+            for(const result of results)for(const side of result.team){
+                if(!sides.has(side.id))sides.set(side.id,[]);
+                sides.get(side.id).push(new Set(side.player.filter(p=>p.stat.gs===1).map(p=>p.id)));
+            }
+            for(const [tid,appearances] of sides){
+                const club=await idb.cache.teams.get(tid);
+                const roster=Development.order(await idb.cache.players.indexGetAll('playersByTid',tid));
+                const slots=Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize);
+                for(const [index,p] of roster.entries()){
+                    for(const starters of appearances){
+                        const assigned=Development.slot(index,slots);
+                        Development.record(p,g.season,starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve');
+                    }
+                    await idb.cache.players.put(p);
+                }
+            }
+        }
         const promises = [];
 
 	//	console.log(g.phase+" "+g.PHASE.PLAYOFFS+" "+g.PHASE.MSI);
