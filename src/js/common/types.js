@@ -529,6 +529,9 @@ export type PlayerSkill = '3' | 'A' | 'B' | 'Di' | 'Dp' | 'Po' | 'Ps' | 'R';
 export type PlayerRatings = {
     gameplayAttributes?: {[key: string]: number},
     gameplayAttributeVersion?: number,
+    playerTendencies?: {[key: string]: number},
+    roleProficiency?: {[key: string]: number},
+    playerIdentityVersion?: number,
     blk: number,
     dnk: number,
     drb: number,
