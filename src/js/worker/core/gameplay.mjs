@@ -37,8 +37,8 @@ export function draftEdge(c,allies,enemies){
     return clamp(synergy/Math.max(1,na)*.65+counter/Math.max(1,ne),-.15,.15);
 }
 export function mastery(player,entry){return clamp(num(player.championAverage,-1)>=0?num(player.championAverage,50):num(entry?.skill,50),0,100);}
-export function playerPower(player,champion,row,slot,skill,allies,enemies,roleEligible){
-    const offrole=player.pos===roles[slot]?0:8;
+export function playerPower(player,champion,row,slot,skill,allies,enemies,roleEligible,rolePenalty){
+    const offrole=Number.isFinite(rolePenalty)?clamp(rolePenalty,0,16):player.pos===roles[slot]?0:8;
     const injured=player.injury?.type&&player.injury.type!=='Healthy'?8:0;
     return clamp(num(player.ovr,50),0,100)*.76+skill*.24-offrole-injured+
         clamp(num(row?.rank,.5)-.5,-.2,.2)*48+draftEdge(champion,allies,enemies)*40-(roleEligible?0:7);
