@@ -635,6 +635,7 @@ console.log(val);
 }
 
 CustomizePlayer.propTypes = {
+    nativeAbilities: React.PropTypes.bool,
     ovrOption: React.PropTypes.oneOf([
         'ratings',
         'OVR',
