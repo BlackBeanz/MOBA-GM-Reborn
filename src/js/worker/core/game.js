@@ -1300,11 +1300,21 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 //console.log("got here");
     // Saves a vector of results objects for a day, as is output from cbSimGames
     const cbSaveResults = async results => {
+        const savedSeason=g.season;
+        const verifySaved=async()=>{
+            if(!results.length)return;
+            const engineVersion=results[0].matchFlow?.engineVersion??1;
+            const old=g.studioEngineStatus;
+            if(old?.buildId!==BUILD_ID||old?.engineVersion!==engineVersion||old?.season!==savedSeason){
+                await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:savedSeason,verifiedGid:results[0].gid}});
+            }
+        };
         const startingPhase = g.phase;
         const playoffs = g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI;
         if (playoffs && g.studioTournament && studioCup.active(g)) {
             const notices = studioCup.managedResultNotices(g,results,parts=>helpers.leagueUrl(parts));
             const over = await studioCup.saveDay(g,idb,season,league,results,true);
+            await verifySaved();
             for (const notice of notices) logEvent(notice, conditions);
             if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
             else { await updatePhase(); await toUI(['realtimeUpdate', ['gameSim']]); }
@@ -1426,6 +1436,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         }
 
         await Promise.all(promises);
+        await verifySaved();
 
         // Legacy basketball PER/EWA calculator has its calculation disabled and
         // never writes any stats in MOBA. Avoid scanning every player and team.
@@ -1492,9 +1503,6 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const saveStart = performance.now();
         await updateStatus(`Saving ${results.length} matches...`);
         await cbSaveResults(results);
-        if(results.length&&(g.studioEngineStatus?.buildId!==BUILD_ID||g.studioEngineStatus?.engineVersion!==engineVersion||g.studioEngineStatus?.season!==g.season)){
-            await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:g.season,verifiedGid:results[0].gid}});
-        }
         // Both native and Studio matches are persisted before opening the broadcast.
         if(gidPlayByPlay!==undefined&&g.lid===lidAtStart){
             const watched=results.find(r=>r.gid===gidPlayByPlay);
