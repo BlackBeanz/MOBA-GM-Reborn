@@ -147,7 +147,7 @@
     for(const key of ['tiers','divisions','competitions'])if(config[key]!==undefined){
       const rows=config[key];
       if(!isObject(rows)||Object.keys(rows).length>1000)fail('Invalid match tuning '+key);
-      for(const [id,p] of Object.entries(rows)){if(key==='competitions'?!validId(id):!/^\d{1,3}$/.test(id))fail('Invalid match tuning identifier');profile(p);}
+      for(const [id,p] of Object.entries(rows)){if(key==='competitions'?!validId(id):!/^(0|[1-9]\d*)$/.test(id)||Number(id)>(key==='tiers'?1000000:999))fail('Invalid match tuning identifier');profile(p);}
     }
     return config;
   }
