@@ -4,7 +4,8 @@ import Tactics from '../../common/teamTactics.cjs';
 import {buildFastReplay} from './fastReplay.mjs';
 import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 import {simulateMatchState,allocateGold,MATCH_ENGINE_VERSION} from './matchEngine.mjs';
-import {playerAttributes,attributeNames,v3CombatWeights} from './matchAttributes.mjs';
+import Abilities from '../../common/esportsAttributes.cjs';
+import {playerAttributes,v3CombatWeights} from './matchAttributes.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
@@ -57,7 +58,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     }
     if(assigned.some(s=>s.size!==5))throw Error(`Incomplete draft for match ${game.gid}`);
     const v3=game.matchEngineVersion===MATCH_ENGINE_VERSION;
-    const effective=player=>{if(!v3||!player.gameplayAttributes)return player;const a=playerAttributes(player);return {...player,ovr:attributeNames.reduce((n,k)=>n+a[k],0)/attributeNames.length};};
+    const effective=player=>{if(!v3||!player.gameplayAttributes)return player;const a=playerAttributes(player);return {...player,ovr:Abilities.overall(a,player.pos)};};
     const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p),picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
