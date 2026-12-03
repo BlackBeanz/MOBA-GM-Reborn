@@ -842,6 +842,7 @@ console.log(randomizeRosters);*/
     }
     // Validate the active format against the actual roster before allocating a save.
     if (studioProject) {
+        studio.assertPlayable(studioProject);
         const importedYear = Array.isArray(leagueFile.gameAttributes) && leagueFile.gameAttributes.find(a => a.key === 'season');
         const year = importedYear ? importedYear.value : startingSeason;
         const profile = studio.select(studioProject, year, typeid);
