@@ -853,7 +853,7 @@ console.log(randomizeRosters);*/
         if(studioProject.yearDriven){studio.validateEraRoster(studioProject,year,typeid,teams);const plan=studio.seasonPlan(studioProject,year,typeid);startingSplit=plan.firstSplit;bothSplits=plan.bothSplits;}
         if (profile) {
             const restoring=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.some(a=>a.key==='phase');
-            if(profile.leagueDesign&&!restoring){teams=Ecosystem.projectTeams(profile.leagueDesign,teams);studioInitialDefinitions=Ecosystem.definitions(profile.leagueDesign);}
+            if(profile.leagueDesign){if(restoring)Ecosystem.assertMembership(profile.leagueDesign,teams);else teams=Ecosystem.projectTeams(profile.leagueDesign,teams);studioInitialDefinitions=Ecosystem.definitions(profile.leagueDesign);}
             for (const nodes of Object.values(studio.compileProfile(profile).stages)) studio.generate(nodes, teams);
             for (const node of profile.nodes) if (node.extraTournament && liveTournament.dependencies(node.extraTournament).length === 0) liveTournament.prepare(node.extraTournament,teams);
         }
@@ -1242,7 +1242,7 @@ console.log(randomizeRosters);*/
         for (const teamSeason of teamSeasons) {
 		//	console.log(teamSeason);
 		//	console.log(t);
-            if(studioInitialDefinitions)teamSeason.studioDivision=t.did;
+            if(studioInitialDefinitions&&teamSeason.season===g.season&&teamSeason.studioDivision===undefined)teamSeason.studioDivision=t.did;
             teamSeason.tid = t.tid;
           //  console.log(row);
             teamSeason.rid = t.tid+row*(g.numTeams);
