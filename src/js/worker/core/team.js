@@ -5,6 +5,7 @@ import {evaluateRosterTrade,performanceIndex,regionalStarterOverride} from './tr
 import {rosterNeeds} from './fastData.mjs';
 import {lineupOrder} from './gameplay.mjs';
 import Development from '../../common/developmentSlots.cjs';
+import {organizationSettings,projectRoster,decideOrganization,matchReadiness} from './organizationStrategy.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
 import Tactics from '../../common/teamTactics.cjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -482,6 +483,13 @@ function findStarters(positions: string[]): number[] {
 async function rosterAutoSort(tid: number) {
     // Get roster and sort by value (no potential included)
     const playersFromCache = await idb.cache.players.indexGetAll('playersByTid', tid);
+    if(g.studioProject?.matchEngineVersion===3&&!g.userTids.includes(tid)){
+        const club=await idb.cache.teams.get(tid),region=g.teamCountryCache?.[tid];
+        const settings={...organizationSettings(club,g),region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};
+        const ordered=projectRoster(playersFromCache,settings).ordered;
+        for(const [i,p] of ordered.entries())if(p.rosterOrder!==i){p.rosterOrder=i;await idb.cache.players.put(p);}
+        return;
+    }
     let players = helpers.deepCopy(playersFromCache);
     players = await idb.getCopies.playersPlus(players, {
         attrs: ["pid", "valueNoPot", "valueNoPotFuzz","valueMMR"],
@@ -599,6 +607,17 @@ async function getContracts(tid: number): Promise<ContractInfo[]> {
 // turn this into updateCountry
 async function updateCountry() {
     const teams = await idb.cache.teams.getAll();
+    if(g.studioProject?.matchEngineVersion===3){
+        const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p)=>n+matchReadiness(p),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
+        for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
+            const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
+            const d=decideOrganization(roster,settings,record,peerStrength);
+            t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
+            await idb.cache.teams.put(t);
+            await rosterAutoSort(t.tid);
+        }
+        return;
+    }
     for (const t of teams) {
         // Skip user's team
      //   if (t.tid === g.userTid) {
@@ -819,7 +838,8 @@ async function tradeContext(tid) {
         idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${tid},${g.season}`),
     ]);
     if(!t)return null;
-    return {tid,roster,cash:finance?.cash,settings:{season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
+    const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+    return {tid,roster,cash:finance?.cash,settings:{...identity,season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
         minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
         importRestriction:g.importRestriction,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season),minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
         releasedPayroll:released.reduce((n,p)=>n+(p.contract?.amount||0),0),performance:performanceIndex(g.studioCareerLedger,g.season)}};
