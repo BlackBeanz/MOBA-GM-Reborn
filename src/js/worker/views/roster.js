@@ -1,6 +1,8 @@
 // @flow
 
 import {PHASE, g} from '../../common';
+import Health from '../../common/playerHealth.cjs';
+import {lock} from '../util';
 import Development from '../../common/developmentSlots.cjs';
 import {season, team, trade} from '../core';
 import {idb} from '../db';
@@ -76,7 +78,7 @@ async function updateRoster(
 		vars.t.imgURLCountry = vars.t.imgURLCountry.replace(/ +/g, "");
 //.split(" ").join();
 
-        const attrs = ["imgURL", "pid", "tid", "draft", "name", "userID", "age", "born", "contract", "cashOwed", "rosterOrder", "injury", "ptModifier", "watch", "gamesUntilTradable", "ban", "pick","languages","languagesGrouped"];  // tid and draft are used for checking if a player can be released without paying his salary
+        const attrs = ["imgURL", "pid", "tid", "draft", "name", "userID", "age", "born", "contract", "cashOwed", "rosterOrder", "injury", "studioHealth", "ptModifier", "watch", "gamesUntilTradable", "ban", "pick","languages","languagesGrouped"];  // tid and draft are used for checking if a player can be released without paying his salary
         const ratings = ["MMR","ovr", "pot", "dovr", "dpot", "skills", "pos","languages","languagesGrouped"];
         const stats = ["gp", "min", "pts", "ast", "per", "yearsWithTeam","fg","fga","fgp", "tp","trb","fgMidRange", "kda"];
 
@@ -89,6 +91,8 @@ async function updateRoster(
             const payroll = (await team.getPayroll(inputs.tid))[0];
             const club=await idb.cache.teams.get(inputs.tid);
             vars.developmentEnabled=g.studioProject?.matchEngineVersion===3;
+            vars.trainingPlan=Health.choosePlan(club,players,(g.userTids||[g.userTid]).includes(inputs.tid));
+            vars.gamesInProgress=lock.get('gameSim')||lock.get('newPhase');
             vars.organizationPlan=vars.developmentEnabled?{strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
             vars.coachingBudget=club?.budget?.coaching?.amount??0;
             vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
@@ -156,6 +160,7 @@ async function updateRoster(
             }
 
             vars.players = players;
+            vars.trainingPlan=null;vars.gamesInProgress=false;
             vars.payroll = undefined;
         }
 console.log(vars);

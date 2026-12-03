@@ -1,3 +1,4 @@
+import Health from '../../common/playerHealth.cjs';
 import {applyMatchdayHealth} from './playerHealth.mjs';
 import {nextRegularPhase} from './modularLifecycle.mjs';
 // @flow
@@ -1195,6 +1196,7 @@ async function loadTeams(schedule) {
                 pos: rating.pos || source.pos, posPlayed: source.posPlayed, ovr: rating.ovr,
                 ...(g.studioProject?.matchEngineVersion===3?{gameplayAttributes:Abilities.read(rating,rating.pos||source.pos),...Playstyle.initialize(rating,rating.pos||source.pos)}:rating.gameplayAttributes?{gameplayAttributes:rating.gameplayAttributes}:{}),
                 champions: source.championAverage != null && source.championAverage !== '' && Number.isFinite(Number(source.championAverage)) && source.championAverage >= 0 ? [] : (source.champions || []).filter(Boolean).map(({name,skill})=>({name,skill})), championAverage: source.championAverage, skills: rating.skills || [],
+                studioHealth:g.studioProject?.matchEngineVersion===3?source.studioHealth:undefined,
                 injury: source.injury || {type: 'Healthy', gamesRemaining: 0}, injured: !!source.injury && source.injury.type !== 'Healthy',
                 stat: {gs: 0, min: 0, fg: 0, fga: 0,fgp:0, fgAtRim: 0, fgaAtRim: 0, fgpAtRim: 0, fgLowPost: 0, fgaLowPost: 0, fgMidRange: 0, fgaMidRange: 0, tp: 0, tpa: 0, ft: 0, fta: 0, orb: 0, drb: 0,trb: 0, ast: 0, tov: 0, stl: 0, blk: 0, pf: 0, pts: 0, courtTime: 0, benchTime: 0, energy: 1,oppJM:0,oppInh:0,oppTw:0,champPicked:"",cpid:"",scTwr:0,scKills:0,
 				grExpTwr:0,
@@ -1375,10 +1377,11 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 const club=await idb.cache.teams.get(tid);
                 const roster=Development.order(await idb.cache.players.indexGetAll('playersByTid',tid));
                 const slots=Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize);
+                const trainingPlan=Health.choosePlan(club,roster,(g.userTids||[g.userTid]).includes(tid));
                 for(const [index,p] of roster.entries()){
                     for(const starters of appearances){
                         const assigned=Development.slot(index,slots);
-                        Development.record(p,g.season,starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve');
+                        Development.record(p,g.season,starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve',Health.plans[trainingPlan].credit);
                     }
                     await idb.cache.players.put(p);
                 }

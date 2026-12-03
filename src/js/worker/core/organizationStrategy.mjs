@@ -22,7 +22,7 @@ export function profile(p){
 export function matchReadiness(p,role=naturalRole(p),s={}){
  if(!p)return 0;
  const a=profile(p),mastery=finite(p.championAverage,-1)>=0?clamp(p.championAverage,0,100):50;
- const injury=Health.penalty(p.injury);
+ const injury=Health.readinessPenalty(p);
  return clamp(.76*Abilities.overall(a.attributes,role)+.24*mastery-Playstyle.rolePenalty(a.roleProficiency,a.role,role)-injury,0,100);
 }
 const norm=v=>(v-50)/50;

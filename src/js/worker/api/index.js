@@ -4,6 +4,7 @@ import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Logo from '../../common/clubLogoUrl.cjs';
 import Identity from '../../../editor/identity.js';
+import Health from '../../common/playerHealth.cjs';
 import Coaching from '../../common/coachingPlan.cjs';
 
 import _ from 'underscore';
@@ -1154,6 +1155,7 @@ const updateTeamCoachSelections = async (changes) => {
     return Coaching.persist({g,lock,teams:idb.cache.teams},tid,{enabled:t.studioCoachEnabled===true,coach:Coaching.legacyCoach(changes)});
 };
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
+const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
 
 const updateGameAttributes = async (gameAttributes: GameAttributes) => {
     if(Object.hasOwn(gameAttributes,'studioRegionalPolicyEras')){
@@ -1994,6 +1996,7 @@ export default {
     updateBudget,
 	updateTeamCoachSelections,
     saveTeamCoachPlan,
+    saveTeamTrainingPlan,
     updateGameAttributes,
     updateMultiTeamMode,
     updatePlayerWatch,

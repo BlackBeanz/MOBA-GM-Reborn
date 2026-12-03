@@ -23,4 +23,27 @@ function transition(injury,{started=false,disabled=false,rank,numTeams,rate=.003
  if(!disabled&&started&&rng()<rate*rankFactor(rank,numTeams))return {injury:sample(rank,numTeams,rng),event:'injured'};
  return {injury:injury||healthy(),event:null};
 }
-module.exports={conditions,healthy,rankFactor,sample,penalty,transition};
+// Training decisions are matchday abstractions, not clinical workloads.
+const plans={recovery:{label:'Recovery',starter:-6,reserve:-10,credit:.65},balanced:{label:'Balanced',starter:2,reserve:-5,credit:1},intensive:{label:'Intensive',starter:6,reserve:2,credit:1.15}};
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+function fatigue(state){return clamp(finite(state?.fatigue),0,100);}
+function readPlan(value){return Object.hasOwn(plans,value)?value:'balanced';}
+function choosePlan(club,roster,user){
+ if(user)return readPlan(club?.studioTrainingPlan);
+ const starters=roster.slice().sort((a,b)=>finite(a.rosterOrder,999)-finite(b.rosterOrder,999)||a.pid-b.pid).slice(0,5);
+ const avg=starters.reduce((n,p)=>n+fatigue(p.studioHealth),0)/Math.max(1,starters.length);
+ if(avg>=45||starters.filter(p=>penalty(p.injury)>0).length>=2)return 'recovery';
+ if(club?.strategy==='rebuilding'&&avg<20)return 'intensive';
+ return 'balanced';
+}
+function fatiguePenalty(state){return Math.round(clamp((fatigue(state)-20)/8,0,10));}
+function readinessPenalty(p){return penalty(p?.injury)+fatiguePenalty(p?.studioHealth);}
+function status(state){const n=fatigue(state);return n>=75?'Exhausted':n>=45?'Fatigued':n>=20?'Tired':'Fresh';}
+function workload(state,{started,plan,rank,numTeams,season,injury}){
+ const old=state||{},key=readPlan(plan),p=plans[key],delta=started?p.starter:p.reserve;
+ const adjusted=delta>0?delta*rankFactor(rank,numTeams):delta/rankFactor(rank,numTeams);
+ const value=clamp(Math.round(fatigue(old)+adjusted),0,100);
+ return {version:1,season,fatigue:value,careerMatches:Math.max(0,finite(old.careerMatches))+Number(!!started),careerHighLoad:Math.max(0,finite(old.careerHighLoad))+Number(value>=75&&!!started)};
+}
+function risk(state){return 1+2*fatigue(state)/100;}
+module.exports={conditions,healthy,rankFactor,sample,penalty,transition,plans,readPlan,choosePlan,fatigue,fatiguePenalty,readinessPenalty,status,workload,risk};
