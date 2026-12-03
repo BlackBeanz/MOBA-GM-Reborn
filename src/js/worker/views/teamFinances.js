@@ -5,7 +5,7 @@ import {idb} from '../db';
 import {lock} from '../util';
 import Finance from '../../common/financePresentation.cjs';
 async function updateTeamFinances(inputs,updateEvents,state){
- if(updateEvents.some(e=>['firstRun','gameSim','playerMovement','teamFinances'].includes(e))||inputs.tid!==state.tid||inputs.show!==state.show){
+ if(updateEvents.some(e=>['firstRun','gameSim','playerMovement','teamFinances','newPhase'].includes(e))||inputs.tid!==state.tid||inputs.show!==state.show){
   const [t,seasons,result]=await Promise.all([idb.getCopy.teamsPlus({attrs:['tid','region','name','abbrev','country','budget'],seasonAttrs:['expenses'],season:g.season,tid:inputs.tid}),idb.getCopies.teamSeasons({tid:inputs.tid}),team.getPayroll(inputs.tid)]);
   const ordered=seasons.slice().sort((a,b)=>b.season-a.season),current=Finance.seasonRow(ordered.find(s=>s.season===g.season)),history=(inputs.show==='all'?ordered:ordered.slice(0,10)).map(Finance.seasonRow);
   const start=g.season+(g.phase>=g.PHASE.DRAFT?1:0);

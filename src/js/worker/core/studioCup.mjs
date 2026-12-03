@@ -28,7 +28,7 @@ async function launch(g,idb,season,league,rule,order,position,flush=true){
  if(position==='replacement')cup.replacesNative=true;
  const peers=groupRules(g,order,position).map(r=>Live.create(r.rule,teams,g.season,g.seasonSplit,archive,r.order,position));
  peers.forEach(validatePromotion);
- const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all){c.awardVersion=2;if(c.prizes===undefined&&!movement.some(m=>m.competitionId===Live.identity(c))){const prizes=Economy.defaultPrizes(c.prestige,c.state.teams.length);if(prizes)c.prizes=prizes;}}
+ const all=[cup,...peers];if(g.studioProject?.matchEngineVersion===3)for(const c of all){c.awardVersion=2;if(c.prizes===undefined&&!movement.some(m=>m.competitionId===Live.identity(c)))c.studioDefaultPrizeEligible=true;}
  const ids=all.flatMap(c=>c.state.teams.map(t=>t.tid));if(new Set(ids).size!==ids.length)throw Error('Concurrent entrant pools overlap');
  await season.setSchedule(Live.groupFixtures(all));await league.setGameAttributes({studioTournament:cup,studioTournamentPeers:peers,studioCompetitionArchive:archive});if(flush)await idb.cache.flush();return false;
 }
@@ -50,6 +50,7 @@ export async function scheduleDay(g,idb,season,league){
  return nativeDay(g,idb,season,league,pre,post);
 }
 async function prizeRows(g,idb,next){
+ if(next.studioDefaultPrizeEligible&&next.prizes===undefined){const prizes=Economy.defaultPrizes(next.prestige,Live.placements(next).length);if(prizes)next.prizes=prizes;}
  const payments=Live.prizePayments(next);if(!payments.length)return [];
  if((g.studioCareerLedger||[]).some(e=>Live.editionKey(e)===Live.editionKey(next)))throw Error('Competition already settled');
  const rows=await Promise.all(payments.map(async p=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${p.tid},${next.year}`);if(!row||!Number.isFinite(row.cash)||!Number.isFinite(row.studioPrizeMoney??0))throw Error('Invalid team finance row for prize '+p.tid);return {...row,cash:row.cash+p.amount,studioPrizeMoney:(row.studioPrizeMoney??0)+p.amount};}));next.prizePayments=payments;return rows;

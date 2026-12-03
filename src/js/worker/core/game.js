@@ -227,7 +227,7 @@ async function writeTeamStats(results: GameResults) {
         }
 
         // Annual V3 plans are booked once, independent of split/map count. Existing midseason saves keep legacy accounting.
-        if(teamSeason.studioFinance?.version===1){salaryPaid=0;scoutingPaid=0;coachingPaid=0;healthPaid=0;facilitiesPaid=0;merchRevenue=0;sponsorRevenue=0;localTvRevenue=0;nationalTvRevenue=0;ticketRevenue=0;}
+        if(teamSeason.studioFinance?.version===1){salaryPaid=0;scoutingPaid=0;coachingPaid=0;healthPaid=0;facilitiesPaid=0;merchRevenue=0;sponsorRevenue=0;localTvRevenue=0;nationalTvRevenue=0;}
         else if(g.studioProject?.matchEngineVersion===3&&g.phase!==g.PHASE.PLAYOFFS&&g.phase!==g.PHASE.MSI)healthPaid=(t.budget.health?.amount||0)/numGames;
         // Reputation boosts each club's own existing commercial revenue, within existing caps.
         const commercial = commercialRevenue(sponsorRevenue,merchRevenue,reputation);

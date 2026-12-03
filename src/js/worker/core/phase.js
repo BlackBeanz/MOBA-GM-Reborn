@@ -1063,7 +1063,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
-    if(Talent.active(g))await closeFinance(g,idb,team);
+    if(Talent.active(g)){await closeFinance(g,idb,team);await finances.assessPayrollMinLuxury(true);}
     // Complete V3 board assessment before random retirements change the final competitive roster.
     if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
 

@@ -22,8 +22,8 @@ function payrollBudget(p,{cash=0,prizes=0,cap=Infinity,minContract=15000,minimum
 }
 const pools={1:0,2:80000,3:350000,4:850000,5:2000000};
 function defaultPrizes(prestige,entrants){
- const pool=pools[prestige];if(!pool||!Number.isInteger(entrants)||entrants<2)return undefined;
- const shares=entrants>=4?[.55,.25,.12,.08]:[.70,.30];
+ const pool=pools[prestige];if(!pool||!Number.isInteger(entrants)||entrants<1)return undefined;
+ const shares=entrants>=4?[.55,.25,.12,.08]:entrants>=2?[.70,.30]:[1];
  const values=shares.map(x=>Math.floor(pool*x));values[0]+=pool-total(values);return values;
 }
 function add(row,section,key,amount){const o=row[section];if(!o[key])o[key]={amount:0,rank:1};o[key].amount+=amount;}
