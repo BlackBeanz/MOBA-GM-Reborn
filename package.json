@@ -23,7 +23,8 @@
     "audit:market": "node tools/audit-market.mjs",
     "audit:identities": "node tools/audit-identities.cjs",
     "export:templates": "node tools/export-starting-templates.cjs",
-    "calibrate:matches": "node tools/calibrate-matches.mjs"
+    "calibrate:matches": "node tools/calibrate-matches.mjs",
+    "verify:engine": "node tools/verify-engine.cjs"
   },
   "dependencies": {
     "backboard": "1.0.7",
