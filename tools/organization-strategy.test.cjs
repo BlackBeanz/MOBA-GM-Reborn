@@ -63,8 +63,9 @@ test('actual strategy update invokes plan selection and roster sorting only for 
  const clubs=[{tid:0,did:0,strategy:'contending'},{tid:1,did:0,strategy:'contending'}];
  const rosters=clubs.map(t=>roles.map((r,i)=>({...player(t.tid*10+i,r,t.tid?50:65),tid:t.tid})));
  const writes=[],sorts=[],g={studioProject:{matchEngineVersion:3},season,numTeams:2,maxRosterSize:10,userTid:0,userTids:[0],teamCountryCache:['NA','NA']};
- const idb={cache:{teams:{getAll:async()=>clubs,put:async t=>writes.push(t.tid)},players:{indexGetAll:async(_,tid)=>rosters[tid]},teamSeasons:{indexGet:async(_,key)=>({won:key.endsWith(',1')?2:16,lost:key.endsWith(',1')?16:2})}}};
+ const idb={cache:{teams:{getAll:async()=>clubs,put:async t=>writes.push(t.tid)},players:{indexGetAll:async(_,tid)=>rosters[tid]},teamSeasons:{indexGet:async(_,key)=>({won:key.startsWith('1,')?2:16,lost:key.startsWith('1,')?16:2})}}};
  const args={...M,g,idb,regionalStarterOverride:()=>null,rosterAutoSort:async tid=>sorts.push(tid)};
  const run=new Function(...Object.keys(args),body+'\nreturn updateStrategies;')(...Object.values(args));
  await run();A.deepEqual(writes,[1]);A.deepEqual(sorts,[1]);A.equal(clubs[0].studioCoachEnabled,undefined);A.equal(clubs[1].strategy,'rebuilding');A.equal(clubs[1].studioCoachEnabled,true);
+ writes.length=0;sorts.length=0;await run(true);A.equal(clubs[1].strategy,'rebuilding');A.deepEqual(writes,[1]);A.deepEqual(sorts,[1]);
 });
