@@ -10,7 +10,7 @@ export const ratingOf=p=>p?.ratings?.at?.(-1)||p?.ratings||{};
 export const naturalRole=p=>ratingOf(p).pos||p?.pos;
 export const ageOf=(p,season)=>finite(p.age,season-finite(p.born?.year,season-23));
 export function organizationSettings(club,g){
- return {nativeIdentity:g.studioProject?.matchEngineVersion===3,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
+ return {nativeIdentity:g.studioProject?.matchEngineVersion===3,importRestriction:g.importRestriction,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
 }
 export function profile(p){
  const row=ratingOf(p),role=naturalRole(p),attributes=Abilities.read(row,role);
@@ -54,15 +54,16 @@ export function developmentPriority(p,s={}){
 }
 export function projectRoster(roster,s={},includeTraining=true){
  const scored=roster.map(p=>({p,score:starterScore(p,naturalRole(p),s)})).sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid).map(x=>x.p);
- const quota=s.regionalRestrictions?s.localStarterOverride??0:0;
- const ordered=lineupOrder(scored.map(naturalRole),scored.map(p=>p.born?.loc===s.region),quota).map(i=>scored[i]);
+ const quota=s.regionalRestrictions?clamp(finite(s.localStarterOverride??s.importRestriction,3),0,5):0;
+ const isLocal=p=>(s.localStarterOverride!=null?p.born?.loc:ratingOf(p).region??p.born?.loc)===s.region;
+ const ordered=lineupOrder(scored.map(naturalRole),scored.map(isLocal),quota).map(i=>scored[i]);
  const starters=ordered.slice(0,5),bench=ordered.slice(5);
  // Keep every covered natural slot and its eligibility protection. For full lineups,
  // improve off-role replacements using actual familiarity, not their natural OVR.
  if(starters.length===5)for(let i=0;i<5;i++)if(naturalRole(starters[i])!==roles[i]){
   let best=-1,score=starterScore(starters[i],roles[i],s);
   for(let j=0;j<bench.length;j++){
-   if(quota&&starters[i].born?.loc===s.region&&bench[j].born?.loc!==s.region&&starters.filter(p=>p.born?.loc===s.region).length<=quota)continue;
+   if(quota&&isLocal(starters[i])&&!isLocal(bench[j])&&starters.filter(isLocal).length<=quota)continue;
    const v=starterScore(bench[j],roles[i],s);if(v>score){best=j;score=v;}
   }
   if(best>=0)[starters[i],bench[best]]=[bench[best],starters[i]];
@@ -80,7 +81,7 @@ export function prospectValue(p,s,rate){
  return Math.max(0,f.gain)*(s.strategy==='rebuilding'?1.8:.8)+f.upside*clamp((27-f.age)/9,0,1)*(s.strategy==='rebuilding'?.48:.16)*rate;
 }
 export function decideOrganization(roster,s,record,peerStrength){
- const p=projectRoster(roster,s),strength=mean(p.starters.map(q=>matchReadiness(q))),games=finite(record?.won)+finite(record?.lost),winp=games?record.won/games:.5;
+ const p=projectRoster(roster,s),strength=p.starters.reduce((n,q,i)=>n+matchReadiness(q,roles[i]),0)/5,games=finite(record?.won)+finite(record?.lost),winp=games?record.won/games:.5;
  const youth=mean(p.starters.map(q=>clamp((25-ageOf(q,s.season))/8,-1,1))),upside=mean(roster.map(q=>profile(q).potential-profile(q).ovr));
  const edge=clamp((strength-finite(peerStrength,strength))/15,-1,1);
  const score=(winp-.5)*1.6+edge*.65+youth*.15+clamp(upside/30,0,1)*.12;
@@ -89,7 +90,7 @@ export function decideOrganization(roster,s,record,peerStrength){
  const candidates=presets.map(([id,coach,tactics])=>({id,enabled:true,coach:Coaching.presets[coach].coach,tactics:Tactics.presets[tactics].tactics}));
  const current=s.coachPlan;
  const evaluate=plan=>{
-  const fit=mean(p.starters.map(q=>tacticalFit(q,naturalRole(q),plan)));
+  const fit=mean(p.starters.map((q,i)=>tacticalFit(q,roles[i],plan)));
   const stage=p.starters.length===5?Playstyle.coachingControl(p.starters.map(q=>profile(q)),plan,p.starters.map(q=>profile(q).attributes)):[0,0,0];
   const v=Tactics.vector(plan);
   return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0);
