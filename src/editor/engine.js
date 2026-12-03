@@ -141,6 +141,7 @@
     const errors=[];
     if(!isObject(project)||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,VERSION].includes(project.version)||typeof project.name!=='string'||project.name.length<1||project.name.length>100||!Array.isArray(project.profiles)||project.profiles.length<1||project.profiles.length>64)return ['Invalid project or unsupported schema version'];
     if(project.modularOnly!==undefined&&project.modularOnly!==true)errors.push('Modular-only careers require an explicit true setting');
+    if(project.matchEngineVersion!==undefined&&![1,2].includes(project.matchEngineVersion))errors.push('Unsupported match engine version');
     if(project.yearDriven!==undefined&&(project.version<21||project.yearDriven!==true))errors.push('Year-driven split eras require schema 21 and an explicit true setting');
     if(project.generation!==undefined){try{if(project.version<13)fail('Generation eras require schema 13');Eco.validateGeneration(project.generation);if(project.version<14&&project.generation.some(r=>Object.entries(r.countries||{}).some(([code,w])=>Object.keys(w).some(c=>!Eco.legacyCountries[code]?.includes(c)))))fail('Expanded country pools require schema 14');}catch(e){errors.push(e.message);}}
     const ids=new Set(), valid=[];
