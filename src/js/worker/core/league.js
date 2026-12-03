@@ -2288,26 +2288,16 @@ async function updateMetaNameRegion(name: string, region: string) {
 async function loadGameAttributes() {
     const gameAttributes = await idb.cache.gameAttributes.getAll();
 
-    for (let i = 0; i < gameAttributes.length; i++) {
-        g[gameAttributes[i].key] = gameAttributes[i].value;
+    // Reset defaults on every league switch, not just the first worker session.
+    // Missing mutable attributes must never inherit another career's data.
+    const keys=new Set(gameAttributes.map(a=>a.key));
+    for(const key of helpers.keys(defaultGameAttributes)){
+        if(!keys.has(key))g[key]=helpers.deepCopy(defaultGameAttributes[key]);
     }
-
-    // Shouldn't be necessary, but some upgrades fail http://www.reddit.com/r/BasketballGM/comments/2zwg24/cant_see_any_rosters_on_any_teams_in_any_of_my/cpn0j6w
-    if (g.userTids === undefined) { g.userTids = [g.userTid]; }
-
-    // League-specific config must not leak from a previously opened league.
-    if(!gameAttributes.some(a=>a.key==='studioProject'))g.studioProject=null;
-    if(!gameAttributes.some(a=>a.key==='studioEngineStatus'))g.studioEngineStatus=null;
-    if(!gameAttributes.some(a=>a.key==='studioMovementHistory'))g.studioMovementHistory=[];
+    for(const a of gameAttributes)g[a.key]=a.value;
+    if(!keys.has('userTids')||!Array.isArray(g.userTids)||!g.userTids.length)g.userTids=[g.userTid];
+    if(!keys.has('studioEngineStatus'))g.studioEngineStatus=null;
     requestedEngineVersion(g.studioProject);
-    // Set defaults to avoid IndexedDB upgrade
-    helpers.keys(defaultGameAttributes).forEach(key => {
-        if (g[key] === undefined) {
-            g[key] = defaultGameAttributes[key];
-        }
-    });
-
-    if(!gameAttributes.some(a=>a.key==='studioRegionalPolicyEras'))g.studioRegionalPolicyEras=[];
     g.clubPresentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
     // Rebuild presentation cache from authoritative club records, including older careers.
     g.teamImgURLsCache=Logo.cache(await idb.cache.teams.getAll());
