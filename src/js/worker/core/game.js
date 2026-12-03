@@ -1296,7 +1296,9 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const startingPhase = g.phase;
         const playoffs = g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI;
         if (playoffs && g.studioTournament && studioCup.active(g)) {
+            const notices = studioCup.managedResultNotices(g,results,helpers.leagueUrl);
             const over = await studioCup.saveDay(g,idb,season,league,results,true);
+            for (const notice of notices) logEvent(notice, conditions);
             if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
             else { await updatePhase(); await toUI(['realtimeUpdate', ['gameSim']]); }
             if (numDays - 1 <= 0 || g.phase !== startingPhase || (target && await targetReached(g,idb,target))) await cbNoGames();
