@@ -1650,4 +1650,6 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 export default {
     // eslint-disable-next-line import/prefer-default-export
     play,
+    // Shared roster/pool loader for the gated Winter worker adapter.
+    loadTeams,
 };

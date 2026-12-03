@@ -21,3 +21,9 @@ No live Winter matches, extra finances, transfer changes or additional offseason
 Every batch is validated before creating a new checkpoint. The adapter accepts a simulation callback and a compare-and-write checkpoint callback. Revision checks reject stale results and failed simulations leave the previous checkpoint unchanged. Tests exercise full 116-club progression, JSON round trips, duplicate/tied/missing results, management days, and actual aggregate-simulator output.
 
 **Still required for activation:** wire the runtime into the career worker's phase/menu/lock handling, use a persisted atomic checkpoint and match IDs, expose Winter records and competition history in career views, implement management actions and financial settlement, and verify actual IndexedDB save/reload and autoplay. The pure runtime intentionally does not mutate annual records, roster contracts or finances.
+
+## Career worker adapter (milestone 3)
+
+The gated `winterWorker.mjs` adapter connects the checkpoint runtime to the shared roster loader, draft setup and parallel/serial match batch engine. It uses a single `studioWinterCheckpoint` game attribute and the existing cache flush. It requires the caller's simulation lock, compares revisions, rejects concurrent actions, and stops on a failed persistence operation. Checkpoint-local match IDs must not be reused as game-log IDs. The seed is stable for a given year/revision/matchup, so retries with identical inputs produce identical outcomes.
+
+The new default attribute is null for ordinary careers. No public worker action or native phase hook invokes the adapter yet. Tests cover mocked cache persistence and restart, not actual browser IndexedDB or a complete live career. Next: connect the adapter under native locks, define real match-log persistence and split-aware views, then enable an explicitly experimental career format.
