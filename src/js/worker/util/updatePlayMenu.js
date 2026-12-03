@@ -27,8 +27,8 @@ const updatePlayMenu = async () => {
         matchday: {label: "Current matchday"},
         currentSeries: {label: "Current round"},
         currentCompetition: {label: "Current competition"},
-        untilMSI: {label: "Until MSI"},
-        throughMSI: {label: "Through MSI"},
+        untilMSI: {label: g.seasonSplit==="Winter"?"Until Winter playoffs":"Until MSI"},
+        throughMSI: {label: g.seasonSplit==="Winter"?"Through Winter competitions":"Through MSI"},
         untilMidseason: {label: "Until midseason"},		
         untilPlayoffs: {label: "Until playoffs"},
         throughPlayoffs: {label: "Through playoffs"},
@@ -42,7 +42,7 @@ const updatePlayMenu = async () => {
         untilFreeAgency: {label: "Until free agency"},
         untilPreseason: {label: "Until preseason"},
         untilRegularSeason: {label: "Until regular season"},
-        untilSecondHalf: {label: "Until second half"},
+        untilSecondHalf: {label: g.studioProject?.winterRuntime?"Start "+g.seasonSplit:"Until second half"},
         contractNegotiation: {url: helpers.leagueUrl(["negotiation"]), label: "Continue contract negotiation"},
         contractNegotiationList: {url: helpers.leagueUrl(["negotiation"]), label: "Continue re-signing players"},
         message: {url: helpers.leagueUrl(["message"]), label: "Read new message"},
@@ -57,7 +57,7 @@ const updatePlayMenu = async () => {
         // Preseason
         keys = ["untilRegularSeason"];
     } else if ([g.PHASE.REGULAR_SEASON,g.PHASE.AFTER_TRADE_DEADLINE,g.PHASE.SECOND_HALF].includes(g.phase)) {
-        keys = [...(g.GMCoachType == 0 ? [] : ["viewCoachOptions","viewPicksBans"]), "matchday", "weekLive", (g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6) && g.seasonSplit === 'Spring' ? "untilMSI" : "untilPlayoffs"];
+        keys = [...(g.GMCoachType == 0 ? [] : ["viewCoachOptions","viewPicksBans"]), "matchday", "weekLive", (g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6) && ['Winter','Spring'].includes(g.seasonSplit) ? "untilMSI" : "untilPlayoffs"];
     } else if (g.phase === g.PHASE.MSI) {
         // Playoffs
  		if (g.GMCoachType == 0) {
