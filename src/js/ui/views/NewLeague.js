@@ -23,14 +23,14 @@ class NewLeague extends React.Component {
     changeFormat(format,typeid){
         if(Setup.isCareer(this.state.leagueFile)||Setup.compiled(this.state.leagueFile))return;
         const preset=Setup.presets.find(p=>p.id===format),id=preset?preset.typeid:Number(typeid??this.state.typeid),yearid=preset?(preset.yearid||0):![3,5,6].includes(id)?0:this.state.yearid;
-        const teams=withRandom(Setup.importedTeams(this.state.leagueFile||{},helpers)||Setup.defaultTeams(helpers,id,yearid));
+        const teams=withRandom(Setup.importedTeams(this.state.leagueFile||{},helpers)||Setup.presetTeams(helpers,format,id,yearid));
         this.setState({format,typeid:id,yearid,...((preset?.startYear||preset?.yearid)&&!this.state.leagueFile?{startingSeason:preset.startYear||preset.yearid}:{}),teams,tid:Setup.selectedTeam(teams,this.state.tid),teamQuery:'',createError:null});
     }
     changeYear(yearid){const teams=withRandom(Setup.importedTeams(this.state.leagueFile||{},helpers)||Setup.defaultTeams(helpers,this.state.typeid,yearid));this.setState({yearid,teams,tid:Setup.selectedTeam(teams,this.state.tid),createError:null});}
     changeSource(customize){
         this.leagueToken=null;
         const format=this.state.format==='restore'||Setup.compiled(this.state.leagueFile)?'na-classic':this.state.format, preset=Setup.presets.find(p=>p.id===format),typeid=preset?preset.typeid:this.state.typeid,yearid=preset?(preset.yearid||0):this.state.yearid;
-        const teams=withRandom(Setup.defaultTeams(helpers,typeid,yearid));
+        const teams=withRandom(Setup.presetTeams(helpers,format,typeid,yearid));
         this.setState({customize,format,typeid,yearid,leagueFile:null,leagueError:null,parsing:false,randomizeRosters:false,teams,tid:Setup.selectedTeam(teams,this.state.tid),teamQuery:'',createError:null});
     }
     async handleFile(e){
@@ -42,7 +42,7 @@ class NewLeague extends React.Component {
             if(!data||typeof data!=='object'||Array.isArray(data)||!['players','teams','gameAttributes'].some(k=>Array.isArray(data[k])))throw Error('Expected a MOBA GM league or roster JSON file');
             const a=Setup.savedAttrs(data),career=Setup.isCareer(data),typeid=Setup.importedType(data,this.state.typeid),yearid=Number(a.yearType??this.state.yearid);
             const imported=Setup.importedTeams(data,helpers);if(career&&!imported)throw Error('A career restore requires an export containing teams');
-            const teams=withRandom(imported||Setup.defaultTeams(helpers,typeid,yearid));
+            const teams=withRandom(imported||Setup.presetTeams(helpers,this.state.format,typeid,yearid));
             const preset=Setup.presets.find(p=>p.id===this.state.format);
             const embedded=data.studioProject??a.studioProject;
             const format=career?'restore':embedded?'custom':preset&&preset.typeid===typeid?this.state.format:'legacy';
@@ -80,7 +80,7 @@ class NewLeague extends React.Component {
                         </section>
                         <section className="rb-setup-section"><div className="rb-setup-heading"><span>02</span><div><h2>Competition format</h2><p>{career?'Your saved competition rules remain unchanged.':'Choose an esports era or regional format. Historical eras use fictional clubs.'}</p></div></div>
                             {career||compiled?<div className="rb-setup-import">{project?project.name:'Original competition rules'} · Season {Setup.yearFor(s)}{compiled?' · Validated starting database':''}</div>:<div>
-                                {[["Historical eras",Setup.presets.filter(p=>p.startYear)],["Regional sandboxes",Setup.presets.filter(p=>!p.startYear)]].map(([heading,presets])=><div key={heading}><h3>{heading}</h3><div className="rb-setup-presets" role="group" aria-label={heading}>{presets.map(p=><button type="button" key={p.id} className={`rb-preset ${s.format===p.id?'selected':''}`} aria-pressed={s.format===p.id} disabled={disabled} onClick={()=>this.changeFormat(p.id)}><span className="rb-preset-tag">{p.regionCode} · {p.tag}</span><strong>{p.name}</strong><span className="rb-preset-meta">{p.teams} teams · {p.splits===1?'One season':'Two splits'}</span><span>{p.description}</span></button>)}</div></div>)}
+                                {[["Rebuilt historical eras",Setup.presets.filter(p=>p.category==="historical")],["Era-inspired calendars",Setup.presets.filter(p=>p.category==="alternate")],["Regional sandboxes",Setup.presets.filter(p=>p.category==="sandbox")],["Experimental formats",Setup.presets.filter(p=>p.category==="experimental")]].map(([heading,presets])=><div key={heading}><h3>{heading}</h3><div className="rb-setup-presets" role="group" aria-label={heading}>{presets.map(p=><button type="button" key={p.id} className={`rb-preset ${s.format===p.id?'selected':''}`} aria-pressed={s.format===p.id} disabled={disabled} onClick={()=>this.changeFormat(p.id)}><span className="rb-preset-tag">{p.regionCode} · {p.tag}</span><strong>{p.name}</strong><span className="rb-preset-meta">{p.teams} teams · {p.splits===1?'One split':p.splits===3?'Three splits':'Two splits'}</span><span>{p.description}</span></button>)}</div></div>)}
                                 <div className="rb-setup-source rb-setup-more"><button type="button" className={s.format==='custom'?'selected':''} aria-pressed={s.format==='custom'} disabled={disabled} onClick={()=>this.changeFormat('custom')}>Custom calendar <small>Import from Editor Studio</small></button><button type="button" className={s.format==='legacy'?'selected':''} aria-pressed={s.format==='legacy'} disabled={disabled} onClick={()=>this.changeFormat('legacy')}>Classic formats <small>Original competition formats</small></button></div>
                                 {['legacy','custom'].includes(s.format)?<div className="rb-setup-grid">{field('Base league / roster',select(s.typeid,e=>this.changeFormat(s.format,e.target.value),choices.map(o=>[o.typeid,o.name]),disabled),'Choose the starting clubs and regions.')}{field('Roster era',select(s.yearid,e=>this.changeYear(Number(e.target.value)),yearOptions,disabled),'Choose a roster era independently of your starting year.')}</div>:null}
                                 {s.format==='custom'?<div className="rb-setup-import"><label>Competition project <input type="file" accept=".json,application/json" disabled={disabled} onChange={e=>this.handleStudioFile(e)}/></label><p><a href="/editor/index.html" target="_blank" rel="noopener noreferrer">Open season &amp; tournament Studio ↗</a></p>{s.studioLoading?<p>Reading project…</p>:null}{s.studioProject?<p className="text-success">Loaded: {s.studioProject.name}</p>:null}{s.studioError?<p role="alert" className="text-danger">{s.studioError}</p>:null}</div>:null}
