@@ -810,7 +810,7 @@ const cols: {
 for(const [key,label,description] of Abilities.fields)cols['ability:'+key]={desc:description,title:label,sortSequence:['desc','asc'],sortType:'number'};
 for (const key of Object.keys(cols)) {
     const rating = Scouting.byColumn[key];
-    cols[key].title = cols[key].title || (rating ? rating.label : key.replace('rating:', ''));
+    if(!key.startsWith('ability:'))cols[key].title = rating ? rating.label : key.replace('rating:', '');
     if (rating) cols[key].desc = rating.description;
 }
 
