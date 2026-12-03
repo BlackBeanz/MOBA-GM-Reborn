@@ -124,6 +124,8 @@ async function newPhasePreseason(conditions: Conditions) {
     const previousSeasons=teamSeasons.filter(ts=>ts.season===g.season-1);
     const coachingRanks = new Map(previousSeasons.map(ts=>[ts.tid,ts.expenses?.coaching?.rank]));
     const trainingReferences=new Map(previousSeasons.map(ts=>[ts.tid,Development.regularGames(ts)]));
+    const references=[...trainingReferences.values()].filter(n=>n>0).sort((a,b)=>a-b);
+    const typicalTrainingYear=references[Math.floor(references.length/2)]||0;
 
     // Loop through all non-retired players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
@@ -137,7 +139,7 @@ async function newPhasePreseason(conditions: Conditions) {
             for(const c of row.championStats||[])experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));
         }
         if(g.studioProject?.matchEngineVersion===3){
-            experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||0);
+            experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
         }
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
