@@ -137,11 +137,35 @@
     if(project.yearDriven&&Math.max(...project.profiles.map(p=>p.to))!==9999)fail('Year-driven careers require a continuous calendar through 9999');
     return project;
   }
+  // Tuning is match-environment policy, never a modification of player ability.
+  const tuningBounds={statScale:[.5,1.5],killRate:[.5,1.6],farmRate:[.65,1.25],durationScale:[.75,1.35],volatility:[.6,1.6],objectiveRate:[.65,1.25]};
+  const tuningDefaults=()=>Object.fromEntries(Object.keys(tuningBounds).map(k=>[k,1]));
+  function validateMatchTuning(config){
+    if(!isObject(config)||Object.keys(config).some(k=>!['default','tiers','divisions','competitions'].includes(k)))fail('Invalid match tuning configuration');
+    const profile=p=>{if(!isObject(p)||Object.entries(p).some(([k,v])=>!Object.hasOwn(tuningBounds,k)||!Number.isFinite(v)||v<tuningBounds[k][0]||v>tuningBounds[k][1]))fail('Invalid gameplay tuning multiplier');};
+    if(config.default!==undefined)profile(config.default);
+    for(const key of ['tiers','divisions','competitions'])if(config[key]!==undefined){
+      const rows=config[key];
+      if(!isObject(rows)||Object.keys(rows).length>1000)fail('Invalid match tuning '+key);
+      for(const [id,p] of Object.entries(rows)){if(key==='competitions'?!validId(id):!/^\d{1,3}$/.test(id))fail('Invalid match tuning identifier');profile(p);}
+    }
+    return config;
+  }
+  function resolveMatchTuning(config,home,away,competitionId){
+    const c=config||{},out=tuningDefaults();
+    const own=(rows,key)=>rows&&key!==undefined&&Object.hasOwn(rows,String(key))?rows[String(key)]:undefined;
+    Object.assign(out,c.default);
+    if(home?.tier!==undefined&&home.tier===away?.tier)Object.assign(out,own(c.tiers,home.tier));
+    if(home?.did!==undefined&&home.did===away?.did)Object.assign(out,own(c.divisions,home.did));
+    Object.assign(out,own(c.competitions,competitionId));
+    return out;
+  }
   function validate(project){
     const errors=[];
     if(!isObject(project)||![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,VERSION].includes(project.version)||typeof project.name!=='string'||project.name.length<1||project.name.length>100||!Array.isArray(project.profiles)||project.profiles.length<1||project.profiles.length>64)return ['Invalid project or unsupported schema version'];
     if(project.modularOnly!==undefined&&project.modularOnly!==true)errors.push('Modular-only careers require an explicit true setting');
-    if(project.matchEngineVersion!==undefined&&![1,2].includes(project.matchEngineVersion))errors.push('Unsupported match engine version');
+    if(project.matchEngineVersion!==undefined&&![1,2,3].includes(project.matchEngineVersion))errors.push('Unsupported match engine version');
+    if(project.matchTuning!==undefined){try{validateMatchTuning(project.matchTuning);}catch(e){errors.push(e.message);}}
     if(project.yearDriven!==undefined&&(project.version<21||project.yearDriven!==true))errors.push('Year-driven split eras require schema 21 and an explicit true setting');
     if(project.generation!==undefined){try{if(project.version<13)fail('Generation eras require schema 13');Eco.validateGeneration(project.generation);if(project.version<14&&project.generation.some(r=>Object.entries(r.countries||{}).some(([code,w])=>Object.keys(w).some(c=>!Eco.legacyCountries[code]?.includes(c)))))fail('Expanded country pools require schema 14');}catch(e){errors.push(e.message);}}
     const ids=new Set(), valid=[];
@@ -219,5 +243,5 @@
   function replacesNative(project,year,gameType,split){return competitionSchedule(project,year,gameType,split).replaceNative;}
   function cups(project,year,gameType,split){const c=competitionSchedule(project,year,gameType,split);return [...c.pre,...c.post];}
   function cup(project,year,gameType,split){return cups(project,year,gameType,split)[0]||null;}
-  return {seasonPlan,validateEraRoster,splitCount,eraProfile,addSplitEra,makeWinterDraft,validateWinterDraft,compileWinter,assertPlayable,assertHistoricalCalendar,compileStructures,leagueTransition,cup,cups,competitionSchedule,replacesNative,VERSION,MAX_MATCHES,MAX_TEAMS,anchors,titles,scheduleTypes,makeProfile,makeProject,compileProfile,validate,assertProject,select,generate,schedule,freeAgencyDays};
+  return {validateMatchTuning,resolveMatchTuning,seasonPlan,validateEraRoster,splitCount,eraProfile,addSplitEra,makeWinterDraft,validateWinterDraft,compileWinter,assertPlayable,assertHistoricalCalendar,compileStructures,leagueTransition,cup,cups,competitionSchedule,replacesNative,VERSION,MAX_MATCHES,MAX_TEAMS,anchors,titles,scheduleTypes,makeProfile,makeProject,compileProfile,validate,assertProject,select,generate,schedule,freeAgencyDays};
 });
