@@ -1520,9 +1520,10 @@ console.log(g.confs);
             await updateStatus('Phase change failed — see console');
             await updatePlayMenu();
 
+            const detail=String(err?.message||err).slice(0,400).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
             logEvent({
                 type: 'error',
-                text: 'Critical error during phase change. <a href="/debugging"><b>Read this to learn about debugging.</b></a>',
+                text: `Phase change failed (${g.season} ${g.seasonSplit}, ${g.phase} → ${phase}): ${detail}. <a href="/debugging">Troubleshooting guide</a>`,
                 saveToDb: false,
                 persistent: true,
             }, conditions);
