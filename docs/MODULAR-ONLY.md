@@ -15,4 +15,10 @@ modularLifecycle.mjs rejects missing eras, native scheduling blocks, native cham
 4. Replace native standings/awards/financial dependencies with modular records. Add an annual promotion/relegation event and configurable management windows.
 5. Validate long-run and save/resume behavior, including 116-team careers, both NA tiers and legacy save conversion. Only then remove unused native schedule/bracket code.
 
-The branch intentionally does not alter normal career creation, native saves, or financial and player development systems yet.
+## Second milestone: strict career admission and routing
+New built-in preset selections on this experimental branch carry `studioProject.modularOnly: true`. Custom calendar authors can opt in by setting `modularOnly: true` at the root of the Studio project JSON. Existing saves without the flag use the original compatibility behavior. The flag travels with the existing Studio project on export/import; no database schema change is required.
+
+League creation compiles the active season against the actual roster before allocating a save. Annual rollover validates the remaining era coverage before advancing. The regular-season phase handlers take their fixtures from the compiled contract, and the competition bridge rejects attempts to fall through to native playoffs. Competition events now identify pre/replacement/post position; the existing bridge still executes parallel groups and qualification dependencies.
+
+This is not a full event-cursor runtime: native phase IDs, phase handlers, awards, contracts, finance, player progression and match simulation remain. Winter still fails admission. Existing saves are not automatically migrated. The next milestone is a persisted event cursor and checkpoint/resume integration, followed by Winter activation. Test both imported and newly created strict careers before merging.
+
