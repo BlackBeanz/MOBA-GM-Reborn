@@ -9,6 +9,7 @@ import RosterModel from '../../../editor/roster-model.js';
 import liveTournament from '../../../editor/live-tournament.js';
 import Ecosystem from '../../../editor/ecosystem.js';
 import studio from '../../../editor/engine.js';
+import {isModularOnly,compileModularSeason} from './modularLifecycle.mjs';
 import {startRun} from './simMetrics.mjs';
 import _ from 'underscore';
 import {Cache, connectLeague, idb} from '../db';
@@ -853,6 +854,12 @@ console.log(randomizeRosters);*/
             for (const nodes of Object.values(studio.compileProfile(profile).stages)) studio.generate(nodes, teams);
             for (const node of profile.nodes) if (node.extraTournament && liveTournament.dependencies(node.extraTournament).length === 0) liveTournament.prepare(node.extraTournament,teams);
         }
+    }
+
+    // Strict careers must be admitted before allocating the league database.
+    if(isModularOnly(studioProject)){
+        const importedYear=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.find(a=>a.key==='season');
+        compileModularSeason(studioProject,importedYear?importedYear.value:startingSeason,typeid,teams);
     }
 
     g.lid = await idb.meta.leagues.add({
