@@ -89,6 +89,8 @@ async function newPhasePreseason(conditions: Conditions) {
     const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
     if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
     if(g.studioProject?.yearDriven)studio.validateEraRoster(g.studioProject,nextYear,g.gameType,await idb.cache.teams.getAll());
+    // Resolve promotion before any roster mutations; a missing edition must stop here.
+    await nextStructure(g,idb,{preview:true});
     await freeAgents.autoSign();
     const structureUpdate=await nextStructure(g,idb);
     await league.setGameAttributes({season:nextYear,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits,...structureUpdate});
