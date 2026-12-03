@@ -1,6 +1,6 @@
 # Winter split foundation (schema 20)
 
-This is a design-only milestone. In Studio, load an international preset and add a Winter draft under Format Settings. Export/import retains the draft. Remove it before creating a live career. Existing schema 1–19 projects retain their existing lifecycle.
+Live career activation remains disabled. The calendar design and isolated worker execution core are now implemented. In Studio, load an international preset and add a Winter draft under Format Settings. Export/import retains the draft. Remove it before creating a live career. Existing schema 1–19 projects retain their existing lifecycle.
 
 ## Calendar contract
 Preseason → Winter round robin → regional championships → winter invitational → management break → Spring → MSI → Summer → Worlds → offseason. Regional playoff fields are configurable by conference. The invitational takes one champion from each selected conference; the default five conference IDs are illustrative, not an official First Stand roster. Best-of lengths, advancement and break days are editable. Preview compiles the actual fixtures and preflights qualification. Competition edition ordering recognizes Winter before Spring before Summer.
@@ -13,3 +13,11 @@ Preseason → Winter round robin → regional championships → winter invitatio
 5. Add a modern starting topology and First Stand rules as a separately validated historical preset.
 
 No live Winter matches, extra finances, transfer changes or additional offseason processes are enabled by this milestone.
+
+## Isolated worker execution (milestone 2)
+
+`src/js/worker/core/winterRuntime.mjs` compiles the design into disjoint matchdays and a versioned JSON checkpoint. It consumes the same result shape as the aggregate match simulator. Regular-season standings and observed player telemetry are held separately; regional championships run concurrently, then the invitational receives actual champions. A management-break countdown leads to an explicit same-year Spring handoff.
+
+Every batch is validated before creating a new checkpoint. The adapter accepts a simulation callback and a compare-and-write checkpoint callback. Revision checks reject stale results and failed simulations leave the previous checkpoint unchanged. Tests exercise full 116-club progression, JSON round trips, duplicate/tied/missing results, management days, and actual aggregate-simulator output.
+
+**Still required for activation:** wire the runtime into the career worker's phase/menu/lock handling, use a persisted atomic checkpoint and match IDs, expose Winter records and competition history in career views, implement management actions and financial settlement, and verify actual IndexedDB save/reload and autoplay. The pure runtime intentionally does not mutate annual records, roster contracts or finances.
