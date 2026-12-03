@@ -2,6 +2,7 @@
 
 import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Development from '../../common/developmentSlots.cjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
@@ -120,7 +121,9 @@ async function newPhasePreseason(conditions: Conditions) {
     }
 
     const teamSeasons = await idb.cache.teamSeasons.indexGetAll('teamSeasonsBySeasonTid', [`${g.season - 1}`, `${g.season}`]);
-    const coachingRanks = new Map(teamSeasons.filter(ts=>ts.season===g.season-1).map(ts=>[ts.tid,ts.expenses?.coaching?.rank]));
+    const previousSeasons=teamSeasons.filter(ts=>ts.season===g.season-1);
+    const coachingRanks = new Map(previousSeasons.map(ts=>[ts.tid,ts.expenses?.coaching?.rank]));
+    const trainingReferences=new Map(previousSeasons.map(ts=>[ts.tid,Development.regularGames(ts)]));
 
     // Loop through all non-retired players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
@@ -133,10 +136,14 @@ async function newPhasePreseason(conditions: Conditions) {
             experience.games+=row.gp||0;
             for(const c of row.championStats||[])experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));
         }
+        if(g.studioProject?.matchEngineVersion===3){
+            experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||0);
+        }
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
         if(g.studioProject?.matchEngineVersion===3){const row=p.ratings[p.ratings.length-1];if(row.gameplayAttributeVersion!==Abilities.version||!Abilities.validate(row.gameplayAttributes))throw Error('V3 player development did not produce canonical attributes for player '+p.pid);}
 
+        if(experience.training)p.ratings[p.ratings.length-1].developmentExposure=experience.training;
         // Reuse the history fetched for training instead of reading the cache twice.
         await player.updateValues(p,history.filter(ps=>!ps.playoffs));
 
