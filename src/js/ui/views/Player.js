@@ -6,7 +6,7 @@ import {getCols, setTitle, toWorker} from '../util';
 import Navigation from '../components/renaissance.cjs';
 import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
 import Model from '../components/managementPresentation.cjs';
-import Scouting from '../util/scoutingRatings.cjs';
+import Abilities from '../../common/esportsAttributes.cjs';
 
 const DevelopmentChart=({ratings})=>{
     const data=Navigation.ratingSeries(ratings);
@@ -17,8 +17,9 @@ const DevelopmentChart=({ratings})=>{
 
 const RatingsOverview=({ratings})=>{
  const r=ratings[ratings.length-1]||{};
- const groups=Scouting.groups.map(group=>[group.label,group.fields.map(([key,,name,description])=>[name,key,description])]);
- return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Scouting profile</h2><small>Displayed ratings</small></div><div className="rb-ability-grid">{groups.map(([label,fields])=><div key={label}><h3>{label}</h3>{fields.map(([name,key,description])=>{const value=r[key];return <div className="rb-ability-row" key={key}><span title={description}>{name}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0)+'%'}}/></div></div>})}</div>)}</div></section>;
+ const group=(label,keys)=>[label,Abilities.fields.filter(([k])=>keys.includes(k)).map(([key,name,description])=>[name,key,description])];
+ const groups=[group('Execution',['mechanics','laning','teamfighting','farming']),group('Game intelligence',['macro','objectiveControl','consistency','teamwork'])];
+ return <section className="rb-panel rb-ability-panel"><div className="rb-section-head"><h2>Scouting profile</h2><small>{r.gameplayAttributeVersion?'Scouting estimates':'Translated legacy estimates'}</small></div><div className="rb-ability-grid">{groups.map(([label,fields])=><div key={label}><h3>{label}</h3>{fields.map(([name,key,description])=>{const value=r.gameplayAttributes?.[key];return <div className="rb-ability-row" key={key}><span title={description}>{name}</span><b>{Number.isFinite(value)?value:'—'}</b><div className="rb-ability-track"><span style={{width:(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0)+'%'}}/></div></div>})}</div>)}</div></section>;
 };
 RatingsOverview.propTypes = {
     ratings: React.PropTypes.arrayOf(React.PropTypes.shape({
@@ -82,9 +83,9 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
         </div><section id="rb-player-development" className="rb-panel rb-profile-section"><DevelopmentChart ratings={player.ratings} />
         <h2>Detailed rating history</h2>
         <DataTable
-            cols={getCols('Year','Split', 'Region','Team', 'Age', 'Pos', 'Rank', 'MMR', 'Ovr', 'Pot', 'rating:Ad', 'rating:Ft', 'rating:Con', 'rating:TP', 'rating:Ld', 'rating:Aw', 'rating:La', 'rating:TF', 'rating:RT', 'rating:Ps', 'rating:SkS', 'rating:LH', 'rating:SuS', 'rating:St', 'rating:InjR', 'Languages', 'Skills')}
+            cols={getCols('Year','Split', 'Region','Team', 'Age', 'Pos', 'Rank', 'MMR', 'Ovr', 'Pot', ...Abilities.keys.map(k=>'ability:'+k), 'Languages', 'Skills')}
             defaultSort={[0, 'asc']}
-            name="Player:Ratings"
+            name="Player:Abilities"
             rows={player.ratings.map((r,i) => {
                 return {
                     key: i,
@@ -99,21 +100,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
 						r.MMR,
                         r.ovr,
                         r.pot,
-                        r.hgt,
-                        r.stre,
-                        r.spd,
-                        r.jmp,
-                        r.endu,
-                        r.ins,
-                        r.dnk,
-                        r.ft,
-                        r.fg,
-                        r.tp,
-                        r.blk,
-                        r.stl,
-                        r.drb,
-                        r.pss,
-                        r.reb,
+                        ...Abilities.keys.map(k=>r.gameplayAttributes?.[k]??null),
                         r.languagesGrouped,
                         <SkillsBlock className="skills-alone" skills={r.skills} />,
                     ],
