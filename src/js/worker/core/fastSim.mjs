@@ -2,6 +2,7 @@ import {compactDraft as compactDraftRows} from './fastData.mjs';
 import Coaching from '../../common/coachingPlan.cjs';
 import Tactics from '../../common/teamTactics.cjs';
 import {buildFastReplay} from './fastReplay.mjs';
+import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
@@ -57,12 +58,19 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
     const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
-    const {winner,early,mid,late,base,minutes}=resolveStages(power,picks,rng,tactics), loser=1-winner;
+    const stages=resolveStages(power,picks,rng,tactics);
+    const {winner,early,mid,late,base}=stages, loser=1-winner;
+    const experimental=game.matchEngineVersion===PACING_VERSION;
+    const pacing=experimental?pacingCombat(stages,rng,tactics):null;
+    const minutes=pacing?.minutes??stages.minutes;
     const weights=power.map((p,t)=>Coaching.applyCombatPlan(combatWeights(p,power[1-t]),teams[t].coachPlan));
     const kills=[0,0], towers=[0,0], dragons=[0,0], barons=[0,0];
     const gap=clamp(Math.abs(base)/12,0,2), pace=clamp(minutes/30,.7,1.4);
-    kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace*(tactics?.fight[winner]??1),5,38));
-    kills[loser]=Math.round(clamp((7+rng()*13-gap*2)*pace*(tactics?.fight[loser]??1),2,35));
+    if(pacing){kills[0]=pacing.kills[0];kills[1]=pacing.kills[1];}
+    else {
+        kills[winner]=Math.round(clamp((13+rng()*10+gap*2)*pace*(tactics?.fight[winner]??1),5,38));
+        kills[loser]=Math.round(clamp((7+rng()*13-gap*2)*pace*(tactics?.fight[loser]??1),2,35));
+    }
     towers[winner]=Math.round(5+rng()*6);towers[loser]=Math.floor(rng()*8);
     // Objectives follow game tempo, with a shared bounded supply for both teams.
     const dragonTotal=clamp(Math.floor(minutes/6)-1,2,6);
@@ -106,5 +114,5 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         delete team.coachPlan;delete team.compositeRating;delete team.pace;delete team.champRel;delete team.champ2Rel;delete team.championRank;
         for(const p of team.player){delete p.compositeRating;delete p.valueNoPot;delete p.ptModifier;delete p.champions;}
     }
-    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:combat?buildFastReplay(teams,draft,combat,minutes,winner):undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes}};
+    return {gid:game.gid,overtimes:0,team:teams,clutchPlays:[],playByPlay:combat?buildFastReplay(teams,draft,combat,minutes,winner):undefined, matchFlow:{early:+early.toFixed(1),mid:+mid.toFixed(1),late:+late.toFixed(1),minutes,...(experimental?{engineVersion:PACING_VERSION}:{})}};
 }
