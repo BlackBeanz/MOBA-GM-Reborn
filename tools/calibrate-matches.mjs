@@ -6,8 +6,8 @@ const read=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 try{
  const [mode,file,yearArg,countArg='3000',versionArg='1']=process.argv.slice(2);
  const engineVersion=Number(versionArg);
- if(![1,2].includes(engineVersion))throw Error('Engine version must be 1 or 2');
- if(!['save','seeded'].includes(mode)||!file||!/^\d{4}$/.test(yearArg||''))throw Error('Usage: node tools/calibrate-matches.mjs <save|seeded> <benchmark.json> <year> [save.json|game count] [engine version 1|2]');
+ if(![1,2,3].includes(engineVersion))throw Error('Engine version must be 1, 2 or 3');
+ if(!['save','seeded'].includes(mode)||!file||!/^\d{4}$/.test(yearArg||''))throw Error('Usage: node tools/calibrate-matches.mjs <save|seeded> <benchmark.json> <year> [save.json|game count] [engine version 1|2|3]');
  const target=read(file).years?.[yearArg];
  if(!target)throw Error('No observed benchmark for '+yearArg+'; do not silently substitute another year');
  let records,description;
