@@ -3,6 +3,7 @@
 import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
@@ -129,18 +130,21 @@ async function newPhasePreseason(conditions: Conditions) {
 
     // Loop through all non-retired players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const modularExperience=g.studioProject?.matchEngineVersion===3&&isModularOnly(g.studioProject)?Playstyle.competitionExperience(g.studioCareerLedger,g.season-1):new Map();
     for (const p of players) {
         // Update ratings
         const history=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
-        const experience={games:0,champions:new Map()};
+        const experience={games:0,champions:new Map(),roles:{}};
         for(const row of history){
             if(row.season!==g.season-1)continue;
             experience.games+=row.gp||0;
-            for(const c of row.championStats||[])experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));
+            for(const c of row.championStats||[]){experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));Playstyle.addRoleGames(experience.roles,c.role,c.gp||0);}
         }
         if(g.studioProject?.matchEngineVersion===3){
             experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
         }
+        const extra=modularExperience.get(p.pid);
+        if(extra){experience.games+=extra.games;for(const [role,games] of Object.entries(extra.roles))Playstyle.addRoleGames(experience.roles,role,games);for(const [champion,games] of extra.champions)experience.champions.set(champion,(experience.champions.get(champion)||0)+games);}
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
         if(g.studioProject?.matchEngineVersion===3){const row=p.ratings[p.ratings.length-1];if(row.gameplayAttributeVersion!==Abilities.version||!Abilities.validate(row.gameplayAttributes))throw Error('V3 player development did not produce canonical attributes for player '+p.pid);}
