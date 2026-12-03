@@ -1,5 +1,11 @@
 // A transient, result-based play target. Never persisted or retargeted during a run.
 import Live from '../../../editor/live-tournament.js';
+import Studio from '../../../editor/engine.js';
+import {nextRegularPhase} from './modularLifecycle.mjs';
+// Keep the menu and RPC admission on the same split-aware predicates.
+export function regularAdvance(g){return nextRegularPhase(g)!==null;}
+export function splitCompetitionAdvance(g){return g.studioProject?.modularOnly===true&&[g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase);}
+export function upcomingMainEvent(g){if(!splitCompetitionAdvance(g))return null;const cups=activeCups(g);if(!cups.length||cups.some(c=>c.position!=='pre'))return null;const rules=Studio.competitionSchedule(g.studioProject,g.season,g.gameType,g.seasonSplit);return rules.replaceNative?rules.post[0]||null:null;}
 export function activeCups(g){
  if (![g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase)) return [];
  return [g.studioTournament,...(g.studioTournamentPeers||[])].filter(c=>c?.state&&!c.state.finished&&!c.nativeStarted&&c.year===g.season&&c.split===g.seasonSplit);
@@ -11,8 +17,9 @@ export function selectSeries(g,cup=selectCup(g)){
 }
 async function nativeBracket(g,idb){return (g.phase===g.PHASE.MSI?idb.cache.msiSeries:idb.cache.playoffSeries).get(g.season);}
 export async function createTarget(g,idb,mode){
- if(!['series','competition'].includes(mode)||![g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase))return null;
+ if(!['series','competition','mainEvent'].includes(mode)||![g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase))return null;
  const base={lid:g.lid,year:g.season,split:g.seasonSplit,phase:g.phase,mode};
+ if(mode==='mainEvent'){const event=upcomingMainEvent(g);return event?{...base,kind:'studio-main',competitionId:Live.identity(event),label:'Until '+event.name}:null;}
  const cup=selectCup(g);
  if(cup){const match=selectSeries(g,cup);if(mode==='series'&&!match)return null;
  return {...base,kind:'studio',edition:Live.editionKey(cup),...(mode==='series'?{seriesId:match.id}:{}),label:mode==='series'?`Current series — ${cup.name}`:`${cup.name}`};}
@@ -25,6 +32,7 @@ export async function createTarget(g,idb,mode){
 export async function targetReached(g,idb,target){
  if(!target)return false;
  if(g.lid!==target.lid||g.season!==target.year||g.seasonSplit!==target.split||g.phase!==target.phase)return true;
+ if(target.kind==='studio-main')return activeCups(g).some(c=>Live.identity(c)===target.competitionId);
  if(target.kind==='studio'){
  const cup=activeCups(g).find(c=>Live.editionKey(c)===target.edition);
  return !cup||(target.mode==='series'&&!cup.state.stage.current.some(m=>m.id===target.seriesId&&m.winner===null));
