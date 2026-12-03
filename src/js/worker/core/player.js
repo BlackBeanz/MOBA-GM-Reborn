@@ -2,6 +2,7 @@
 
 import Ecosystem from '../../../editor/ecosystem.js';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 const nativeAbilities=()=>g.studioProject?.matchEngineVersion===3;
 import StudioIdentity from '../../../editor/identity.js';
 import RosterModel from '../../../editor/roster-model.js';
@@ -753,6 +754,8 @@ function develop(
                 const row=p.ratings[r],role=p.pos||row.pos;
                 const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
+                Object.assign(row,Playstyle.initialize(row,role));
+                row.roleProficiency=Playstyle.advanceRoles(row.roleProficiency,role,experience?.roles,developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1));
             }else{
             // Ratings that can increase a lot, but only when young. Decrease when old.
 //            ratingKeys = ["stre", "dnk", "blk", "stl"];
@@ -1954,7 +1957,7 @@ function addRatingsRow(
     const newRatings = Object.assign({}, p.ratings[p.ratings.length - 1]);
     delete newRatings.developmentExposure;
     if(newRatings.gameplayAttributes)newRatings.gameplayAttributes={...newRatings.gameplayAttributes};
-    if(nativeAbilities())Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);
+    if(nativeAbilities()){Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);Object.assign(newRatings,Playstyle.initialize(newRatings,p.pos||newRatings.pos));}
     newRatings.season = g.season;
     newRatings.seasonSplit = g.seasonSplit;
 
@@ -2944,7 +2947,7 @@ function generate(
 
 		p.ratings[0].pos = pos(p.ratings[0]);// Position (TOP,MID,JGL,ADC,SUP)
         p.pos = p.ratings[0].pos;
-        if(nativeAbilities())Abilities.apply(p.ratings[0],Abilities.generate(p.ratings[0],p.pos),p.pos);
+        if(nativeAbilities()){Abilities.apply(p.ratings[0],Abilities.generate(p.ratings[0],p.pos),p.pos);Object.assign(p.ratings[0],Playstyle.generate(p.pos));}
 //console.log(p.ratings);
       //  p.pos2 = pos2(p.ratings[0]);  // Position (PG, SG, SF, PF, C, G, GF, FC)
 
