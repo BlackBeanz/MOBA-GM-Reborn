@@ -4,6 +4,7 @@ import {reputationScore,commercialRevenue,attendanceWithReputation} from '../../
 import * as studioCup from './studioCup.mjs';
 import Studio from '../../../editor/engine.js';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import {createTarget,targetReached} from './simulationTarget.mjs';
 import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
@@ -1188,7 +1189,7 @@ async function loadTeams(schedule) {
             if (!rating) throw Error(`Missing ratings for player ${source.pid}`);
             t.player.push({id: source.pid, name: `${source.firstName} '${source.userID}' ${source.lastName}`, userID: source.userID,
                 pos: rating.pos || source.pos, posPlayed: source.posPlayed, ovr: rating.ovr,
-                ...(g.studioProject?.matchEngineVersion===3?{gameplayAttributes:Abilities.read(rating,rating.pos||source.pos)}:rating.gameplayAttributes?{gameplayAttributes:rating.gameplayAttributes}:{}),
+                ...(g.studioProject?.matchEngineVersion===3?{gameplayAttributes:Abilities.read(rating,rating.pos||source.pos),...Playstyle.initialize(rating,rating.pos||source.pos)}:rating.gameplayAttributes?{gameplayAttributes:rating.gameplayAttributes}:{}),
                 champions: source.championAverage != null && source.championAverage !== '' && Number.isFinite(Number(source.championAverage)) && source.championAverage >= 0 ? [] : (source.champions || []).filter(Boolean).map(({name,skill})=>({name,skill})), championAverage: source.championAverage, skills: rating.skills || [],
                 injury: source.injury || {type: 'Healthy', gamesRemaining: 0}, injured: !!source.injury && source.injury.type !== 'Healthy',
                 stat: {gs: 0, min: 0, fg: 0, fga: 0,fgp:0, fgAtRim: 0, fgaAtRim: 0, fgpAtRim: 0, fgLowPost: 0, fgaLowPost: 0, fgMidRange: 0, fgaMidRange: 0, tp: 0, tpa: 0, ft: 0, fta: 0, orb: 0, drb: 0,trb: 0, ast: 0, tov: 0, stl: 0, blk: 0, pf: 0, pts: 0, courtTime: 0, benchTime: 0, energy: 1,oppJM:0,oppInh:0,oppTw:0,champPicked:"",cpid:"",scTwr:0,scKills:0,
