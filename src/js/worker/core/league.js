@@ -267,6 +267,7 @@ console.log(randomizeRosters);*/
 
     // Keep the actual roster identical to the New Career preview, including the 2019 two-split world.
     const teamsDefault = defaultTeams(helpers,typeid,yearid);
+    if(!Array.isArray(leagueFile.teams)&&studioProject?.profiles?.[0]?.leagueDesign){const eraTeams=defaultTeams.forProject(helpers,typeid,yearid,studioProject);teamsDefault.splice(0,teamsDefault.length,...eraTeams);}
     // Imported teams keep their original identities and legacy fallback metadata.
     if (Array.isArray(leagueFile.teams)) teamsDefault.splice(0,teamsDefault.length,...defaultTeams.legacy(helpers,typeid,yearid));
     let teams: any;
