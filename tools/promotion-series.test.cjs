@@ -133,3 +133,30 @@ test('five full seasons of real seeded V3 regular matches and promotion tourname
  }
  A.equal(g.studioMovementHistory.length,5);A.equal(g.studioCareerLedger.length,15);A.ok(gid>=225);
 });
+
+test('restoration rejects a reset to original seed membership after promotion',()=>{
+ const {project,teams,standings}=setup(),d=project.profiles[0].leagueDesign;
+ const edition={year:2023,split:'Summer',competitionId:'na-promotion-series',placements:[8,5]};
+ const r=Eco.exchange(d,teams,standings,[edition],2023),membership=rows=>rows.map(t=>({tid:t.tid,did:t.did}));
+ const history=JSON.parse(JSON.stringify([{year:2023,effectiveSeason:2024,previousMembership:membership(teams),membership:membership(r.teams)}]));
+ A.deepEqual(Eco.assertRestoredMembership(d,r.teams,history,2024),r.teams);
+ A.deepEqual(Eco.recordedMembership(history,2023),membership(teams));
+ A.throws(()=>Eco.assertRestoredMembership(d,teams,history,2024),/recorded promotion history/);
+ A.doesNotThrow(()=>Eco.assertRestoredMembership(d,teams,[],2024));
+});
+test('four-club tournament earns both finalists upper-tier places from actual series results',()=>{
+ const {project,teams,standings,rules}=setup(),d=structuredClone(project.profiles[0].leagueDesign),rule=structuredClone(rules.post.find(x=>x.competitionId==='na-promotion-series'));
+ d.movement[0].slots=2;rule.selection.limit=4;rule.selection.sources.forEach(x=>x.take=2);
+ const prior={year:2023,split:'Summer',order:0,competitionId:'challenger-championship',summaryOnly:true,placements:[8,9,6,7],name:'Challenger'};
+ for(const preferred of [[4,5],[8,5],[8,9]]){
+  const cup=L.create(rule,teams,2023,'Summer',[prior],2,'post');
+  let rounds=0;
+  while(!cup.state.finished){
+   A.ok(rounds++<30);
+   for(const m of T.pending(cup.state)){const winner=[m.homeTid,m.awayTid].find(id=>preferred.includes(id))??m.homeTid;T.record(cup.state,m.id,winner);}
+  }
+  const edition=L.careerLedger([],[],cup,[])[0],next=Eco.exchange(d,teams,standings,[edition],2023);
+  A.deepEqual(new Set(edition.placements.slice(0,2)),new Set(preferred));
+  A.equal(next.outcomes[0].promoted.length,preferred.filter(id=>id>=6).length);
+ }
+});
