@@ -1,3 +1,4 @@
+import {starterScore,forecastDevelopment,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import {effectiveMood} from '../../common/competitiveEconomy.mjs';
 import Identity from '../../../editor/identity.js';
 export const regionalStarterOverride=Identity.regionalStarterOverride;
@@ -37,10 +38,18 @@ export function teamBudget(hype,cap,minContract,minRosterSize) {
     const min=Math.max(1,finite(minContract,15000));
     return Math.min(finite(cap,Infinity),Math.max(min*Math.max(5,minRosterSize||5),200000+1500000*clamp(finite(hype,.5),0,1)**3));
 }
-export function recruitmentScore(p,roster,amount,{season,strategy='contending',minContract=15000,region}={}) {
+export function recruitmentScore(p,roster,amount,settings={}) {
+    const {season,strategy='contending',minContract=15000,region}=settings;
     const r=rating(p),age=ageOf(p,season),ovr=finite(r.ovr,0),pot=Math.max(ovr,finite(r.pot,ovr));
     const missing=!roster.some(q=>role(q)===role(p));
     const best=Math.max(0,...roster.filter(q=>role(q)===role(p)).map(q=>finite(rating(q).ovr,0)));
+    if(settings.nativeIdentity){
+        const ready=starterScore(p,role(p),settings),peers=roster.filter(q=>role(q)===role(p));
+        const incumbent=Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
+        const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
+        const f=forecastDevelopment(p,settings,rate);
+        return ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
+    }
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
 }
@@ -49,7 +58,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     if(roster.length>=maximum)return null;
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
     const short=roster.length<minimum;
-    if(!missing.length&&roster.length>=Math.min(maximum,minimum+1))return null;
+    if(!missing.length&&roster.length>=(settings.nativeIdentity?trainingTarget(settings,minimum,maximum):Math.min(maximum,minimum+1)))return null;
     const localRequired=clamp(finite(importRestriction,3),0,5);
     const native=roster.filter(p=>p.born?.loc===region).length;
     const imports=roster.length-native;
@@ -64,7 +73,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         const amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
         if(payroll+amount>ceiling)continue;
-        const score=recruitmentScore(p,roster,amount,{season,strategy,minContract,region});
+        const score=recruitmentScore(p,roster,amount,settings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
     }
     return best;
