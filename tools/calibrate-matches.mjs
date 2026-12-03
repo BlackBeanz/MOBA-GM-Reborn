@@ -15,7 +15,7 @@ try{
   if(!process.argv[5])throw Error('Provide an exported save with box scores');
   const save=read(process.argv[5]);
   if(!Array.isArray(save.games))throw Error('Export must include box scores');
-  records=save.games.filter(g=>String(g.season)===yearArg);
+  records=save.games.filter(g=>String(g.season)===yearArg&&(process.argv[6]===undefined||(g.matchFlow?.engineVersion??1)===engineVersion));
   description='Retained save box scores; not necessarily all games played';
  }else{
   const count=Number(countArg);
