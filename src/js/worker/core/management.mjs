@@ -45,7 +45,7 @@ export function recruitmentScore(p,roster,amount,settings={}) {
     const best=Math.max(0,...roster.filter(q=>role(q)===role(p)).map(q=>finite(rating(q).ovr,0)));
     if(settings.nativeIdentity){
         const ready=starterScore(p,role(p),settings),peers=roster.filter(q=>role(q)===role(p));
-        const incumbent=Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
+        const incumbent=settings.incumbentScores?.[role(p)]??Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
         const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
         const f=forecastDevelopment(p,settings,rate);
         return ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
@@ -62,6 +62,8 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     const localRequired=clamp(finite(importRestriction,3),0,5);
     const native=roster.filter(p=>p.born?.loc===region).length;
     const imports=roster.length-native;
+    const evaluationSettings=settings.nativeIdentity?{...settings,incumbentScores:Object.fromEntries(roles.map(r=>[r,Math.max(0,...roster.filter(q=>role(q)===r).map(q=>starterScore(q,r,settings)))]))}:settings;
+    const optionalDevelopment=settings.nativeIdentity&&!missing.length&&roster.length>=Math.min(maximum,minimum+1);
     let best=null;
     for(const p of pool){
         if(p.tid!==-1)continue;
@@ -73,7 +75,8 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         const amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
         if(payroll+amount>ceiling)continue;
-        const score=recruitmentScore(p,roster,amount,settings);
+        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
+        const score=recruitmentScore(p,roster,amount,evaluationSettings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
     }
     return best;
