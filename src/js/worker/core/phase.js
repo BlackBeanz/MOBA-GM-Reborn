@@ -14,12 +14,14 @@ import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLife
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import Market from '../../common/transferCalibration.cjs';
+import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
-import {contractNegotiation, draft, finances, freeAgents, league, player, season, team} from '../core';
+import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
 import {idb} from '../db';
 import {account, env, genMessage, local, lock, logEvent, random, toUI, updatePhase, updatePlayMenu, updateStatus} from '../util';
 import type {Conditions, Phase, UpdateEvents} from '../../common/types';
@@ -43,6 +45,7 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
         phase,
     });
 
+    if(g.studioProject?.matchEngineVersion===3&&g.aiTrades&&[g.PHASE.PRESEASON,g.PHASE.SECOND_HALF].includes(phase))await trade.transitionMarket();
     // Informational reports must not obstruct phase progression if an old save lacks data.
     try {await sendStaffReport(phase);} catch(err) {console.warn('[Reborn] Staff report skipped:',err.message);}
     // Fill only in preseason, because not much changes before then
@@ -1264,6 +1267,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     // AI teams re-sign players or they become free agents
     // Run this after upding contracts for current free agents, or addToFreeAgents will be called twice for these guys
     const players2 = await idb.cache.players.indexGetAll('playersByTid', [0, Infinity]);
+    const market=Talent.active(g)&&!g.alwaysKeep?await marketContexts(g,idb,{renewal:true}):[];
     const byTeam=new Map();
     for(const p of players2){if(!byTeam.has(p.tid))byTeam.set(p.tid,[]);byTeam.get(p.tid).push(p);}
     for(const [tid,roster] of byTeam){
@@ -1279,18 +1283,20 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const reputation=reputationScore(g,tid);
         const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract};});
         candidates.sort((a,b)=>retainScore(b.p,roster,b.contract.amount,settings)-retainScore(a.p,roster,a.contract.amount,settings));
-        for(const {p,contract} of candidates){
+        for(const {p,contract:ask} of candidates){
+            const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const prospect=identity.nativeIdentity&&retained.length<target&&identity.developmentSlots>0&&developmentPriority(p,settings)>=12;
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
-            if(g.alwaysKeep||(worthKeeping&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
+            const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
+            if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
                 player.setContract(p,contract,true);p.gamesUntilTradable=4;
                 retained.push(p);payroll+=contract.amount;
                 logEvent({type:'reSigned',text:`The <a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(contract.amount/1000,'K')}/year through ${contract.exp}.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                 await idb.cache.players.put(p);
-            }else await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);
+            }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
     }
 

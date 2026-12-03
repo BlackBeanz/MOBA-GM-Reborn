@@ -1,12 +1,14 @@
 // @flow
 
+import Market from '../../common/transferCalibration.cjs';
+import {marketContexts,affordableAsk} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {organizationSettings,trainingTarget} from './organizationStrategy.mjs';
 import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
-import {contractNegotiation, league, phase, player, team} from '../core';
+import {contractNegotiation, league, phase, player, team, trade} from '../core';
 import {idb} from '../db';
 import {local, lock, logEvent, random, updatePlayMenu, updateStatus, toUI} from '../util';
 import type {Conditions} from '../../common/types';
@@ -45,15 +47,17 @@ async function autoSign() {
         if(roster.length>=maximum)continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
-        if(roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target)continue;
+        const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
+        const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
+        if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid);
         const budget=teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
-        const settings={...identity,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
+        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
-        const limit=offseason?maximum:1;
+        const limit=offseason&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!g.userTids.includes(tid)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const choice=chooseRecruit(pool,roster,payroll,settings);
@@ -66,7 +70,7 @@ async function autoSign() {
                 if(bid&&await contractNegotiation.addRival(n,bid)){roster.push({...p,contract:{amount:bid.amount,exp:bid.exp}});payroll+=bid.amount;}
                 continue;
             }
-            p.tid=tid;
+            p.tid=tid;if(identity.nativeIdentity){p.studioMarketWait=0;p.yearsFreeAgent=0;}
             if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
             const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
             player.setContract(p,{amount:choice.amount,exp:Math.max(start,p.contract.exp)},true);
@@ -96,7 +100,7 @@ async function eligibleRival(pid,bid){
 }
 async function signRivalOffer(pid,bid){
  const p=await eligibleRival(pid,bid);if(!p)return false;
- p.tid=bid.tid;p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
+ p.tid=bid.tid;if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
  logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+'.',showNotification:false,pids:[p.pid],tids:[bid.tid]});
  return true;
@@ -112,8 +116,12 @@ async function signRivalOffer(pid,bid){
  */
 async function decreaseDemands() {
     const players = await idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT);
+    const v3=Market.active(g),offseason=g.phase===g.PHASE.FREE_AGENCY;
+    const reprice=v3&&players.some(p=>((p.studioMarketWait||0)+1)%7===0);
+    const contexts=reprice?await marketContexts(g,idb):null;
     for (const p of players) {
-        p.contract.amount=Math.max(g.minContract||15000,Math.round(p.contract.amount*.985));
+        if(v3){p.studioMarketWait=(p.studioMarketWait||0)+1;p.contract.amount=Market.demand(p.contract.amount,g.minContract||15000,{wait:p.studioMarketWait,idle:p.yearsFreeAgent,offseason,affordable:contexts&&p.studioMarketWait%7===0?affordableAsk(p,contexts,g):null});}
+        else p.contract.amount=Math.max(g.minContract||15000,Math.round(p.contract.amount*.985));
 
         if (g.phase !== g.PHASE.FREE_AGENCY) {
             // Since this is after the season has already started, ask for a short contract
@@ -185,6 +193,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             await decreaseDemands();
             await league.setGameAttributes({daysLeft: g.daysLeft - 1});
             if(Talent.active(g)&&[21,14,7].includes(g.daysLeft))await refreshTalent(g,idb,player,league,PLAYER,'week'+g.daysLeft);
+            if(Talent.active(g)&&g.aiTrades&&[28,21,14,7,1].includes(g.daysLeft))await trade.transitionMarket();
             // Recruit first so eligible AI bids exist before the player's decision.
             await autoSign();
             await contractNegotiation.resolveWeekly(g.daysLeft);

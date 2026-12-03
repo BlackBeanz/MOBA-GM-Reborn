@@ -1,6 +1,7 @@
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
+import Market from '../../common/transferCalibration.cjs';
 import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
@@ -1018,7 +1019,9 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
     phase = phase !== null ? phase : g.phase;
 
     const pr = p.ratings[p.ratings.length - 1];
-    setContract(p, genContract(p), false);
+    const previousTid=p.tid,previousAsk=p.contract?.amount,contract=genContract(p);
+    if(g.studioProject?.matchEngineVersion===3){if(previousTid===PLAYER.FREE_AGENT&&Number.isFinite(previousAsk))contract.amount=Market.freshDemand(contract.amount,previousAsk,g.minContract||15000,true,p.yearsFreeAgent||0);else {p.studioMarketWait=0;if(previousTid>=0){p.studioFormerClub=previousTid;p.yearsFreeAgent=0;}}}
+    setContract(p, contract, false);
 
     // Set initial player mood towards each team
     p.freeAgentMood = baseMoods.map((mood) => {
@@ -1035,6 +1038,7 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
         return helpers.bound(mood + random.uniform(0.5, 1.5), 0, 1000);
     });
 
+    if(g.studioProject?.matchEngineVersion===3&&Number.isInteger(p.studioFormerClub)&&p.studioFormerClub>=0&&Number.isFinite(p.freeAgentMood[p.studioFormerClub]))p.freeAgentMood[p.studioFormerClub]=Math.max(0,p.freeAgentMood[p.studioFormerClub]-.35);
     // During regular season, or before season starts, allow contracts for
     // just this year.
     if (phase > g.PHASE.AFTER_TRADE_DEADLINE) {

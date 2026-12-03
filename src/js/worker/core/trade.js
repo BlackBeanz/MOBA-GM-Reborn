@@ -1,6 +1,7 @@
 // @flow
 
 import _ from 'underscore';
+import Market from '../../common/transferCalibration.cjs';
 import {validateTradeAssets} from './tradeValuation.mjs';
 import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,partnerFit} from './transferMarket.mjs';
 import {g, helpers} from '../../common';
@@ -498,19 +499,21 @@ async function marketOffers(pids,dpids,role) {
 }
 
 // One bounded targeted search per existing simulation trade pass. Never execute a user-club transaction.
-const betweenAiTeams = async () => {
+const betweenAiTeams = async (excluded=new Set(),transition=false) => {
     if(!g.aiTrades||tradeWindowClosed()||g.gameOver)return;
-    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t));if(tids.length<2)return;
+    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t)&&!excluded.has(t));if(tids.length<2)return;
     const tid=random.choice(tids),base=await team.tradeContext(tid);if(!base)return;
     const candidates=tids.filter(t=>t!==tid);random.shuffle(candidates);
     const partners=(await Promise.all(candidates.slice(0,8).map(t=>team.tradeContext(t)))).filter(Boolean).sort((a,b)=>partnerFit(base,b)-partnerFit(base,a)||a.tid-b.tid).slice(0,4);
     let best=null;
     for(const other of partners){const initial=[{tid,pids:[],dpids:[]},{tid:other.tid,pids:[],dpids:[]}];const result=findOffer(initial,[base,other],{maxEvaluations:100,maxAdded:3,untradable:isUntradable});if(result.offer&&(!best||result.score>best.score))best=result;}
-    if(!best)return;
+    if(!best||(!transition&&g.studioProject?.matchEngineVersion===3&&best.score<2))return;
     const teams=best.offer,s=await summary(teams);if(s.warning)return;
     try{await processTrade(s,teams.map(t=>t.tid),teams.map(t=>t.pids),teams.map(t=>t.dpids),teams.map(t=>t.cash??0));}catch(e){return;}
     for(const t of teams)await team.rosterAutoSort(t.tid);
+    return teams.map(t=>t.tid);
 };
+async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();let count=0;for(let i=0;i<Market.tradePasses(g.numTeams);i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
 
 let transactionActive=false;
 async function exclusive(fn,...args){if(transactionActive)return [false,'A transaction is already in progress.'];transactionActive=true;try{return await fn(...args);}finally{transactionActive=false;}}
@@ -527,4 +530,5 @@ export default {
     filterUntradable,
     getPickValues,
     betweenAiTeams: ()=>exclusive(betweenAiTeams),
+    transitionMarket: ()=>exclusive(transitionMarket),
 };
