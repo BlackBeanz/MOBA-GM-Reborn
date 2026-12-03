@@ -1,5 +1,6 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
 import backboard from 'backboard';
@@ -1655,7 +1656,7 @@ console.log(randomizeRosters);*/
 			}
 			p0 = p;
             var p: any = player.augmentPartialPlayer(p0, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP, mobaGMChampFile);
-            if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);}
+            if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);Object.assign(row,Playstyle.initialize(row,role));}
 
 
 			//console.log(p);
