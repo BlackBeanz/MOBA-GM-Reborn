@@ -28,7 +28,7 @@ test('two years of all three splits complete through actual tournament bridge an
   await B.preflight(g,idb);await B.startPre(g,idb,season,league);
   let done=false,days=0;while(!done){A.ok(days++<300);done=await B.saveDay(g,idb,season,league,schedule.map(([a,b])=>({team:[{id:a,stat:{pts:Number(a<b)}},{id:b,stat:{pts:Number(b<a)}}]})));g=JSON.parse(JSON.stringify(g));}
   const editions=g.studioCareerLedger.filter(e=>e.year===year&&e.split===split);A.equal(editions.length,7);
-  if(split==='Winter'){const f=editions.find(e=>e.competitionId==='first-stand');A.equal(f.placements.length,5);for(const q of f.qualification){const src=editions.find(e=>e.competitionId===q.source.sourceId);A.deepEqual(q.tids,src.placements.slice(0,1));}}
+  if(split==='Winter'){const f=editions.find(e=>e.competitionId==='first-stand');A.equal(f.qualification.flatMap(q=>q.tids).length,5);A.equal(f.placements.length,4);for(const q of f.qualification){const src=editions.find(e=>e.competitionId===q.source.sourceId);A.deepEqual(q.tids,src.placements.slice(0,1));}}
   A.equal(schedule.length,0);
  }
  A.equal(g.studioCareerLedger.length,42);
