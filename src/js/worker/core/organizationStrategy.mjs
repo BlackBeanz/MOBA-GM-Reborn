@@ -38,6 +38,7 @@ export function tacticalFit(p,role=naturalRole(p),plan){
  return clamp((alignment+execution)*2*response,-4,4);
 }
 export function starterScore(p,role=naturalRole(p),s={}){
+ if(!p)return 0;
  return matchReadiness(p,role,s)+tacticalFit(p,role,s.coachPlan);
 }
 export function forecastDevelopment(p,s={},rate=1){
@@ -55,6 +56,16 @@ export function projectRoster(roster,s={}){
  const quota=s.regionalRestrictions?s.localStarterOverride??0:0;
  const ordered=lineupOrder(scored.map(naturalRole),scored.map(p=>p.born?.loc===s.region),quota).map(i=>scored[i]);
  const starters=ordered.slice(0,5),bench=ordered.slice(5);
+ // Keep every covered natural slot and its eligibility protection. For full lineups,
+ // improve off-role replacements using actual familiarity, not their natural OVR.
+ if(starters.length===5)for(let i=0;i<5;i++)if(naturalRole(starters[i])!==roles[i]){
+  let best=-1,score=starterScore(starters[i],roles[i],s);
+  for(let j=0;j<bench.length;j++){
+   if(quota&&starters[i].born?.loc===s.region&&bench[j].born?.loc!==s.region&&starters.filter(p=>p.born?.loc===s.region).length<=quota)continue;
+   const v=starterScore(bench[j],roles[i],s);if(v>score){best=j;score=v;}
+  }
+  if(best>=0)[starters[i],bench[best]]=[bench[best],starters[i]];
+ }
  const capacity=Math.max(0,Math.min(bench.length,finite(s.developmentSlots)));
  const ranked=capacity?bench.map(p=>({p,score:developmentPriority(p,s)})).sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid).map(x=>x.p):bench;
  return {starters,development:ranked.slice(0,capacity),reserves:ranked.slice(capacity),ordered:starters.concat(ranked)};
@@ -72,7 +83,7 @@ export function decideOrganization(roster,s,record,peerStrength){
  const youth=mean(p.starters.map(q=>clamp((25-ageOf(q,s.season))/8,-1,1))),upside=mean(roster.map(q=>profile(q).potential-profile(q).ovr));
  const edge=clamp((strength-finite(peerStrength,strength))/15,-1,1);
  const score=(winp-.5)*1.6+edge*.65+youth*.15+clamp(upside/30,0,1)*.12;
- const strategy=score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending';
+ const strategy=games?(score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending'):s.strategy||'contending';
  const presets=[['balanced','balanced','balanced'],['pressure','pressure','pressure'],['control','cautious','control'],['scaling','bot','scaling'],['skirmish','pressure','skirmish'],['top','top','pressure']];
  const candidates=presets.map(([id,coach,tactics])=>({id,enabled:true,coach:Coaching.presets[coach].coach,tactics:Tactics.presets[tactics].tactics}));
  const current=s.coachPlan;
