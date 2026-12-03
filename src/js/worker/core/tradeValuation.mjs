@@ -45,15 +45,15 @@ export function performanceIndex(ledger,season){
 }
 // Use the same natural-slot order as AI rosterAutoSort; don't treat five mids as a lineup.
 export function projectedStarters(roster,s={}){
-    if(s.nativeIdentity)return projectRoster(roster,s).starters;
+    if(s.nativeIdentity)return projectRoster(roster,s,false).starters;
     const ordered=roster.slice().sort((a,b)=>mmr(b)-mmr(a)||a.pid-b.pid);
     const quota=s.regionalRestrictions?s.localStarterOverride??0:0;
     return lineupOrder(ordered.map(role),ordered.map(p=>p.born?.loc===s.region),quota).slice(0,5).map(i=>ordered[i]);
 }
-export function rosterRestrictions(roster,s){
+export function rosterRestrictions(roster,s,projected){
     const minimum=Math.max(5,finite(s.minimum,6)),maximum=Math.max(minimum,finite(s.maximum,10));
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
-    const starters=projectedStarters(roster,s),local=starters.filter(p=>(s.localStarterOverride!=null?p.born?.loc:region(p))===s.region).length;
+    const starters=projected||projectedStarters(roster,s),local=starters.filter(p=>(s.localStarterOverride!=null?p.born?.loc:region(p))===s.region).length;
     return {short:Math.max(0,minimum-roster.length),excess:Math.max(0,roster.length-maximum),missing,
         imports:s.regionalRestrictions&&s.region?Math.max(0,clamp(finite(s.localStarterOverride??s.importRestriction,3),0,5)-local):0};
 }
@@ -96,7 +96,7 @@ export function rosterUtility(roster,s){
     const budget=teamBudget(s.hype,s.cap,minimum,s.minimum);
     components.contracts-=clamp(Math.max(0,payroll-budget)/Math.max(minimum,budget),0,5)*8;
     components.coverage-=Math.max(0,finite(s.minimum,6)-roster.length)*5+Math.max(0,roster.length-finite(s.maximum,10))*5;
-    return {score:Object.values(components).reduce((a,b)=>a+b,0),components,roles:scores,payroll,restrictions:rosterRestrictions(roster,s)};
+    return {score:Object.values(components).reduce((a,b)=>a+b,0),components,roles:scores,payroll,restrictions:rosterRestrictions(roster,s,starters)};
 }
 export function evaluateRosterTrade(roster,add,remove,s){
     const ids=new Set(roster.map(p=>p.pid)),out=new Set(remove),incoming=new Set(add.map(p=>p.pid));
