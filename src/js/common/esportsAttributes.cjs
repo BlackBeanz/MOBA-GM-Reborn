@@ -58,9 +58,9 @@ function generate(row,role,rng=Math.random){
  const offsets=keys.map(()=>((rng()+rng())-1)*9),center=offsets.reduce((n,v,i)=>n+v*w[i],0);
  return Object.fromEntries(keys.map((k,i)=>[k,rating(a[k]+offsets[i]-center)]));
 }
-function develop(a,{age,potential,role,coaching=1,games=null,retirement=true},rng=Math.random){
+function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true},rng=Math.random){
  const current=overall(a,role),room=Math.max(0,finite(potential,current)-current);
- const exposure=games===null?1:clamp(.72+Math.sqrt(Math.max(0,finite(games,0)))*.055,.72,1.20);
+ const exposure=Number.isFinite(trainingRate)?1.2*clamp(trainingRate,0,1):games===null?1:clamp(.72+Math.sqrt(Math.max(0,finite(games,0)))*.055,.72,1.20);
  const staff=clamp(finite(coaching,1),.65,1.45);
  const young=age<=20?2.0:age<=23?1.2:age<=25?.45:0;
  const curve={
