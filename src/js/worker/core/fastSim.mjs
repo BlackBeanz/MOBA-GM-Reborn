@@ -57,7 +57,8 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     }
     if(assigned.some(s=>s.size!==5))throw Error(`Incomplete draft for match ${game.gid}`);
     const v3=game.matchEngineVersion===MATCH_ENGINE_VERSION;
-    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(v3&&p.gameplayAttributes?{...p,ovr:attributeNames.reduce((n,k)=>n+playerAttributes(p)[k],0)/attributeNames.length}:p,picks[ti][i],pickedRows[ti][i],i,
+    const effective=player=>{if(!v3||!player.gameplayAttributes)return player;const a=playerAttributes(player);return {...player,ovr:attributeNames.reduce((n,k)=>n+a[k],0)/attributeNames.length};};
+    const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p),picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])))));
     const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
