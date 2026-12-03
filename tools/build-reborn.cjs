@@ -105,8 +105,8 @@ async function build() {
         let reply;const context=vm.createContext({self:{postMessage:r=>{reply=r;}},console,performance,setTimeout,clearTimeout,structuredClone});
         vm.runInContext(await fs.readFile(path.join(stage,'gen/sim-worker.js'),'utf8'),context,{timeout:10000});
         context.self.onmessage({data:{id:1,chunk:[{index:0,job}],pool}});
-        const flow=reply?.results?.[0]?.result?.matchFlow;
-        if(reply?.buildId!==buildId||flow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(flow[k])))throw Error('Built simulation worker failed V3 smoke test: '+(reply?.error||JSON.stringify(flow)));
+        const matchFlow=reply?.results?.[0]?.result?.matchFlow;
+        if(reply?.buildId!==buildId||matchFlow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(matchFlow[k])))throw Error('Built simulation worker failed V3 smoke test: '+(reply?.error||JSON.stringify(matchFlow)));
         console.log('Runtime build ID: '+buildId+' · compiled V3 worker verified');
         // Preserve any working build until the replacement is complete.
         try {
