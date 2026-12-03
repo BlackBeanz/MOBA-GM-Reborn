@@ -5,6 +5,7 @@ import type {GameAttributes} from '../../common/types';
 const defaultGameAttributes: GameAttributes = {
     clubPresentation: {version:1,names:"full",accents:true,colors:{}},
     studioProject: null,
+    studioWinterCheckpoint: null,
     studioTournament: null,
     studioTournamentPeers: [],
     studioTournamentHistory: [],

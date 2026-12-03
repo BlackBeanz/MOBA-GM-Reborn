@@ -327,6 +327,7 @@ export type GameAttributeKey = (
     'startingSplit' |
     'clubPresentation' |
     'studioProject' |
+    'studioWinterCheckpoint' |
     'studioTournament' |
     'studioTournamentPeers' |
     'studioTournamentHistory' |
