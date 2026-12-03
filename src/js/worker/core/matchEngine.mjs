@@ -34,13 +34,13 @@ export function simulateMatchState({teams,power,picks,tactics,tuning},rng){
   const ratingDiff=mean(attributes[0].map(a=>stagePower(a,stage)-mean(Object.values(a))))-mean(attributes[1].map(a=>stagePower(a,stage)-mean(Object.values(a))));
   const composition=mean(picks[0].map(c=>clamp(Number(c?.ratings?.[key])||0,-.15,.15)))-mean(picks[1].map(c=>clamp(Number(c?.ratings?.[key])||0,-.15,.15)));
   const economy=clamp((gold[0]-gold[1])/1100,-16,16);
-  const control=base+ratingDiff*.55+composition*65+prior*.26*(tactics?.persistence??1)+economy*.65+(tactics?.[key]??0)+noise();
-  if(stage===2)minutes=Math.round(clamp((32.9-.10*Math.abs(control)+4.2*normal(rng)+3*(-Math.log(Math.max(1e-12,1-rng()))-1)+(tactics?.duration??0))*cfg.durationScale,16,65)*10)/10;
+  const control=base+ratingDiff*.55+composition*65+prior*.19*(tactics?.persistence??1)+economy*.55+(tactics?.[key]??0)+noise();
+  if(stage===2)minutes=Math.round(clamp((32.5-.10*Math.abs(control)+4.7*normal(rng)+3*(-Math.log(Math.max(1e-12,1-rng()))-1)+(tactics?.duration??0))*cfg.durationScale,16,65)*10)/10;
   const duration=stage===0?10:stage===1?5:minutes-elapsed,end=elapsed+duration;
   // Counts are integer and generated from a common tempo; per-side share is determined by control.
   const expected=duration*[.62,.98,1.03][stage]*cfg.statScale*cfg.killRate*intensity;
   const total=Math.round(clamp(expected+Math.sqrt(Math.max(1,expected))*normal(rng),0,Math.min(100-sum(kills),Math.ceil(duration*4))));
-  const share=clamp(logistic(control/12+(fight[0]-fight[1])*.6),.06,.94);
+  const share=clamp(logistic(control/14+(fight[0]-fight[1])*.6),.06,.94);
   const blue=Math.round(clamp(total*share+Math.sqrt(total*share*(1-share))*normal(rng),0,total));
   kills[0]+=blue;kills[1]+=total-blue;
   for(let t=0;t<2;t++){
@@ -49,24 +49,27 @@ export function simulateMatchState({teams,power,picks,tactics,tuning},rng){
    farm=farm.map((x,i)=>clamp(x,0,Math.ceil(duration*[13,10,13,14,4][i])));
    if(tactics?.carry[t])farm=Tactics.redistributeFarm(farm,tactics.carry[t]);
    for(let i=0;i<5;i++)cs[t][i]+=farm[i];
-   const towerExpected=duration*[.07,.22,.28][stage]*cfg.objectiveRate*clamp(1+(t===0?control:-control)*.022,.25,1.8);
-   towers[t]=clamp(towers[t]+Math.round(Math.max(0,towerExpected+Math.sqrt(towerExpected)*normal(rng)*.55)),0,9);
   }
+  // Map progression is contested; a stronger side converts a larger share of opportunities.
   const objectiveShare=clamp(logistic((control+((kills[0]-kills[1])*.22))/11)+(tactics?.objectiveShift??0),.09,.91);
+  const towerExpected=duration*[.12,.36,.42][stage]*cfg.objectiveRate;
+  const towerCount=Math.round(clamp(towerExpected+Math.sqrt(towerExpected)*normal(rng)*.7,0,18-sum(towers)));
+  const mapShare=clamp(logistic((control+(kills[0]-kills[1])*.32)/7)+(tactics?.objectiveShift??0),.04,.96);
+  for(let i=0;i<towerCount;i++){const side=rng()<mapShare?0:1;if(towers[side]<9)towers[side]++;}
   // Shared spawn windows, no duplicated neutral objectives. 2023 reference rules.
   const capture=(out,start,interval,limit,prob)=>{
    for(let time=start;time<=end&&time<=limit;time+=interval)if(time>elapsed&&rng()<clamp(prob*cfg.objectiveRate,.1,.98))out[rng()<objectiveShare?0:1]++;
   };
-  capture(dragons,5,5,60,.77);
-  capture(heralds,8,6,19,.79);
-  capture(barons,20,6,65,.62);
+  capture(dragons,5,5,60,.74);
+  capture(heralds,8,6,19,.98);
+  capture(barons,20,6,65,.60);
   for(let t=0;t<2;t++)gold[t]=teamGold(end,cs[t],kills[t],towers[t],dragons[t],barons[t],heralds[t]);
   stages.push({control,goldDifference:gold[0]-gold[1]});
   prior=control;elapsed=end;
  }
  // Conversion depends on ability, realized resources and map control, not a preselected winner.
- const endPressure=base*.25+stages[2].control*.38+clamp((gold[0]-gold[1])/900,-20,20)*.6+(towers[0]-towers[1])*.85+(barons[0]-barons[1])*1.15+(dragons[0]-dragons[1])*.4;
- const winner=rng()<logistic(endPressure/5.5)?0:1;
+ const endPressure=base*.15+stages[2].control*.26+clamp((gold[0]-gold[1])/900,-20,20)*.50+(kills[0]-kills[1])*1.15+(towers[0]-towers[1])*.85+(barons[0]-barons[1])*1.15+(dragons[0]-dragons[1])*.4;
+ const winner=rng()<logistic(endPressure/3.5)?0:1;
  // Closing a match requires a route through three lane towers and two nexus towers.
  towers[winner]=Math.min(11,Math.max(3,towers[winner])+2);
  for(let t=0;t<2;t++)gold[t]=teamGold(minutes,cs[t],kills[t],towers[t],dragons[t],barons[t],heralds[t]);
