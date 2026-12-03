@@ -6,12 +6,12 @@ const active=g=>g.studioProject?.matchEngineVersion===3;
 function tradePasses(numTeams){return Math.max(1,Math.min(8,Math.ceil(finite(numTeams,10)/12)));}
 function demand(amount,min,{wait=0,idle=0,offseason=false,affordable=null}={}){
  amount=Math.max(min,finite(amount,min));
- const rate=idle>=1?.90:wait>=21?.92:wait>=7?.95:offseason?.97:.985;
+ const rate=idle>=1?.955:wait>=21?.96:wait>=7?.975:offseason?.98:.985;
  let next=Math.max(min,Math.round(amount*rate));
  // A real opening with a finite salary ceiling is evidence of a thin market, not a universal wage cut.
  if(Number.isFinite(affordable)&&affordable>=min&&affordable<next&&wait>=7){
   const target=Math.max(min,affordable*.98);
-  next=Math.max(target,Math.min(next,Math.round(amount*.88)));
+  next=Math.min(next,Math.max(target,Math.round(amount*.88)));
  }
  return Math.min(amount,Math.max(min,Math.round(next)));
 }

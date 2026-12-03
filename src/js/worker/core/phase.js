@@ -1267,7 +1267,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     // AI teams re-sign players or they become free agents
     // Run this after upding contracts for current free agents, or addToFreeAgents will be called twice for these guys
     const players2 = await idb.cache.players.indexGetAll('playersByTid', [0, Infinity]);
-    const market=Talent.active(g)?await marketContexts(g,idb,{renewal:true}):[];
+    const market=Talent.active(g)&&!g.alwaysKeep?await marketContexts(g,idb,{renewal:true}):[];
     const byTeam=new Map();
     for(const p of players2){if(!byTeam.has(p.tid))byTeam.set(p.tid,[]);byTeam.get(p.tid).push(p);}
     for(const [tid,roster] of byTeam){

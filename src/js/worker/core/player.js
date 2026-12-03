@@ -1,6 +1,7 @@
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
+import Market from '../../common/transferCalibration.cjs';
 import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
@@ -1019,7 +1020,7 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
 
     const pr = p.ratings[p.ratings.length - 1];
     const previousTid=p.tid,previousAsk=p.contract?.amount,contract=genContract(p);
-    if(g.studioProject?.matchEngineVersion===3){if(previousTid===PLAYER.FREE_AGENT&&Number.isFinite(previousAsk))contract.amount=Math.max(g.minContract,Math.min(contract.amount,previousAsk*((p.yearsFreeAgent||0)>=1?1:1.05)));else {p.studioMarketWait=0;if(previousTid>=0)p.studioFormerClub=previousTid;}}
+    if(g.studioProject?.matchEngineVersion===3){if(previousTid===PLAYER.FREE_AGENT&&Number.isFinite(previousAsk))contract.amount=Market.freshDemand(contract.amount,previousAsk,g.minContract||15000,true,p.yearsFreeAgent||0);else {p.studioMarketWait=0;if(previousTid>=0){p.studioFormerClub=previousTid;p.yearsFreeAgent=0;}}}
     setContract(p, contract, false);
 
     // Set initial player mood towards each team

@@ -134,6 +134,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount))return 'That contract is not a current offer. Reopen the negotiation.';
     if(!negotiation.resigning&&Number.isFinite(g.salaryCap)&&payroll+amount>g.salaryCap&&amount>g.minContract)return 'This contract would exceed the salary cap.';
     p.tid = tid;
+    if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}
     p.gamesUntilTradable = 4;
 
     // Handle stats if the season is in progress
