@@ -30,7 +30,7 @@ async function updatePlayers(
 
         players = await idb.getCopies.playersPlus(players, {
             attrs: ["pid", "name", "abbrev", "age", "born", "injury", "watch", "hof"],
-            ratings: ["MMR","rank","ovr", "pot", "hgt", "stre", "spd", "jmp", "endu", "ins", "dnk", "ft", "fg", "tp", "blk", "stl", "drb", "pss", "reb", "skills", "pos","languages","languagesGrouped"],
+            ratings: ["gameplayAttributes","gameplayAttributeVersion","MMR","rank","ovr", "pot", "hgt", "stre", "spd", "jmp", "endu", "ins", "dnk", "ft", "fg", "tp", "blk", "stl", "drb", "pss", "reb", "skills", "pos","languages","languagesGrouped"],
             stats: ["abbrev", "tid"],
             season: inputs.season,
             tid,
