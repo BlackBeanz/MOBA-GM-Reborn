@@ -608,17 +608,6 @@ async function getContracts(tid: number): Promise<ContractInfo[]> {
 // turn this into updateCountry
 async function updateCountry() {
     const teams = await idb.cache.teams.getAll();
-    if(g.studioProject?.matchEngineVersion===3){
-        const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p)=>n+matchReadiness(p),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
-        for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
-            const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
-            const d=decideOrganization(roster,settings,record,peerStrength);
-            t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
-            await idb.cache.teams.put(t);
-            await rosterAutoSort(t.tid);
-        }
-        return;
-    }
     for (const t of teams) {
         // Skip user's team
      //   if (t.tid === g.userTid) {
@@ -867,6 +856,17 @@ async function valueChange(tid,pidsAdd,pidsRemove,dpidsAdd,dpidsRemove,estValues
  */
 async function updateStrategies() {
     const teams = await idb.cache.teams.getAll();
+    if(g.studioProject?.matchEngineVersion===3){
+        const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p)=>n+matchReadiness(p),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
+        for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
+            const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
+            const d=decideOrganization(roster,settings,record,peerStrength);
+            t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
+            await idb.cache.teams.put(t);
+            await rosterAutoSort(t.tid);
+        }
+        return;
+    }
     for (const t of teams) {
         // Skip user's team
         if (t.tid === g.userTid) {
