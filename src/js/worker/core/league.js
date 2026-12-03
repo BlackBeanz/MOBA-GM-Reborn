@@ -997,6 +997,7 @@ console.log(randomizeRosters);*/
     gameAttributes.studioProject = studioProject;
     requestedEngineVersion(studioProject);
     gameAttributes.studioEngineStatus=gameAttributes.studioEngineStatus??null;
+    gameAttributes.studioMovementHistory=gameAttributes.studioMovementHistory??[];
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
 
@@ -2297,6 +2298,7 @@ async function loadGameAttributes() {
     // League-specific config must not leak from a previously opened league.
     if(!gameAttributes.some(a=>a.key==='studioProject'))g.studioProject=null;
     if(!gameAttributes.some(a=>a.key==='studioEngineStatus'))g.studioEngineStatus=null;
+    if(!gameAttributes.some(a=>a.key==='studioMovementHistory'))g.studioMovementHistory=[];
     requestedEngineVersion(g.studioProject);
     // Set defaults to avoid IndexedDB upgrade
     helpers.keys(defaultGameAttributes).forEach(key => {
