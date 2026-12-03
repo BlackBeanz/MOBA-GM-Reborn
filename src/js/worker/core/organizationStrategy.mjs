@@ -31,9 +31,10 @@ export function tacticalFit(p,role=naturalRole(p),plan){
  if(i<0)return 0;
  const c=Coaching.normalizeCoach(plan.coach),key=role.toLowerCase(),pressure=(c[key]-5)/5;
  const t=a.playerTendencies,r=a.attributes;
+ const attention=(c[key+'JGL']-mean(roles.map(k=>c[k.toLowerCase()+'JGL'])))/5;
  // Distinct preferred behaviors; role focus remains relative, not a second OVR.
  const alignment=(norm(t.aggression)*(v.aggression+pressure)*.7+norm(t.riskTolerance)*v.risk*.45+norm(t.objectiveFocus)*v.objectives*.75+norm(t.roaming)*v.tempo*.4+norm(t.resourcePriority)*v.carry*(role==='ADC'?.7:-.22));
- const execution=norm(r.laning)*v.tempo*.55+norm(r.teamfighting)*v.scaling*.65+norm(r.macro)*v.objectives*.55+norm(r.consistency)*(-v.risk)*.35;
+ const execution=norm(r.laning)*v.tempo*.55+norm(r.teamfighting)*v.scaling*.65+norm(r.macro)*v.objectives*.55+norm(r.consistency)*(-v.risk)*.35+attention*norm(r.laning)*.5;
  const response=.65+.35*r.teamwork/100;
  return clamp((alignment+execution)*2*response,-4,4);
 }
@@ -51,7 +52,7 @@ export function developmentPriority(p,s={}){
  const f=forecastDevelopment(p,s,Development.rates.development);
  return Math.max(0,f.gain)*3+f.upside*clamp((27-f.age)/9,0,1)*.6+f.current*.12;
 }
-export function projectRoster(roster,s={}){
+export function projectRoster(roster,s={},includeTraining=true){
  const scored=roster.map(p=>({p,score:starterScore(p,naturalRole(p),s)})).sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid).map(x=>x.p);
  const quota=s.regionalRestrictions?s.localStarterOverride??0:0;
  const ordered=lineupOrder(scored.map(naturalRole),scored.map(p=>p.born?.loc===s.region),quota).map(i=>scored[i]);
@@ -66,7 +67,7 @@ export function projectRoster(roster,s={}){
   }
   if(best>=0)[starters[i],bench[best]]=[bench[best],starters[i]];
  }
- const capacity=Math.max(0,Math.min(bench.length,finite(s.developmentSlots)));
+ const capacity=includeTraining?Math.max(0,Math.min(bench.length,finite(s.developmentSlots))):0;
  const ranked=capacity?bench.map(p=>({p,score:developmentPriority(p,s)})).sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid).map(x=>x.p):bench;
  return {starters,development:ranked.slice(0,capacity),reserves:ranked.slice(capacity),ordered:starters.concat(ranked)};
 }
@@ -89,8 +90,9 @@ export function decideOrganization(roster,s,record,peerStrength){
  const current=s.coachPlan;
  const evaluate=plan=>{
   const fit=mean(p.starters.map(q=>tacticalFit(q,naturalRole(q),plan)));
+  const stage=p.starters.length===5?Playstyle.coachingControl(p.starters.map(q=>profile(q)),plan,p.starters.map(q=>profile(q).attributes)):[0,0,0];
   const v=Tactics.vector(plan);
-  return fit-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0);
+  return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0);
  };
  const ranked=candidates.map(plan=>({plan,score:evaluate(plan)})).sort((a,b)=>b.score-a.score||a.plan.id.localeCompare(b.plan.id));
  const chosen=current?.enabled&&evaluate(current)>=ranked[0].score-.18?{...current,id:s.currentPlanId||'retained'}:ranked[0].plan;
