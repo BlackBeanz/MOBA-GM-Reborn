@@ -1,4 +1,5 @@
 import {simulateFast} from './fastSim.mjs';
+import {BUILD_ID,assertWorkerBuild,assertMatchBatch,engineVersion} from '../../common/runtimeBuild.mjs';
 
 // Independent per-game seeds make fallback and parallel execution identical.
 export function seededRandom(seed) {
@@ -6,7 +7,10 @@ export function seededRandom(seed) {
     return () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 export function runMatch(job, pool) {
-    return simulateFast(job.game, job.home, job.away, pool, seededRandom(job.seed), job.captureReplay===true);
+    engineVersion(job.game);
+    const result=simulateFast(job.game, job.home, job.away, pool, seededRandom(job.seed), job.captureReplay===true);
+    assertMatchBatch([job],[result]);
+    return result;
 }
 export function makeJob(game, home, away, seed = Math.floor(Math.random() * 4294967296)) {
     return {game, home, away, seed};
@@ -36,7 +40,7 @@ export function createBatchRunner({WorkerClass=globalThis.Worker, limit=workerLi
             const id=++sequence;
             const finish=(error,result)=>{clearTimeout(timer);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;error?reject(error):resolve(result);};
             const timer=setTimeout(()=>finish(Error('Simulation worker timeout')),timeout);
-            worker.onmessage=e=>{if(e.data?.id!==id)return; e.data.error?finish(Error(e.data.error)):finish(null,e.data.results);};
+            worker.onmessage=e=>{if(e.data?.id!==id)return;try{if(BUILD_ID!=='source')assertWorkerBuild(e.data.buildId);}catch(err){finish(err);return;}e.data.error?finish(Error(e.data.error)):finish(null,e.data.results);};
             worker.onerror=e=>finish(Error(e.message||'Simulation worker failed'));
             worker.onmessageerror=()=>finish(Error('Simulation worker message failed'));
             try {worker.postMessage({...message,id});} catch(e){finish(e);}
@@ -51,13 +55,14 @@ export function createBatchRunner({WorkerClass=globalThis.Worker, limit=workerLi
         const start=now();
         try {
             const count=Math.min(limit,Math.floor(jobs.length/4));
-            while(workers.length<count)workers.push(new WorkerClass('/gen/sim-worker.js'));
+            while(workers.length<count)workers.push(new WorkerClass('/gen/sim-worker.js?v='+encodeURIComponent(BUILD_ID)));
             const chunks=Array.from({length:count},()=>[]);
             jobs.forEach((job,i)=>chunks[i%count].push({job,index:i}));
             const chunksOut=await Promise.all(chunks.map((chunk,i)=>request(workers[i],{chunk,pool})));
             const entries=chunksOut.flat();
             if(entries.length!==jobs.length||new Set(entries.map(x=>x.index)).size!==jobs.length||entries.some(x=>!jobs[x.index]||x.result.gid!==jobs[x.index].game.gid))throw Error('Incomplete simulation worker results');
             const results=entries.sort((a,b)=>a.index-b.index).map(x=>x.result);
+            assertMatchBatch(jobs,results);
             const ms=now()-start;
             if(policy==='auto'){
                 // Ignore startup overhead for the first trial. Compare actual end-to-end time, not worker CPU alone.
