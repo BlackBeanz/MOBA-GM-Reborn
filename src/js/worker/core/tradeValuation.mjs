@@ -63,14 +63,15 @@ export function rosterUtility(roster,s){
     const projection=s.nativeIdentity?projectRoster(roster,s):null;
     const scores={},starters=projection?.starters||projectedStarters(roster,s),startIds=new Set(starters.map(p=>p.pid)),devIds=new Set((projection?.development||[]).map(p=>p.pid));
     const quality=v=>Math.max(0,v-25)*1.1+Math.max(0,v-50)**2/80;
-    const ability=p=>s.nativeIdentity?matchReadiness(p,role(p),s):Math.max(0,strength(p)-Math.min(12,Math.max(0,finite(p.injury?.gamesRemaining))*.35));
-    const perf=p=>s.performance?.get(p.pid+':'+role(p))?.bonus||0;
+    const ability=(p,r=role(p))=>s.nativeIdentity?matchReadiness(p,r,s):Math.max(0,strength(p)-Math.min(12,Math.max(0,finite(p.injury?.gamesRemaining))*.35));
+    const perf=(p,r=role(p))=>s.performance?.get(p.pid+':'+r)?.bonus||0;
     for(const r of roles){
-        const natural=starters.find(p=>role(p)===r);
+        const natural=s.nativeIdentity&&starters.length===5?starters[roles.indexOf(r)]:starters.find(p=>role(p)===r);
         // Missing natural role is penalized even when an off-role substitute is available.
-        scores[r]=natural?{pid:natural.pid,ovr:strength(natural)}:null;
-        if(natural){components.starters+=quality(ability(natural));if(s.nativeIdentity)components.tacticalFit+=tacticalFit(natural,r,s.coachPlan);components.performance+=perf(natural);if(region(natural)===s.region&&s.region)components.cohesion+=.7;}
+        scores[r]=natural?{pid:natural.pid,ovr:s.nativeIdentity?ability(natural,r):strength(natural)}:null;
+        if(natural){components.starters+=quality(ability(natural,r));if(s.nativeIdentity)components.tacticalFit+=tacticalFit(natural,r,s.coachPlan);components.performance+=perf(natural,r);if(region(natural)===s.region&&s.region)components.cohesion+=.7;}
         else components.coverage-=25;
+        if(s.nativeIdentity&&natural&&!roster.some(p=>role(p)===r))components.coverage-=25;
         const bench=roster.filter(p=>role(p)===r&&!startIds.has(p.pid)).sort((a,b)=>ability(b)-ability(a)||a.pid-b.pid);
         bench.slice(0,2).forEach((p,i)=>{const factor=i===0?.22:.07;components.depth+=factor*quality(ability(p));if(s.nativeIdentity)components.tacticalFit+=factor*tacticalFit(p,r,s.coachPlan);components.performance+=factor*perf(p);});
     }
