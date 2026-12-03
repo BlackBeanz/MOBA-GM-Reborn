@@ -1,6 +1,6 @@
 # Match Engine 2.0 — calibration foundation
 
-Experimental branch from feature/modular-only. No runtime simulation changes in this stage.
+Experimental branch from feature/modular-only. Phase 2 adds opt-in runtime pacing and combat. New built-in presets on this branch opt into V2; existing projects remain V1 unless explicitly upgraded.
 
 ## Dataset
 
@@ -40,3 +40,16 @@ Legacy fields are normalized in the validator: fg = kills, fga = deaths, fgp = a
 5. Validate real roster simulations, replay consistency, save/resume, and performance on mobile and desktop before considering integration with develop.
 
 The synthetic fixture is deliberately small and cannot establish realistic upset rates or regional balance. Match data only measures associations, not causal mechanics. Do not tune a statistic independently in a way that violates kill/death conservation, objective supply or winner/replay consistency.
+
+## Pacing and combat V2 prototype
+
+Select a fresh built-in preset on this branch to test V2, or set `studioProject.matchEngineVersion` to 2 in an exported project/save for subsequent games. Version 1 or absent retains the legacy engine. New V2 match records contain `matchFlow.engineVersion: 2`; existing records are not rewritten. A mixed-version save should not be treated as a pure V2 sample. The fast batch worker receives the version with each game. The CLI supports explicit version selection:
+
+```sh
+npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 1
+npm run calibrate:matches -- seeded /path/to/benchmarks.json 2023 3000 2
+```
+
+The prototype retains the existing stage-based winner probability; it adds a skewed duration model, shared fight intensity, and a kill margin tied to realized mid/late control. Existing player attribution and objective logic remain in place. This is NOT a new economy model, historical ruleset or independently simulated timeline. Parameters are preliminary estimates against the 2023 aggregate targets, not coefficients fitted to a holdout dataset.
+
+A local component-only check reused 5,067 archived stage states from League 44 and 45 with neutral tactical modifiers and an independent deterministic random stream. It produced mean duration 31.149 min (SD 5.583), mean total kills 28.180 (SD 9.283), mean absolute margin 10.250, 4.381% winners with fewer kills, and 6.256% games over 40 min. This is a conditional resampling check, not a full engine run, not held-out professional validation. Full browser and multi-season tests are required before promotion.
