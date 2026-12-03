@@ -1,5 +1,6 @@
 // @flow
 
+import Weekly from '../../common/weeklyNegotiations.cjs';
 import {contractOptions as getContractOptions} from '../core/management.mjs';
 import {PHASE, g} from '../../common';
 import {contractNegotiation, freeAgents, team} from '../core';
@@ -11,16 +12,14 @@ async function updateNegotiation(
     inputs: GetOutput,
 ): void | {[key: string]: any} {
     const negotiations: any = await idb.cache.negotiations.getAll();
-    let negotiation;
-    if (inputs.pid === undefined) {
-        negotiation = negotiations[0];
-    } else {
-        negotiation = negotiations.find((neg) => neg.pid === inputs.pid);
-    }
+    const negotiation = negotiations.find(neg=>neg.pid===inputs.pid);
 
+    const recent=Weekly.recentResults(await idb.getCopies.messages({limit:300}),g.userTid);
+    const result=recent.find(r=>r.pid===inputs.pid)??null;
     if (!negotiation || negotiation.tid!==undefined&&negotiation.tid!==g.userTid) {
         return {
-            errorMessage: 'No negotiation with player in progress.',
+            player:null,weekly:null,contractOptions:[],result,
+            errorMessage: result?'': 'No negotiation with this player in progress.',
         };
     }
 
@@ -31,6 +30,7 @@ async function updateNegotiation(
     }
 
     let p = await idb.cache.players.get(negotiation.pid);
+    if(!p)return {player:null,weekly:null,contractOptions:[],result,errorMessage:result?'':'This player is no longer available.'};
     p = await idb.getCopy.playersPlus(p, {
         attrs: ["pid", "name", "userID", "age", "contract", "freeAgentMood","born","languages","injury","watch"],
         ratings: ["ovr", "pot","pos"],
@@ -42,10 +42,7 @@ async function updateNegotiation(
 
     // This can happen if a negotiation is somehow started with a retired player
     if (!p) {
-        contractNegotiation.cancel(negotiation.pid);
-        return {
-            errorMessage: "Invalid negotiation. Please try again.",
-        };
+        return {player:null,weekly:null,contractOptions:[],result,errorMessage:result?'':'This player is no longer available.'};
     }
 
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
@@ -55,6 +52,7 @@ async function updateNegotiation(
     return {
         contractOptions,
         weekly:negotiation.weekly??null,
+        result,errorMessage:'',
         preferredYears:negotiation.weekly?.preferredYears??negotiation.player.years,
         daysLeft:g.daysLeft,
         minContract:g.minContract/1000,

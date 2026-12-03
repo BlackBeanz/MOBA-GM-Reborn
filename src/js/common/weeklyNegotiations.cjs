@@ -60,4 +60,32 @@ function rivalBid(choice,settings,payroll,years,start){
  if(!Number.isFinite(amount)||amount<choice.amount||amount<settings.minContract)return null;
  return {tid:settings.tid,amount,years,exp:start+years-1};
 }
-module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll,termQuote,attraction,rankBids,rivalWins,rivalBid};
+const feedback={
+ draft:{label:'Prepare offer',icon:'✎',tone:'info',instruction:'Choose a contract length, then send one of the three salary offers.'},
+ pending:{label:'Offer sent — awaiting reply',icon:'◷',tone:'info',instruction:'Advance the in-game calendar. Waiting in real time will not produce a reply.'},
+ undecided:{label:'Player is considering your offer',icon:'◷',tone:'warning',instruction:'Advance the in-game calendar for another response.'},
+ counter:{label:'Counteroffer received',icon:'↔',tone:'warning',instruction:'Review the requested salary and term, then send a revised offer.'},
+ rejected:{label:'Offer rejected',icon:'✕',tone:'danger',instruction:'Talks are closed for this window.'},
+ accepted:{label:'Contract accepted',icon:'✓',tone:'success',instruction:'The player has signed with your organization.'},
+ expired:{label:'Offer expired',icon:'✕',tone:'danger',instruction:'No agreement was reached before the deadline.'},
+ unavailable:{label:'Player unavailable',icon:'✕',tone:'danger',instruction:'The player is no longer available.'},
+ withdrawn:{label:'Offer withdrawn',icon:'–',tone:'warning',instruction:'You ended these talks.'},
+ rival:{label:'Competing offer received',icon:'↔',tone:'warning',instruction:'A rival organization is competing for this player.'}
+};
+function status(w,daysLeft){
+ if(!w||!feedback[w.status])return null;
+ const info=feedback[w.status],deadline=w.status==='counter'?w.expires:['pending','undecided'].includes(w.status)?w.due:undefined;
+ return {...info,days:Number.isFinite(daysLeft)&&Number.isFinite(deadline)?Math.max(0,daysLeft-deadline):null};
+}
+// Messages are persisted independently of the active negotiation row, so terminal
+// results remain visible after the signing or a rival's signing deletes that row.
+function recentResults(messages,tid){
+ const seen=new Set(),out=[];
+ for(const message of (messages||[]).slice().reverse()){
+  const r=message.negotiationResult;
+  if(!r||r.tid!==tid||!Number.isInteger(r.pid)||!feedback[r.outcome]||r.outcome==='rival'||seen.has(r.pid))continue;
+  seen.add(r.pid);out.push({...r,mid:message.mid,year:message.year});
+ }
+ return out;
+}
+module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll,termQuote,attraction,rankBids,rivalWins,rivalBid,feedback,status,recentResults};

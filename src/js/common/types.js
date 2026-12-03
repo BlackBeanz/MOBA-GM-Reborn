@@ -439,6 +439,7 @@ export type MessageWithoutMid = {
     subject?: string,
     category?: string,
     reportKey?: string,
+    negotiationResult?: {pid:number,tid:number,outcome:string,detail:string,name:string,daysLeft:number},
     requiresRead?: boolean,
     read: boolean,
     text: string,
