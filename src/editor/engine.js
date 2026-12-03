@@ -133,7 +133,7 @@
   function assertPlayable(project){
     if(project==null)return project;
     assertProject(project);
-    if(project.profiles.some(p=>p.winterDraft!==undefined)){if(project.winterRuntime!==true||!project.modularOnly||!project.yearDriven)fail('Winter split is a Studio design preview only; enable the explicit modular Winter runtime');if(project.profiles.some(p=>p.winterDraft&&p.leagueDesign))fail('Winter with tier movement is not supported yet');}
+    if(project.profiles.some(p=>p.winterDraft!==undefined)){if(project.winterRuntime!==true||!project.modularOnly||!project.yearDriven)fail('Winter split is a Studio design preview only; enable the explicit modular Winter runtime');if(project.profiles.some(p=>p.winterDraft&&p.leagueDesign?.movement?.length))fail('Winter with tier movement is not supported yet');}
     if(project.yearDriven&&new Set(project.profiles.map(p=>p.mode)).size>1){
       if(project.profiles.some(p=>p.leagueDesign))fail('Changing split count with tier movement is preview only until combined lifecycle testing is complete');
       for(const p of project.profiles){const c=compileProfile(p);if(!c.replacements.Summer||p.mode==='double'&&!c.replacements.Spring||Object.values(c.stages).flat().some(n=>n.type==='legacy'))fail('Mixed split eras require modular championships and explicit schedules for every active split');}
