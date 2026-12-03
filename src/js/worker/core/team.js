@@ -416,6 +416,7 @@ function generate(tm: any) {
         coach: Coaching.normalizeCoach(tm.coach),
         studioCoachEnabled: tm.studioCoachEnabled===true,
         studioTeamTactics: Tactics.normalize(tm.studioTeamTactics),
+        ...(tm.studioOrganizationStrategy?{studioOrganizationStrategy:tm.studioOrganizationStrategy}:{}),
     };
 }
 
