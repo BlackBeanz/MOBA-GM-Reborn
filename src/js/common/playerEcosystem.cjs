@@ -9,7 +9,7 @@ function age(p,year){return year-finite(p?.born?.year,year-18);}
 function prospect(p,year){const old=p.studioProspect;if(old?.version===1&&Number.isInteger(old.availableYear))return old;
  return {version:1,source:'Legacy prospect',discoveredYear:year,availableYear:Math.max(year,finite(p.draft?.year,year),finite(p.born?.year,year-17)+17),developedYear:year};
 }
-function ready(p,year){return age(p,year)>=17&&prospect(p,year).availableYear<=year;}
+function ready(p,year){return Number.isInteger(p.born?.year)&&age(p,year)>=17&&prospect(p,year).availableYear<=year;}
 function generated(year,rng=Math.random){const r=rng(),age=r<.18?16:r<.55?17:r<.85?18:19,base=Math.round(12+rng()*25),pot=Math.round(clamp(base+12+rng()*48,base,95));
  return {age,base,pot,availableYear:year+Math.max(0,17-age)+(rng()<.25?1:0),source:rng()<.68?'Ranked ladder':'Amateur circuit'};
 }
