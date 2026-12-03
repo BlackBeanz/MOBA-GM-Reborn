@@ -29,7 +29,7 @@ const swissRegions=[
  {cid:1,id:'eu',name:'LEC',code:'LEC',countries:['EU'],count:10,entrants:8},
  {cid:2,id:'kr',name:'LCK',code:'LCK',countries:['KR'],count:10,entrants:6},
  {cid:3,id:'cn',name:'LPL',code:'LPL',countries:['CN'],count:17,entrants:10},
- {cid:4,id:'pcs',name:'PCS',code:'PCS',countries:['TW','SEA'],count:10,entrants:6},
+ {cid:4,id:'pcs',name:'PCS',code:'PCS',countries:['TW','SEA'],countryCounts:{TW:7,SEA:3},count:10,entrants:6},
  {cid:5,id:'vn',name:'VCS',code:'VCS',countries:['VNM'],count:8,entrants:4},
  {cid:6,id:'br',name:'CBLOL',code:'CBLOL',countries:['BR'],count:10,entrants:6},
  {cid:7,id:'jp',name:'LJL',code:'LJL',countries:['JP'],count:8,entrants:6},
@@ -37,11 +37,11 @@ const swissRegions=[
 ];
 presets.push({id:'worlds-2023-rebuilt',regionCode:'GLOBAL',name:'2023 · Swiss Era',tag:'Historical-inspired · nine regions',category:'historical',startYear:2023,typeid:6,teams:91,counts:swissRegions.map(r=>r.count),rosterRegions:swissRegions,splits:2,description:'Nine regional leagues, 13-team MSI with two entrants from each major region, NA–EU fourth-seed qualifier, and 22-team Worlds. Fictional clubs and standardized domestic schedules.',calendar:['Spring regional season','Nine regional championships','MSI · 13 teams / eight-team bracket','Management break','Summer regional season','Nine regional championships','Worlds Qualifying Series · NA #4 vs EU #4','Worlds · 8 play-in / 14 direct','16-team Swiss · eight advance','BO5 knockouts','Offseason']});
 const fiveRegions=[
- {cid:0,id:'lta',name:'LTA',code:'LTA',countries:['NA','BR'],count:16,entrants:8},
+ {cid:0,id:'lta',name:'LTA',code:'LTA',countries:['NA','BR'],countryCounts:{NA:8,BR:8},count:16,entrants:8},
  {cid:1,id:'eu',name:'LEC',code:'LEC',countries:['EU'],count:10,entrants:8},
  {cid:2,id:'kr',name:'LCK',code:'LCK',countries:['KR'],count:10,entrants:6},
  {cid:3,id:'cn',name:'LPL',code:'LPL',countries:['CN'],count:16,entrants:8},
- {cid:4,id:'lcp',name:'LCP',code:'LCP',countries:['TW','VNM','SEA','JP','OCE'],count:8,entrants:6}
+ {cid:4,id:'lcp',name:'LCP',code:'LCP',countries:['TW','VNM','SEA','JP','OCE'],countryCounts:{TW:3,VNM:2,SEA:1,JP:1,OCE:1},count:8,entrants:6}
 ];
 presets.push({id:'worlds-2025-rebuilt',regionCode:'GLOBAL',name:'2025 · Five-Region Era',tag:'Historical-inspired · three splits',category:'historical',startYear:2025,typeid:6,teams:60,counts:fiveRegions.map(r=>r.count),rosterRegions:fiveRegions,splits:3,description:'Five international regions and three splits, First Stand, ten-team MSI and seventeen-team Worlds. Fictional clubs, combined LTA, standardized domestic formats and fixed 2025 bonus seed regions.',calendar:['Winter regional season','Five Winter championships','First Stand · five champions','Management break','Spring regional season','Five regional championships','MSI · ten teams / eight-team bracket','Management break','Summer regional season','Five regional championships','Worlds · 17 entrants / 16-team Swiss','BO5 knockouts','Offseason']});
 for(const p of presets){if(p.id==='winter-circuit')p.category='experimental';else if(!p.startYear)p.category='sandbox';else if(!p.category){p.category='alternate';p.tag='Era-inspired · '+p.startYear;}}
