@@ -1,5 +1,6 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
 import backboard from 'backboard';
 import defaultTeams from '../../common/defaultLeagueTeams.cjs';
@@ -993,6 +994,8 @@ console.log(randomizeRosters);*/
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
     gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
+    requestedEngineVersion(studioProject);
+    gameAttributes.studioEngineStatus=gameAttributes.studioEngineStatus??null;
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
 
@@ -2290,6 +2293,10 @@ async function loadGameAttributes() {
     // Shouldn't be necessary, but some upgrades fail http://www.reddit.com/r/BasketballGM/comments/2zwg24/cant_see_any_rosters_on_any_teams_in_any_of_my/cpn0j6w
     if (g.userTids === undefined) { g.userTids = [g.userTid]; }
 
+    // League-specific config must not leak from a previously opened league.
+    if(!gameAttributes.some(a=>a.key==='studioProject'))g.studioProject=null;
+    if(!gameAttributes.some(a=>a.key==='studioEngineStatus'))g.studioEngineStatus=null;
+    requestedEngineVersion(g.studioProject);
     // Set defaults to avoid IndexedDB upgrade
     helpers.keys(defaultGameAttributes).forEach(key => {
         if (g[key] === undefined) {
