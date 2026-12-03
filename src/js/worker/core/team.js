@@ -57,6 +57,8 @@ function genSeasonRow(tid: number, cid: number, imgURLCountry: string, countrySp
         lostSummer: 0,
         wonSpring: 0,
         lostSpring: 0,
+        wonWinter: 0,
+        lostWinter: 0,
         wonHome: 0,
         lostHome: 0,
         wonAway: 0,
