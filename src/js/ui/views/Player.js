@@ -1,6 +1,6 @@
 import React from 'react';
 import UnifiedPlayerHistory from '../components/UnifiedPlayerHistory';
-import {helpers} from '../../common';
+import {g, helpers} from '../../common';
 import {DataTable, NewWindowLink, PlayerPicture, SafeHtml, SkillsBlock, WatchBlock} from '../components';
 import {getCols, setTitle, toWorker} from '../util';
 import Navigation from '../components/renaissance.cjs';
