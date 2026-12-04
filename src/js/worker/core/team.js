@@ -1,3 +1,4 @@
+import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
 import _ from 'underscore';
@@ -222,6 +223,7 @@ function genSeasonRow(tid: number, cid: number, imgURLCountry: string, countrySp
         newSeason.pop = prevSeason.pop * random.uniform(0.98, 1.02);  // Mean population should stay constant, otherwise the economics change too much
         newSeason.hype = prevSeason.hype;
         newSeason.cash = prevSeason.cash;
+        if(g.studioProject?.matchEngineVersion===3)newSeason.studioPreviousPrizeMoney=prevSeason.studioPrizeMoney||0;
         newSeason.cidStart = prevSeason.cidNext;
         newSeason.cidMid = prevSeason.cidNext;
         newSeason.cidNext = prevSeason.cidNext;
@@ -832,7 +834,7 @@ async function tradeContext(tid) {
     if(!t)return null;
     const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
     return {tid,roster,cash:finance?.cash,settings:{...identity,season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
-        minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
+        economicBudget:g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),finance):undefined,minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
         importRestriction:g.importRestriction,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season),minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
         releasedPayroll:released.reduce((n,p)=>n+(p.contract?.amount||0),0),performance:performanceIndex(g.studioCareerLedger,g.season)}};
 }

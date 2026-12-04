@@ -70,7 +70,7 @@ export function rosterUtility(roster,s){
         if(Array.isArray(a)&&Array.isArray(b)&&a.some(l=>b.includes(l)))components.cohesion+=.2;
     }
     const payroll=roster.reduce((n,p)=>n+money(p),Math.max(0,finite(s.releasedPayroll)));
-    const budget=teamBudget(s.hype,s.cap,minimum,s.minimum);
+    const budget=finite(s.economicBudget,teamBudget(s.hype,s.cap,minimum,s.minimum));
     components.contracts-=clamp(Math.max(0,payroll-budget)/Math.max(minimum,budget),0,5)*8;
     components.coverage-=Math.max(0,finite(s.minimum,6)-roster.length)*5+Math.max(0,roster.length-finite(s.maximum,10))*5;
     return {score:Object.values(components).reduce((a,b)=>a+b,0),components,roles:scores,payroll,restrictions:rosterRestrictions(roster,s,starters)};
@@ -86,6 +86,7 @@ export function evaluateRosterTrade(roster,add,remove,s){
     if(a.imports>b.imports)reasons.push('Projected starting lineup would violate regional eligibility.');
     const sent=roster.filter(p=>out.has(p.pid)).reduce((n,p)=>n+money(p),0),received=add.reduce((n,p)=>n+money(p),0);
     if(after.payroll>finite(s.cap,Infinity)&&received>sent*1.25)reasons.push('Over the salary cap: incoming salary exceeds 125% of outgoing salary.');
+    if(Number.isFinite(s.economicBudget)&&after.payroll>Math.max(before.payroll,s.economicBudget))reasons.push('Trade would increase payroll beyond sustainable club budget.');
     const changes=Object.fromEntries(Object.keys(before.components).map(k=>[k,after.components[k]-before.components[k]]));
     // A small switching cost prevents churn on otherwise identical AI offers.
     const delta=after.score-before.score-.35*(add.length+remove.length);

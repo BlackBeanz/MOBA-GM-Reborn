@@ -41,7 +41,7 @@ test('real competition bridge and offseason structure transition preserve promot
  const B=await import('../src/js/worker/core/studioCup.mjs'),{nextStructure}=await import('../src/js/worker/core/studioStructure.mjs');
  const {project,teams}=setup();let clubs=teams.map(t=>({...t})),schedule=[];
  const g={season:2023,seasonSplit:'Summer',gameType:0,studioProject:project,studioCompetitionArchive:[],studioCareerLedger:[],studioTournamentHistory:[]};
- const idb={cache:{teams:{getAll:async()=>clubs.map(t=>({...t})),put:async t=>{clubs=clubs.map(x=>x.tid===t.tid?{...t}:x);}},teamSeasons:{indexGet:async(_,v)=>{const tid=Number(v.split(',')[0]);return {won:20-tid,lost:tid+1,wonSummer:20-tid,lostSummer:tid+1};}},flush:async()=>{}}};
+ const idb={cache:{teams:{getAll:async()=>clubs.map(t=>({...t})),put:async t=>{clubs=clubs.map(x=>x.tid===t.tid?{...t}:x);}},teamSeasons:{put:async()=>{},indexGet:async(_,v)=>{const tid=Number(v.split(',')[0]);return {cash:10000,won:20-tid,lost:tid+1,wonSummer:20-tid,lostSummer:tid+1};}},flush:async()=>{}}};
  const season={setSchedule:async a=>{schedule=a;},newSchedulePlayoffsDay:async()=>{throw Error('Native bracket must not run');}},league={setGameAttributes:async a=>Object.assign(g,structuredClone(a))};
  for(let year=2023;year<=2024;year++){
   g.season=year;await B.preflight(g,idb);await B.startPre(g,idb,season,league);
@@ -107,7 +107,7 @@ test('five full seasons of real seeded V3 regular matches and promotion tourname
  const Abilities=require('../src/js/common/esportsAttributes.cjs'),Playstyle=require('../src/js/common/playerPlaystyle.cjs'),Coaching=require('../src/js/common/coachingPlan.cjs'),Tactics=require('../src/js/common/teamTactics.cjs');
  const {project,teams}=setup(),{pool,jobs}=F.fixture(),template=jobs()[0],rows=new Map();let clubs=structuredClone(teams),schedule=[],gid=0,writes=0;
  let g={season:2023,seasonSplit:'Summer',gameType:0,studioProject:project,studioCareerLedger:[],studioCompetitionArchive:[],studioTournamentHistory:[],studioMovementHistory:[]};
- const idb={cache:{teams:{getAll:async()=>structuredClone(clubs),put:async t=>{writes++;clubs=clubs.map(x=>x.tid===t.tid?structuredClone(t):x);}},teamSeasons:{indexGet:async(_,key)=>rows.get(key)},flush:async()=>{}}};
+ const idb={cache:{teams:{getAll:async()=>structuredClone(clubs),put:async t=>{writes++;clubs=clubs.map(x=>x.tid===t.tid?structuredClone(t):x);}},teamSeasons:{indexGet:async(_,key)=>rows.get(key),put:async row=>{if(Number.isInteger(row.tid)&&Number.isInteger(row.season))rows.set(row.tid+','+row.season,row);}},flush:async()=>{}}};
  const season={setSchedule:async a=>{schedule=a;},newSchedulePlayoffsDay:async()=>{throw Error('Native fallback');}},league={setGameAttributes:async a=>Object.assign(g,structuredClone(a))};
  function match(home,away){
   const make=(id,base)=>({...structuredClone(base),id,coachPlan:{enabled:true,coach:Coaching.presets.pressure.coach,tactics:Tactics.presets.pressure.tactics},player:base.player.map((p,i)=>({...structuredClone(p),id:id*10+i,ovr:50+id%5*4,gameplayAttributes:Object.fromEntries(Abilities.keys.map(k=>[k,50+id%5*4])),...Playstyle.generate(p.pos,M.seededRandom(id*100+i+42))}))});
@@ -118,7 +118,7 @@ test('five full seasons of real seeded V3 regular matches and promotion tourname
  }
  for(let year=2023;year<2028;year++){
   g.season=year;Eco.assertMembership(project.profiles[0].leagueDesign,clubs);
-  for(const t of clubs)rows.set(t.tid+','+year,{won:0,lost:0,wonSummer:0,lostSummer:0});
+  for(const t of clubs)rows.set(t.tid+','+year,{tid:t.tid,season:year,cash:10000,won:0,lost:0,wonSummer:0,lostSummer:0});
   const fixtures=E.schedule(project,year,0,'Summer',clubs).fixtures;A.equal(fixtures.length,42);
   for(const [a,b] of fixtures){A.equal(clubs[a].did,clubs[b].did);const r=match(a,b),win=r.team[0].stat.pts>r.team[1].stat.pts?a:b,lose=win===a?b:a;for(const [id,k] of [[win,'won'],[lose,'lost']]){const row=rows.get(id+','+year);row[k]++;row[k+'Summer']++;}}
   await B.preflight(g,idb);await B.startPre(g,idb,season,league);let done=false,days=0;

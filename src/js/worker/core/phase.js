@@ -16,6 +16,7 @@ import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDema
 import {finishYear} from './simMetrics.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
+import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -255,7 +256,7 @@ if (g.autoDeleteOldBoxScores != undefined) {
         await season.setSchedule(season.newSchedule(teams));
     }
 
-    if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'opening');
+    if(Talent.active(g)){await refreshTalent(g,idb,player,league,PLAYER,'opening');await openFinance(g,idb,team);}
     // V3 uses a frozen season mandate rather than the inherited owner letter.
     if(g.studioProject?.matchEngineVersion===3){await beginBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
     else if (g.showFirstOwnerMessage) {
@@ -1062,6 +1063,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
+    if(Talent.active(g)){await closeFinance(g,idb,team);await finances.assessPayrollMinLuxury(true);}
     // Complete V3 board assessment before random retirements change the final competitive roster.
     if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
 
@@ -1276,7 +1278,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         if(!expiring.length)continue;
         const retained=roster.filter(p=>p.contract.exp>g.season);
         let payroll=(await team.getPayroll(tid))[0]-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
-        const budget=teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
+        const budget=Talent.active(g)?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const settings={...identity,season:g.season,strategy:strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract};
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
