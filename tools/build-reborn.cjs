@@ -63,6 +63,10 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        // Package the independently developed Studio; use authoritative editor runtime modules.
+        const studio=path.join(stage,'studio');
+        await fs.cp(path.join(root,'experiments/reborn-studio/dist'),studio,{recursive:true});
+        for(const name of ['tournament','suite-model','ecosystem','live-tournament','engine','presets','identity','roster-data','roster-model','database-compiler','graph-ui'])await fs.copyFile(path.join(root,'src/editor',name+'.js'),path.join(studio,'runtime',name+'.js'));
         // Internal development history is retained in source, not exposed in the test UI.
         for(const name of ['ROADMAP.md','roadmap.js'])await fs.rm(path.join(stage,'editor',name),{force:true});
         console.log('Compiling CSS with Dart Sass...');
