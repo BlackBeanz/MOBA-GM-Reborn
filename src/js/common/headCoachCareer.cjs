@@ -16,14 +16,22 @@ function fromPlayer(p,year){if(!Number.isInteger(p?.pid)||!Number.isInteger(p.bo
  return candidate({id:'p:'+p.pid,name:[p.firstName,p.lastName].filter(Boolean).join(' ')||p.userID||'Former player '+p.pid,region:p.born?.loc,year,pid:p.pid,experience,age:year-p.born.year});}
 function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.established;
  const recent=c.reviews.slice(-3),track=recent.length?recent.reduce((n,r)=>n+finite(r.score,50),0)/recent.length:50;
- return w.competition*c.tactical+w.finance*c.financial+w.development*c.development+(region&&region===c.region?5:0)+(track-50)*.22- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
+ return w.competition*c.tactical+w.finance*c.financial+w.development*c.development+(region&&region===c.region?5:0)+(track-50)*.30- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
 function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,tactical:c.tactical,development:c.development,financial:c.financial};}
 function appoint(c,tid,year){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
 function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,availableYear:year+1,appointments,board:null,interimObjective:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
 function begin(c,o){const {interimObjective,...rest}=c;return {...rest,board:Board.begin(c.board,o)};}
 function review(c,assessment){if(!c.board||c.reviews.some(r=>r.year===c.board.objective.year&&r.tid===c.tid))return {coach:c,dismissed:false,changed:false};
- const board=Board.finish(c.board,assessment),r=board.reviews.at(-1);
+ let board=Board.finish(c.board,assessment,{protectedJob:true}),r=board.reviews.at(-1);
+ if(!r.provisional){
+  const score=assessment.score,poor=score<45?(c.board.poorReviews||0)+1:0;
+  // Reputation provides limited protection, not permanent immunity.
+  const confidence=clamp(Math.round(65+(c.board.confidence-65)*.55+clamp((score-55)*.9,-35,25)),0,100);
+  const dismissed=(poor>=2&&confidence<50)||(score<25&&confidence<35);
+  r={...r,confidence,delta:confidence-c.board.confidence,dismissed};
+  board={...board,confidence,poorReviews:poor,reviews:[...board.reviews.slice(0,-1),r]};
+ }
  return {coach:{...c,board,reviews:[...c.reviews,{...r,tid:c.tid}].slice(-40)},dismissed:r.dismissed,changed:true};}
 // Annual ratings develop after board review. Score recorded training exposure now,
  // rather than pretending roster age or future rating growth is an outcome.
