@@ -11,7 +11,7 @@ export const ratingOf=p=>p?.ratings?.at?.(-1)||p?.ratings||{};
 export const naturalRole=p=>ratingOf(p).pos||p?.pos;
 export const ageOf=(p,season)=>finite(p.age,season-finite(p.born?.year,season-23));
 export function organizationSettings(club,g){
- return {nativeIdentity:g.studioProject?.matchEngineVersion===3,importRestriction:g.importRestriction,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
+ return {headCoachPolicy:g.studioCoachCareerEnabled===true&&!g.userTids?.includes(club?.tid)?club?.studioHeadCoachPolicy:null,nativeIdentity:g.studioProject?.matchEngineVersion===3,importRestriction:g.importRestriction,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
 }
 export function profile(p){
  const row=ratingOf(p),role=naturalRole(p),attributes=Abilities.read(row,role);
@@ -86,7 +86,7 @@ export function decideOrganization(roster,s,record,peerStrength){
  const youth=mean(p.starters.map(q=>clamp((25-ageOf(q,s.season))/8,-1,1))),upside=mean(roster.map(q=>profile(q).potential-profile(q).ovr));
  const edge=clamp((strength-finite(peerStrength,strength))/15,-1,1);
  const score=(winp-.5)*1.6+edge*.65+youth*.15+clamp(upside/30,0,1)*.12;
- const strategy=games?(score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending'):s.strategy||'contending';
+ const strategy=s.headCoachPolicy?.strategy||(games?(score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending'):s.strategy||'contending');
  const presets=[['balanced','balanced','balanced'],['pressure','pressure','pressure'],['control','cautious','control'],['scaling','bot','scaling'],['skirmish','pressure','skirmish'],['top','top','pressure']];
  const candidates=presets.map(([id,coach,tactics])=>({id,enabled:true,coach:Coaching.presets[coach].coach,tactics:Tactics.presets[tactics].tactics}));
  const current=s.coachPlan;
@@ -94,7 +94,8 @@ export function decideOrganization(roster,s,record,peerStrength){
   const fit=mean(p.starters.map((q,i)=>tacticalFit(q,roles[i],plan)));
   const stage=p.starters.length===5?Playstyle.coachingControl(p.starters.map(q=>profile(q)),plan,p.starters.map(q=>profile(q).attributes)):[0,0,0];
   const v=Tactics.vector(plan);
-  return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0);
+  const coach=s.headCoachPolicy,bias=coach&&plan.id===coach.style?.25:0;
+  return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0)+bias;
  };
  const ranked=candidates.map(plan=>({plan,score:evaluate(plan)})).sort((a,b)=>b.score-a.score||a.plan.id.localeCompare(b.plan.id));
  const chosen=current?.enabled&&evaluate(current)>=ranked[0].score-.18?{...current,id:s.currentPlanId||'retained'}:ranked[0].plan;

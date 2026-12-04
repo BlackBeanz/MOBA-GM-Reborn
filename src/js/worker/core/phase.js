@@ -19,6 +19,7 @@ import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
+import {startCoachSeason,reviewCoachSeason} from './headCoachCareer.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
@@ -218,6 +219,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
@@ -1062,6 +1064,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await reviewCoachSeason(g,idb,league,{notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was dismissed as head coach after failing board expectations.',showNotification:false,tids:[r.tid]},conditions)});
     // Complete V3 board assessment before random retirements change the final competitive roster.
     if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
 

@@ -12,6 +12,8 @@ const defaultGameAttributes: GameAttributes = {
     studioCompetitionArchive: [],
     studioTalentPipeline: null,
     studioBoard: null,
+    studioCoachCareerEnabled: true, // Experimental branch only
+    studioCoachCareer: null,
     studioCareerLedger: [],
     studioMovementHistory: [],
     studioRegionalPolicyEras: [],
