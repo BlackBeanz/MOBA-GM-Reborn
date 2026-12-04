@@ -1,5 +1,6 @@
 'use strict';
 const Board=require('./boardGovernance.cjs');
+const Development=require('./developmentSlots.cjs');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,d=0)=>Number.isFinite(v)?v:d;
 function hash(...parts){let h=2166136261;for(const c of parts.join(':'))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 const active=g=>g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3;
@@ -15,7 +16,7 @@ function fromPlayer(p,year){if(!Number.isInteger(p?.pid)||!Number.isInteger(p.bo
  return candidate({id:'p:'+p.pid,name:[p.firstName,p.lastName].filter(Boolean).join(' ')||p.userID||'Former player '+p.pid,region:p.born?.loc,year,pid:p.pid,experience,age:year-p.born.year});}
 function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.established;
  const recent=c.reviews.slice(-3),track=recent.length?recent.reduce((n,r)=>n+finite(r.score,50),0)/recent.length:50;
- return w.competition*c.tactical+w.finance*c.financial+w.development*c.development+(region&&region===c.region?5:0)+(track-50)*.22- Math.min(10,c.dismissals*2)+hash(c.id,o.tid,year)%100/100;}
+ return w.competition*c.tactical+w.finance*c.financial+w.development*c.development+(region&&region===c.region?5:0)+(track-50)*.22- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
 function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,tactical:c.tactical,development:c.development,financial:c.financial};}
 function appoint(c,tid,year){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
@@ -24,4 +25,26 @@ function begin(c,o){const {interimObjective,...rest}=c;return {...rest,board:Boa
 function review(c,assessment){if(!c.board||c.reviews.some(r=>r.year===c.board.objective.year&&r.tid===c.tid))return {coach:c,dismissed:false,changed:false};
  const board=Board.finish(c.board,assessment),r=board.reviews.at(-1);
  return {coach:{...c,board,reviews:[...c.reviews,{...r,tid:c.tid}].slice(-40)},dismissed:r.dismissed,changed:true};}
-module.exports={active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
+// Annual ratings develop after board review. Score recorded training exposure now,
+ // rather than pretending roster age or future rating growth is an outcome.
+function developmentOutcome(roster,year,target,games){
+ const observed=roster.map(p=>({p,summary:Development.summary(p.developmentTraining,year,games)}));
+ if(!observed.some(x=>x.summary))return {score:null,prospects:null,exposure:null};
+ const prospects=observed.filter(x=>Number.isFinite(x.p.born?.year)&&year-x.p.born.year<=23&&x.summary);
+ const rates=prospects.map(x=>x.summary.rate).sort((a,b)=>b-a);
+ const exposure=rates.slice(0,Math.max(1,target)).reduce((n,v)=>n+v,0);
+ return {score:Math.round(clamp(100*exposure/Math.max(1,target),0,100)),prospects:prospects.length,exposure:Math.round(exposure*100)/100};
+}
+function assess(o,{record,competition,margin,youth,development,cash}){
+ const a=Board.evaluate(o,{record,competition,margin,youth});
+ a.scores.development=development?.score??null;
+ // Penalize new/worsening deficits, not inherited debt being paid down.
+ const worsening=Number.isFinite(cash)&&Number.isFinite(o.cashStart)&&cash<Math.min(0,o.cashStart);
+ const debtPenalty=worsening&&a.scores.finance!==null?Math.min(15,Math.round((Math.min(0,o.cashStart)-cash)/Math.max(1,Math.abs(o.payrollStart||0))*30)):0;
+ if(a.scores.finance!==null)a.scores.finance=clamp(a.scores.finance-debtPenalty,0,100);
+ const w=Board.weights[o.mandate]||Board.weights.established,known=Object.keys(w).filter(k=>Number.isFinite(a.scores[k])),den=known.reduce((n,k)=>n+w[k],0);
+ a.score=den?Math.round(known.reduce((n,k)=>n+w[k]*a.scores[k],0)/den):null;
+ a.actual={...a.actual,developmentExposure:development?.exposure??null,trainedProspects:development?.prospects??null,cash:Number.isFinite(cash)?cash:null,debtPenalty};
+ return a;
+}
+module.exports={developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
