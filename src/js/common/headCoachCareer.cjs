@@ -20,8 +20,10 @@ function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.es
  return w.competition*(.5*c.tactical+.25*attributes(c).drafting+.25*attributes(c).adaptability)+w.finance*(.75*c.financial+.25*attributes(c).scouting)+w.development*(.6*c.development+.2*attributes(c).manManagement+.2*attributes(c).discipline)+(region&&region===c.region?5:0)+(track-50)*.30- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
 function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,...attributes(c)};}
-function appoint(c,tid,year){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
-function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,availableYear:year+1,appointments,board:null,interimObjective:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
+function contract(c,year,tier=1){const a=attributes(c),quality=Object.values(a).reduce((n,v)=>n+finite(v,50),0)/8;const salary=Math.round((8000+quality*220)/Math.max(1,finite(tier,1))/500)*500;return {start:year,end:year+1+hash(c.id,year,'term')%2,salary};}
+function renew(c,year,tier=1){return {...c,contract:contract(c,year,tier)};}
+function appoint(c,tid,year,tier=1){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,contract:contract(c,year,tier),appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
+function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,contract:null,availableYear:year+1,appointments,board:null,interimObjective:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
 function begin(c,o){const {interimObjective,...rest}=c;return {...rest,board:Board.begin(c.board,o)};}
 function review(c,assessment){if(!c.board||c.reviews.some(r=>r.year===c.board.objective.year&&r.tid===c.tid))return {coach:c,dismissed:false,changed:false};
  let board=Board.finish(c.board,assessment,{protectedJob:true}),r=board.reviews.at(-1);
@@ -56,4 +58,4 @@ function assess(o,{record,competition,margin,youth,development,cash}){
  a.actual={...a.actual,developmentExposure:development?.exposure??null,trainedProspects:development?.prospects??null,cash:Number.isFinite(cash)?cash:null,debtPenalty};
  return a;
 }
-module.exports={attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
+module.exports={contract,renew,attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
