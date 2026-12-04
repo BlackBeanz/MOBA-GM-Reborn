@@ -1,4 +1,3 @@
-import Career from '../../common/headCoachCareer.cjs';
 import {clubCoach} from '../core/headCoachCareer.mjs';
 // @flow
 
@@ -96,9 +95,6 @@ async function updateRoster(
             vars.trainingPlan=Health.choosePlan(club,players,(g.userTids||[g.userTid]).includes(inputs.tid));
             vars.gamesInProgress=lock.get('gameSim')||lock.get('newPhase');
             vars.headCoach=clubCoach(g,inputs.tid);
-            const coachClubs=vars.headCoach?await idb.cache.teams.getAll():[];
-            vars.coachClubNames=Object.fromEntries(coachClubs.map(c=>[c.tid,[c.region,c.name].filter(Boolean).join(' ')]));
-            vars.coachMarket=vars.headCoach?(g.studioCoachCareer?.coaches||[]).map(c=>({...c,...Career.attributes(c),age:g.season-c.bornYear,clubName:vars.coachClubNames[c.tid]||null})):null;
             vars.organizationPlan=vars.developmentEnabled?{strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
             vars.coachingBudget=club?.budget?.coaching?.amount??0;
             vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
@@ -166,7 +162,7 @@ async function updateRoster(
             }
 
             vars.players = players;
-            vars.trainingPlan=null;vars.gamesInProgress=false;vars.coachMarket=null;vars.headCoach=null;
+            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;
             vars.payroll = undefined;
         }
 console.log(vars);
