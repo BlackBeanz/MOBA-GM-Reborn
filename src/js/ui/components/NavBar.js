@@ -154,6 +154,7 @@ class DropdownLinks extends React.Component {
             </TopMenuDropdown> : null}
             {lid !== undefined ? <TopMenuDropdown long="Players" short="P" openId={this.state.openId} onToggle={this.handleTopMenuToggle}>
                 <MenuItem href={helpers.leagueUrl(['free_agents'])}>Free Agents</MenuItem>
+                <MenuItem href={helpers.leagueUrl(['coaching_market'])}>Coaching Market</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['trade'])}>Transfer market</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['trading_block'])}>Market offers</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['draft_scouting'])}>Prospects</MenuItem>
