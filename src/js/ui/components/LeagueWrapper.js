@@ -6,9 +6,10 @@ import {toWorker} from '../util';
 const Glyph = ({name}) => <span className={`glyphicon glyphicon-${name}`} aria-hidden="true" />;
 const NavLink = ({entry,pageId,onClick,short}) => {
     const [id,label,path,icon]=entry;
-    const selected=Navigation.active(id,pageId);
+    const winter=typeof window!=='undefined'&&/\/winter_championships\/?$/.test(window.location.pathname);
+    const selected=id==='winterChampionships'?winter:id==='studioCompetitions'&&winter?false:Navigation.active(id,pageId);
     return <a className={`rb-nav-link${selected?' is-active':''}`} aria-current={selected?'page':undefined}
-        href={path?helpers.leagueUrl(path):'/editor/index.html'} target={path?undefined:'_blank'} rel={path?undefined:'noopener noreferrer'} onClick={onClick}>
+        href={path?helpers.leagueUrl(path):'/studio/index.html'} target={path?undefined:'_blank'} rel={path?undefined:'noopener noreferrer'} onClick={onClick}>
         <Glyph name={icon}/><span>{short||label}</span>{!path?<span className="rb-external" aria-hidden="true">↗</span>:null}
     </a>;
 };
