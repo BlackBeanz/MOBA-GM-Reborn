@@ -1,5 +1,5 @@
 import React from 'react';
-import {helpers} from '../../common';
+import {g,helpers} from '../../common';
 import Navigation from './renaissance.cjs';
 import {toWorker} from '../util';
 
@@ -28,8 +28,9 @@ class LeagueWrapper extends React.Component {
     render(){
         const {children,bothSplits,pageId,popup,godMode}=this.props;
         if(popup)return <div id="screenshot-league" className="rb-popup-content p402_premium">{children}</div>;
-        const groups=Navigation.searchGroups(bothSplits,this.state.query,godMode);
-        const entries=Navigation.visibleGroups(bothSplits,godMode).reduce((all,group)=>all.concat(group[1]),[]);
+        const winter=Navigation.winterEnabled(g.studioProject,g.season);
+        const groups=Navigation.searchGroups(bothSplits,this.state.query,godMode,winter);
+        const entries=Navigation.visibleGroups(bothSplits,godMode,winter).reduce((all,group)=>all.concat(group[1]),[]);
         const quick=Navigation.mobile.map(id=>entries.find(e=>e[0]===id));
         const labels={leagueDashboard:'Club',roster:'Roster',freeAgents:'Market',standings:'League'};
         return <div className="rb-workspace">
