@@ -28,3 +28,6 @@ test('worsening debt reduces financial assessment without penalizing inherited d
  A.ok(worsening.score<recovering.score);
  A.equal(C.assess(o,{...input,development:{score:null}}).scores.development,null);
 });
+
+test('coach contracts are deterministic, tier-adjusted and cleared on departure',()=>{const c=C.candidate({id:'contract-test',name:'Coach',year:2026});const h=C.appoint(c,1,2026,1);A.deepEqual(h.contract,C.contract(c,2026,1));A.ok(h.contract.end>=2027&&h.contract.end<=2028);A.ok(h.contract.salary>C.contract(c,2026,4).salary);const renewed=C.renew(h,h.contract.end+1,2);A.equal(renewed.appointments.length,1);A.equal(renewed.contract.start,h.contract.end+1);const left=C.leave(h,h.contract.end,'contract expired');A.equal(left.contract,null);A.equal(left.dismissals,0);A.equal(left.appointments[0].reason,'contract expired');A.equal(left.availableYear,h.contract.end+1);});
+test('legacy coach attributes remain deterministic and bounded',()=>{const c={id:'legacy',tactical:70,development:60,financial:50};const a=C.attributes(c);A.equal(Object.keys(a).length,8);A.deepEqual(a,C.attributes(c));A.ok(Object.values(a).every(v=>Number.isFinite(v)&&v>=0&&v<=100));A.equal(C.attributes({...c,drafting:99}).drafting,99);});
