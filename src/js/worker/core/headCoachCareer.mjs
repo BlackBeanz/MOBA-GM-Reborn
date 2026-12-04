@@ -43,15 +43,19 @@ export async function startCoachSeason(g,idb,league,retiredTid,{partial=false,of
  // Keep a small regional pool even when all clubs are staffed. This gives
  // boards competing candidates and lets former coaches return to employment.
  const regions=new Map();for(const r of rows)if(!users.has(r.club.tid)){const region=r.club.country;const list=regions.get(region)||[];list.push(r.club.tid);regions.set(region,list);}
+ const replenish=()=>{
  for(const [region,tids] of regions){
   const target=Math.max(2,Math.ceil(tids.length/2)),available=()=>coaches.filter(c=>c.tid==null&&c.region===region&&c.availableYear<=year&&year-c.bornYear<70).length;
   for(let n=available();n<target;n++)coaches.push(generated(coaches,players,region,year,tids[n%tids.length]));
  }
+ };
+ replenish();
  for(const r of rows){const tid=r.club.tid;if(users.has(tid))continue;const o={...objective(r,partial),year};let i=coaches.findIndex(c=>c.tid===tid);
  if(i<0){
  const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&x.c.appointments.at(-1)?.reason==='dismissed'&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));if(!available.length){coaches.push(generated(coaches,players,r.club.country,year,tid));i=coaches.length-1;}else i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
  if(!offseason)coaches[i]=Career.begin(coaches[i],o);
  }
+ replenish();
  await save(g,idb,league,coaches,rows);
 }
 export async function reviewCoachSeason(g,idb,league,{notice=()=>{}}={}){
