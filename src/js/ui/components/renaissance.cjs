@@ -9,7 +9,7 @@ const groups = [
     ]],
     ['Competition', [
         ['standings','Standings',['standings'],'list'], ['studioCompetitions','Competitions',['competitions'],'globe'],
-        ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
+        ['winterChampionships','Winter championships',['winter_championships'],'flag'], ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
         ['eventHistory','Event history',['event_history'],'time'],
         ['powerRankings','Power rankings',['power_rankings'],'signal'], ['leagueFinances','League finances',['league_finances'],'stats'],
         ['transactions','Transactions',['transactions','all'],'transfer'],
@@ -26,7 +26,7 @@ const groups = [
         ['championStats','Champion stats',['champion_stats'],'stats'], ['playerFeats','Statistical feats',['player_feats'],'star'],
     ]],
     ['Commissioner', [
-        ['editor','Season & tournament Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
+        ['editor','Reborn Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
         ['editTeamInfo','Edit teams',['edit_team_info'],'edit'], ['godMode','God mode',['god_mode'],'lock'], ['exportLeague','Export league',['export_league'],'download-alt'], ['exportStats','Export statistics',['export_stats'],'download-alt'],
         ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
     ]],
