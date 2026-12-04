@@ -51,8 +51,9 @@ export async function startCoachSeason(g,idb,league,retiredTid,{partial=false,of
  };
  replenish();
  for(const r of rows){const tid=r.club.tid;if(users.has(tid))continue;const o={...objective(r,partial),year};let i=coaches.findIndex(c=>c.tid===tid);
+ if(i>=0){const c=coaches[i];if(!c.contract)coaches[i]=Career.renew(c,year,o.tier);else if(c.contract.end<year){const last=c.reviews.at(-1);if(!last||last.provisional||last.score>=50)coaches[i]=Career.renew(c,year,o.tier);else {coaches[i]=Career.leave(c,year-1,'contract expired');i=-1;}}}
  if(i<0){
- const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&x.c.appointments.at(-1)?.reason==='dismissed'&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));if(!available.length){coaches.push(generated(coaches,players,r.club.country,year,tid));i=coaches.length-1;}else i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
+ const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&['dismissed','contract expired'].includes(x.c.appointments.at(-1)?.reason)&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));if(!available.length){coaches.push(generated(coaches,players,r.club.country,year,tid));i=coaches.length-1;}else i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year,o.tier);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
  if(!offseason)coaches[i]=Career.begin(coaches[i],o);
  }
  replenish();
