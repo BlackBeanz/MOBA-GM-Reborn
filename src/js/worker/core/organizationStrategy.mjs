@@ -94,10 +94,10 @@ export function decideOrganization(roster,s,record,peerStrength){
   const fit=mean(p.starters.map((q,i)=>tacticalFit(q,roles[i],plan)));
   const stage=p.starters.length===5?Playstyle.coachingControl(p.starters.map(q=>profile(q)),plan,p.starters.map(q=>profile(q).attributes)):[0,0,0];
   const v=Tactics.vector(plan);
-  const coach=s.headCoachPolicy,bias=coach&&plan.id===coach.style ? .12+coach.tactical/600 : 0;
+  const coach=s.headCoachPolicy,bias=coach&&plan.id===coach.style ? 1.2+coach.tactical/100 : 0;
   return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0)+bias;
  };
  const ranked=candidates.map(plan=>({plan,score:evaluate(plan)})).sort((a,b)=>b.score-a.score||a.plan.id.localeCompare(b.plan.id));
- const chosen=current?.enabled&&evaluate(current)>=ranked[0].score-.18?{...current,id:s.currentPlanId||'retained'}:ranked[0].plan;
+ const chosen=current?.enabled&&evaluate({...current,id:s.currentPlanId||'retained'})>=ranked[0].score-.18?{...current,id:s.currentPlanId||'retained'}:ranked[0].plan;
  return {strategy,plan:chosen,score,strength,winp,developmentSlots:s.developmentSlots||0,planFit:evaluate(chosen)};
 }
