@@ -9,7 +9,7 @@ const groups = [
     ]],
     ['Competition', [
         ['standings','Standings',['standings'],'list'], ['studioCompetitions','Competitions',['competitions'],'globe'],
-        ['winterChampionships','Winter championships',['winter_championships'],'flag'], ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
+        ['winterChampionships','Winter championships',['winter_championships'],'flag','winter'], ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
         ['eventHistory','Event history',['event_history'],'time'],
         ['powerRankings','Power rankings',['power_rankings'],'signal'], ['leagueFinances','League finances',['league_finances'],'stats'],
         ['transactions','Transactions',['transactions','all'],'transfer'],
@@ -38,8 +38,10 @@ function active(id, page) {
         (id==='inbox' && page==='message') || (id==='freeAgents' && ['negotiation','negotiationList'].includes(page)) || (id==='editTeamInfo' && page==='customizeTeam') ||
         (id==='draftScouting' && typeof page==='string' && page.startsWith('draftScouting'));
 }
-function visibleGroups(bothSplits,godMode=false) {return groups.map(([label,entries])=>[label,entries.filter(e=>(e[4]!=='spring'||bothSplits)&&(e[4]!=='god'||godMode))]);}
-function searchGroups(bothSplits,query,godMode=false) {const q=String(query||'').trim().toLowerCase();return visibleGroups(bothSplits,godMode).map(([label,entries])=>[label,entries.filter(e=>!q||`${label} ${e[1]} ${e[0]==='studioCompetitions'?'studio tournaments playoffs':''}`.toLowerCase().includes(q))]).filter(([,entries])=>entries.length);}
+// Live Winter requires an enabled runtime and a Winter draft in the active year-driven era.
+function winterEnabled(project,year){return project?.winterRuntime===true&&project?.yearDriven===true&&project?.modularOnly===true&&Array.isArray(project.profiles)&&project.profiles.some(p=>p.from<=year&&p.to>=year&&p.mode==='double'&&!!p.winterDraft);}
+function visibleGroups(bothSplits,godMode=false,winter=false) {return groups.map(([label,entries])=>[label,entries.filter(e=>(e[4]!=='spring'||bothSplits)&&(e[4]!=='god'||godMode)&&(e[4]!=='winter'||winter))]);}
+function searchGroups(bothSplits,query,godMode=false,winter=false) {const q=String(query||'').trim().toLowerCase();return visibleGroups(bothSplits,godMode,winter).map(([label,entries])=>[label,entries.filter(e=>!q||`${label} ${e[1]} ${e[0]==='studioCompetitions'?'studio tournaments playoffs':''}`.toLowerCase().includes(q))]).filter(([,entries])=>entries.length);}
 function roleCoverage(players) {return ['TOP','JGL','MID','ADC','SUP'].map(role=>({role,covered:players.some(p=>(p.ratings?.pos||p.pos)===role)}));}
 function timeline(project,year,gameType,engine) {
     if(!project)return null;
@@ -59,4 +61,4 @@ function timeline(project,year,gameType,engine) {
     }catch(e){return null;}
 }
 function ratingSeries(ratings){return ratings.filter(r=>Number.isFinite(r.ovr)&&Number.isFinite(r.pot)).map(r=>({season:r.season,split:r.seasonSplit,ovr:Math.max(0,Math.min(100,r.ovr)),pot:Math.max(0,Math.min(100,r.pot))}));}
-module.exports={groups,mobile,active,visibleGroups,searchGroups,roleCoverage,timeline,ratingSeries};
+module.exports={groups,mobile,active,winterEnabled,visibleGroups,searchGroups,roleCoverage,timeline,ratingSeries};
