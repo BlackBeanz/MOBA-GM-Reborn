@@ -5,10 +5,13 @@ const active=g=>g.studioProject?.matchEngineVersion===3;
 const staffKeys=['scouting','coaching','health','facilities'];
 const overheadKeys=['administration','travel','teamOperations'];
 const total=o=>Object.values(o).reduce((n,v)=>n+v,0);
-function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6}={}){
+function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6,leagueOperatingCost}={}){
  const h=clamp(finite(hype,.5),0,1),rep=clamp(finite(reputation)/100,0,1),level=clamp(finite(tier,1),1,4),scale=1/(1+.22*(level-1)),base=Math.max(15000,finite(minContract,15000))/15000;
  const revenues={sponsor:Math.round((195000+105000*h+105000*rep)*scale*base),merch:Math.round((20000+45000*h+40000*rep)*scale*base),nationalTv:Math.round(105000*scale*base),localTv:0,ticket:0};
  const expenses={administration:Math.round(65000*scale*base),travel:Math.round(50000*scale*base),teamOperations:Math.round((45000+5000*Math.max(5,minimum)+35000*rep)*scale*base)};
+ // League-defined annual overhead replaces the three legacy overhead components.
+ const overhead=Number.isFinite(leagueOperatingCost)&&leagueOperatingCost>=0?Math.round(leagueOperatingCost):Math.round((level===1?145000:level===2?100000:level===3?65000:40000)*base);
+ expenses.administration=Math.round(overhead*.4);expenses.travel=Math.round(overhead*.25);expenses.teamOperations=overhead-expenses.administration-expenses.travel+Math.round(35000*rep*scale*base);
  for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
  return {revenues,expenses,income:total(revenues),operating:total(expenses)};
 }
