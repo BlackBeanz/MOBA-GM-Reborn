@@ -1,7 +1,7 @@
 name: Reborn CI
 on:
   push:
-    branches: [main, develop, 'feature/**', 'fix/**', 'release/**']
+    branches: [main, develop, 'feature/**', 'fix/**', 'release/**', 'experiment/**']
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -31,6 +31,10 @@ jobs:
         run: npm test
       - name: Compile game
         run: npm run build
+      - name: Verify packaged Studio
+        run: |
+          test -f build/studio/index.html
+          REBORN_STUDIO_RUNTIME="$PWD/build/studio/runtime" node experiments/reborn-studio/tests/compatibility.cjs .
       - name: Verify build
         run: node tools/check-setup.cjs build
       - name: Package browser build
