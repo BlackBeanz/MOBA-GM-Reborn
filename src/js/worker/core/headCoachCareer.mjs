@@ -25,19 +25,20 @@ function generated(coaches,players,region,year,tid){
 }
 async function save(g,idb,league,coaches,rows){
  await league.setGameAttributes({studioCoachCareer:{version:1,coaches}});
- for(const r of rows){const c=coaches.find(x=>x.tid===r.club.tid),policy=Career.policy(c,c?.board?.objective);if(JSON.stringify(r.club.studioHeadCoachPolicy??null)!==JSON.stringify(policy)){r.club.studioHeadCoachPolicy=policy;await idb.cache.teams.put(r.club);}}
+ for(const r of rows){const c=coaches.find(x=>x.tid===r.club.tid),policy=Career.policy(c,c?.board?.objective||c?.interimObjective);if(JSON.stringify(r.club.studioHeadCoachPolicy??null)!==JSON.stringify(policy)){r.club.studioHeadCoachPolicy=policy;await idb.cache.teams.put(r.club);}}
 }
-export async function startCoachSeason(g,idb,league,retiredTid,{partial=false}={}){
+export async function startCoachSeason(g,idb,league,retiredTid,{partial=false,offseason=false,notice=()=>{}}={}){
  if(!Career.active(g))return;
- const {rows,players,objective}=await context(g,idb),coaches=pool(g),users=new Set(g.userTids||[g.userTid]);
+ const {rows,players,objective}=await context(g,idb),coaches=pool(g),users=new Set(g.userTids||[g.userTid]),year=g.season+Number(offseason);
+ if(offseason&&rows.every(r=>users.has(r.club.tid)||coaches.some(c=>c.tid===r.club.tid)))return;
  for(let i=0;i<coaches.length;i++)if(coaches[i].tid!=null&&(users.has(coaches[i].tid)||!rows.some(r=>r.club.tid===coaches[i].tid)))coaches[i]=Career.leave(coaches[i],g.season,'club change');
  const existing=new Set(coaches.map(c=>c.id)),retired=await idb.getCopies.players({retired:true});
  // Only genuinely retired players with professional experience; no duplicate identities.
  for(const p of retired.filter(p=>p.retiredYear!=null).sort((a,b)=>(b.retiredYear||0)-(a.retiredYear||0)||a.pid-b.pid)){const c=Career.fromPlayer(p,g.season);if(c&&g.season-c.bornYear<70&&!existing.has(c.id)&&coaches.filter(x=>x.tid==null&&x.origin==='Former player').length<rows.length*2){coaches.push(c);existing.add(c.id);}}
- for(const r of rows){const tid=r.club.tid;if(users.has(tid))continue;const o=objective(r,partial);let i=coaches.findIndex(c=>c.tid===tid);
- if(i<0){const generatedCandidate=generated(coaches,players,r.club.country,g.season,tid);coaches.push(generatedCandidate);
- const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=g.season&&g.season-x.c.bornYear<70).sort((a,b)=>Career.fit(b.c,o,r.club.country,g.season)-Career.fit(a.c,o,r.club.country,g.season)||a.c.id.localeCompare(b.c.id));i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,g.season);}
- coaches[i]=Career.begin(coaches[i],o);
+ for(const r of rows){const tid=r.club.tid;if(users.has(tid))continue;const o={...objective(r,partial),year};let i=coaches.findIndex(c=>c.tid===tid);
+ if(i<0){const generatedCandidate=generated(coaches,players,r.club.country,year,tid);coaches.push(generatedCandidate);
+ const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&x.c.appointments.at(-1)?.reason==='dismissed'&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
+ if(!offseason)coaches[i]=Career.begin(coaches[i],o);
  }
  await save(g,idb,league,coaches,rows);
 }

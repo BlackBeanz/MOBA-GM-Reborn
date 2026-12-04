@@ -19,8 +19,8 @@ function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.es
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
 function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,tactical:c.tactical,development:c.development,financial:c.financial};}
 function appoint(c,tid,year){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
-function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,availableYear:year+1,appointments,board:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
-function begin(c,o){return {...c,board:Board.begin(c.board,o)};}
+function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,availableYear:year+1,appointments,board:null,interimObjective:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
+function begin(c,o){const {interimObjective,...rest}=c;return {...rest,board:Board.begin(c.board,o)};}
 function review(c,assessment){if(!c.board||c.reviews.some(r=>r.year===c.board.objective.year&&r.tid===c.tid))return {coach:c,dismissed:false,changed:false};
  const board=Board.finish(c.board,assessment),r=board.reviews.at(-1);
  return {coach:{...c,board,reviews:[...c.reviews,{...r,tid:c.tid}].slice(-40)},dismissed:r.dismissed,changed:true};}

@@ -1140,6 +1140,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         }
     }
 
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED,{offseason:true,notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was appointed head coach for the upcoming season.',showNotification:false,tids:[r.tid]},conditions)});
     await team.updateStrategies();
 
     // Achievements after awards
