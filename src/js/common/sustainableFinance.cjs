@@ -7,17 +7,17 @@ const overheadKeys=['administration','travel','teamOperations'];
 const total=o=>Object.values(o).reduce((n,v)=>n+v,0);
 function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6}={}){
  const h=clamp(finite(hype,.5),0,1),rep=clamp(finite(reputation)/100,0,1),level=clamp(finite(tier,1),1,4),scale=1/(1+.22*(level-1)),base=Math.max(15000,finite(minContract,15000))/15000;
- const revenues={sponsor:Math.round((230000+135000*h+85000*rep)*scale*base),merch:Math.round((25000+55000*h+30000*rep)*scale*base),nationalTv:Math.round(120000*scale*base),localTv:0,ticket:0};
- const expenses={administration:Math.round(55000*scale*base),travel:Math.round(40000*scale*base),teamOperations:Math.round((35000+4000*Math.max(5,minimum))*scale*base)};
+ const revenues={sponsor:Math.round((195000+105000*h+105000*rep)*scale*base),merch:Math.round((20000+45000*h+40000*rep)*scale*base),nationalTv:Math.round(105000*scale*base),localTv:0,ticket:0};
+ const expenses={administration:Math.round(65000*scale*base),travel:Math.round(50000*scale*base),teamOperations:Math.round((45000+5000*Math.max(5,minimum)+35000*rep)*scale*base)};
  for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
  return {revenues,expenses,income:total(revenues),operating:total(expenses)};
 }
 function payrollBudget(p,{cash=0,prizes=0,cap=Infinity,minContract=15000,minimum=6}={}){
  const floor=Math.max(5,minimum)*minContract;
- const sustainable=Math.max(floor,(p.income-p.operating)*.93);
+ const sustainable=Math.max(floor,(p.income-p.operating)*.97);
  // Prize income is volatile: commit only part to recurring wages. Reserve draw is deliberately bounded.
  const prizeAllowance=.60*Math.max(0,finite(prizes));
- const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-p.operating-floor)*.08);
+ const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-2*(p.operating+floor))*.04);
  return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,sustainable+prizeAllowance+reserveAllowance)))};
 }
 const pools={1:0,2:80000,3:350000,4:850000,5:2000000};
