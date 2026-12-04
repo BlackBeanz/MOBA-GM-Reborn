@@ -5,10 +5,11 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,d=0)=>Number.isFinite(v
 function hash(...parts){let h=2166136261;for(const c of parts.join(':'))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 const active=g=>g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3;
 const styles=['balanced','pressure','control','scaling','skirmish','top'];
+function attributes(c){const derived=(k,base)=>clamp(Math.round(base+(hash(c.id,k)%31)-15),0,100);return {tactical:c.tactical,development:c.development,financial:c.financial,drafting:c.drafting??derived('drafting',c.tactical),adaptability:c.adaptability??derived('adaptability',c.tactical),manManagement:c.manManagement??derived('manManagement',c.development),scouting:c.scouting??derived('scouting',(c.development+c.financial)/2),discipline:c.discipline??derived('discipline',c.development)};}
 function candidate({id,name,region,year,pid=null,experience=0,age=34}){
  const skill=k=>clamp(35+hash(id,k)%46+Math.min(12,experience*2),0,95);
  const tactical=skill('tactical'),development=skill('development'),financial=skill('financial');
- return {id,name,region,origin:pid==null?'Generated staff':'Former player',...(pid==null?{}:{pid}),bornYear:year-age,tactical,development,financial,style:styles[hash(id,'style')%styles.length],tid:null,availableYear:year,appointments:[],reviews:[],dismissals:0};
+ return {id,name,region,origin:pid==null?'Generated staff':'Former player',...(pid==null?{}:{pid}),bornYear:year-age,...attributes({id,tactical,development,financial}),style:styles[hash(id,'style')%styles.length],tid:null,availableYear:year,appointments:[],reviews:[],dismissals:0};
 }
 function fromPlayer(p,year){if(!Number.isInteger(p?.pid)||!Number.isInteger(p.born?.year)||p.born.year>year-22)return null;
  const experience=finite(p.studioCareer?.activeYears,new Set((p.salaries||[]).map(x=>x.season)).size);
@@ -16,9 +17,9 @@ function fromPlayer(p,year){if(!Number.isInteger(p?.pid)||!Number.isInteger(p.bo
  return candidate({id:'p:'+p.pid,name:[p.firstName,p.lastName].filter(Boolean).join(' ')||p.userID||'Former player '+p.pid,region:p.born?.loc,year,pid:p.pid,experience,age:year-p.born.year});}
 function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.established;
  const recent=c.reviews.slice(-3),track=recent.length?recent.reduce((n,r)=>n+finite(r.score,50),0)/recent.length:50;
- return w.competition*c.tactical+w.finance*c.financial+w.development*c.development+(region&&region===c.region?5:0)+(track-50)*.30- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
+ return w.competition*(.5*c.tactical+.25*attributes(c).drafting+.25*attributes(c).adaptability)+w.finance*(.75*c.financial+.25*attributes(c).scouting)+w.development*(.6*c.development+.2*attributes(c).manManagement+.2*attributes(c).discipline)+(region&&region===c.region?5:0)+(track-50)*.30- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
-function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,tactical:c.tactical,development:c.development,financial:c.financial};}
+function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,...attributes(c)};}
 function appoint(c,tid,year){if(c.tid!=null||c.availableYear>year)throw Error('Coach unavailable');return {...c,tid,appointments:[...c.appointments,{tid,start:year,end:null,reason:null}],board:null};}
 function leave(c,year,reason){if(c.tid==null)return c;const appointments=c.appointments.map((a,i)=>i===c.appointments.length-1?{...a,end:year,reason}:a);return {...c,tid:null,availableYear:year+1,appointments,board:null,interimObjective:null,dismissals:c.dismissals+Number(reason==='dismissed')};}
 function begin(c,o){const {interimObjective,...rest}=c;return {...rest,board:Board.begin(c.board,o)};}
@@ -55,4 +56,4 @@ function assess(o,{record,competition,margin,youth,development,cash}){
  a.actual={...a.actual,developmentExposure:development?.exposure??null,trainedProspects:development?.prospects??null,cash:Number.isFinite(cash)?cash:null,debtPenalty};
  return a;
 }
-module.exports={developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
+module.exports={attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
