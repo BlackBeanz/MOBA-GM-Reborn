@@ -1,3 +1,4 @@
+import {clubBudget} from './sustainableFinance.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {teamBudget,marketQuote,reputationScore,regionalStarterOverride} from './management.mjs';
@@ -11,7 +12,7 @@ export async function marketContexts(g,idb,{renewal=false}={}){
  const expectedRenewals=renewal?roster.filter(p=>p.contract?.exp<=g.season).slice().sort((a,b)=>Market.ovr(b)-Market.ovr(a)||a.pid-b.pid).slice(0,Math.max(0,5-committed.length)):[];
  const renewalReserve=expectedRenewals.reduce((n,p)=>n+Math.max(0,p.contract?.amount||0)*.6,0);
  const region=g.teamCountryCache?.[tid],min=g.minContract||15000,minimum=Math.max(5,g.minRosterSize||5);
- const budget=teamBudget(record?.hype,g.salaryCap,min,minimum);
+ const budget=Market.active(g)?clubBudget(g,club,record):teamBudget(record?.hype,g.salaryCap,min,minimum);
  return {tid,roster:committed,fullRoster:roster,record,room:budget-payroll-renewalReserve,region,min,minimum,maximum:g.maxRosterSize||10,restricted:g.regionalRestrictions,quota:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3,reputation:reputationScore(g,tid)};
  }));
 }

@@ -12,13 +12,15 @@ import type {TeamSeason} from '../../common/types';
  * @memberOf core.finances
  * @return {Promise}
  */
-async function assessPayrollMinLuxury() {
+async function assessPayrollMinLuxury(finalAnnual=false) {
+    if(g.studioProject?.matchEngineVersion===3&&!finalAnnual)return;
     let collectedTax = 0;
 
     const payrolls = await team.getPayrolls();
 
     const teamSeasons = await idb.cache.teamSeasons.indexGetAll('teamSeasonsBySeasonTid', [`${g.season}`, `${g.season},Z`]);
     for (const teamSeason of teamSeasons) {
+        if(g.studioProject?.matchEngineVersion===3&&teamSeason.studioFinance?.version===1){if(teamSeason.studioFinance.taxAssessed)continue;teamSeason.studioFinance.taxAssessed=true;}
         // Store payroll
         teamSeason.payrollEndOfSeason = payrolls[teamSeason.tid];
 
@@ -76,8 +78,8 @@ async function updateRanks(types: BudgetTypes[]) {
 
     const getByItem = (byTeam) => {
         const byItem = {};
-        for (const item of Object.keys(byTeam[0])) {
-            byItem[item] = byTeam.map((x: any) => x[item]);
+        for (const item of new Set(byTeam.flatMap(x=>Object.keys(x||{})))) {
+            byItem[item] = byTeam.map((x: any) => x?.[item]).filter(x=>Number.isFinite(x?.amount));
             byItem[item].sort(sortFn);
         }
         return byItem;
@@ -90,7 +92,7 @@ async function updateRanks(types: BudgetTypes[]) {
         }
 
         for (const item of helpers.keys(obj)) {
-            for (let i = 0; i < byItem[item].length; i++) {
+            for (let i = 0; i < (byItem[item]||[]).length; i++) {
                 if (byItem[item][i].amount === obj[item].amount) {
                     obj[item].rank = i + 1;
                     break;

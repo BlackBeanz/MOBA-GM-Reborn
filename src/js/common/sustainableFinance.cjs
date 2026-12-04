@@ -1,0 +1,44 @@
+'use strict';
+// All amounts are raw dollars. Recurring income is not tied to number of maps played.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,d=0)=>Number.isFinite(v)?v:d;
+const active=g=>g.studioProject?.matchEngineVersion===3;
+const staffKeys=['scouting','coaching','health','facilities'];
+const overheadKeys=['administration','travel','teamOperations'];
+const total=o=>Object.values(o).reduce((n,v)=>n+v,0);
+function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6}={}){
+ const h=clamp(finite(hype,.5),0,1),rep=clamp(finite(reputation)/100,0,1),level=clamp(finite(tier,1),1,4),scale=1/(1+.22*(level-1)),base=Math.max(15000,finite(minContract,15000))/15000;
+ const revenues={sponsor:Math.round((230000+135000*h+85000*rep)*scale*base),merch:Math.round((25000+55000*h+30000*rep)*scale*base),nationalTv:Math.round(120000*scale*base),localTv:0,ticket:0};
+ const expenses={administration:Math.round(55000*scale*base),travel:Math.round(40000*scale*base),teamOperations:Math.round((35000+4000*Math.max(5,minimum))*scale*base)};
+ for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
+ return {revenues,expenses,income:total(revenues),operating:total(expenses)};
+}
+function payrollBudget(p,{cash=0,prizes=0,cap=Infinity,minContract=15000,minimum=6}={}){
+ const floor=Math.max(5,minimum)*minContract;
+ const sustainable=Math.max(floor,(p.income-p.operating)*.93);
+ // Prize income is volatile: commit only part to recurring wages. Reserve draw is deliberately bounded.
+ const prizeAllowance=.60*Math.max(0,finite(prizes));
+ const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-p.operating-floor)*.08);
+ return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,sustainable+prizeAllowance+reserveAllowance)))};
+}
+const pools={1:0,2:80000,3:350000,4:850000,5:2000000};
+function defaultPrizes(prestige,entrants){
+ const pool=pools[prestige];if(!pool||!Number.isInteger(entrants)||entrants<1)return undefined;
+ const shares=entrants>=4?[.55,.25,.12,.08]:entrants>=2?[.70,.30]:[1];
+ const values=shares.map(x=>Math.floor(pool*x));values[0]+=pool-total(values);return values;
+}
+function add(row,section,key,amount){const o=row[section];if(!o[key])o[key]={amount:0,rank:1};o[key].amount+=amount;}
+function open(row,p,payroll){
+ if(row.studioFinance?.version===1)return false;
+ if(finite(row.gp)>0||Object.values(row.expenses||{}).some(v=>finite(v?.amount)>0))return false; // imported midseason stays on previous accounting
+ for(const [k,v] of Object.entries(p.revenues))add(row,'revenues',k,v);
+ for(const [k,v] of Object.entries(p.expenses))add(row,'expenses',k,v);
+ const salary=Math.max(0,finite(payroll));add(row,'expenses','salary',salary);row.cash+=p.income-p.operating-salary;
+ row.studioFinance={version:1,plan:p,openingPayroll:salary,samples:0,payrollTotal:0,settled:false,lastGids:[]};return true;
+}
+function sample(row,payroll,gids){const f=row.studioFinance;if(f?.version!==1||f.settled)return false;
+ const ids=gids.filter(Number.isInteger);if(ids.length&&ids.every(x=>f.lastGids.includes(x)))return false;
+ f.samples++;f.payrollTotal+=Math.max(0,finite(payroll));f.lastGids=ids;return true;}
+function close(row,payroll){const f=row.studioFinance;if(f?.version!==1||f.settled)return false;
+ const actual=f.samples?Math.round(f.payrollTotal/f.samples):Math.max(0,finite(payroll,f.openingPayroll)),delta=actual-f.openingPayroll;
+ add(row,'expenses','salary',delta);row.cash-=delta;row.payrollEndOfSeason=payroll;f.settled=true;f.actualPayroll=actual;return true;}
+module.exports={active,plan,payrollBudget,defaultPrizes,open,sample,close,staffKeys,overheadKeys};

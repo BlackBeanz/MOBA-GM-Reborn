@@ -277,7 +277,7 @@ const formatAssetsEventLog = (t) => {
     t.trade.forEach(p => strings.push(`<a href="${helpers.leagueUrl(["player", p.pid])}">${p.name} </a> (${p.ratings.season - p.born.year}, ${p.ratings.ovr}/${p.ratings.pot}, ${p.born.loc}, ${p.born.country})`));
     t.picks.forEach(dp => strings.push(`a ${dp.desc}`));
 
-    if(t.cash)strings.push(`a $${(t.cash*1000).toLocaleString('en-US')} transfer fee`);
+    if(t.cash)strings.push(`a $${t.cash.toLocaleString('en-US')} transfer fee`);
     let text;
     if (strings.length === 0) {
         text = "nothing";

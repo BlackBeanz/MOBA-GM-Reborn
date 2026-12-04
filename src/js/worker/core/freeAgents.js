@@ -1,3 +1,4 @@
+import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
 import Market from '../../common/transferCalibration.cjs';
@@ -52,7 +53,7 @@ async function autoSign() {
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid);
-        const budget=teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
+        const budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
         const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
@@ -93,8 +94,8 @@ async function eligibleRival(pid,bid){
  if(roster.length>=maximum)return false;
  const region=g.teamCountryCache?.[bid.tid],quota=regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3;
  if(g.regionalRestrictions&&region&&p.born?.loc!==region&&roster.filter(q=>q.born?.loc!==region).length>=5-Math.max(0,Math.min(5,quota)))return false;
- const record=await idb.cache.teamSeasons.indexGet('teamSeasonsBySeasonTid',g.season+','+bid.tid);
- const payroll=(await team.getPayroll(bid.tid))[0],budget=teamBudget(record?.hype,g.salaryCap,g.minContract,minimum);
+ const record=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',bid.tid+','+g.season);
+ const payroll=(await team.getPayroll(bid.tid))[0],budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,t,record):teamBudget(record?.hype,g.salaryCap,g.minContract,minimum);
  if(payroll+bid.amount>budget||Number.isFinite(g.salaryCap)&&payroll+bid.amount>g.salaryCap)return false;
  return p;
 }

@@ -1,3 +1,4 @@
+import {sampleFinance} from './sustainableFinance.mjs';
 import Health from '../../common/playerHealth.cjs';
 import {applyMatchdayHealth} from './playerHealth.mjs';
 import {nextRegularPhase} from './modularLifecycle.mjs';
@@ -225,6 +226,9 @@ async function writeTeamStats(results: GameResults) {
 			}
         }
 
+        // Annual V3 plans are booked once, independent of split/map count. Existing midseason saves keep legacy accounting.
+        if(teamSeason.studioFinance?.version===1){salaryPaid=0;scoutingPaid=0;coachingPaid=0;healthPaid=0;facilitiesPaid=0;merchRevenue=0;sponsorRevenue=0;localTvRevenue=0;nationalTvRevenue=0;}
+        else if(g.studioProject?.matchEngineVersion===3&&g.phase!==g.PHASE.PLAYOFFS&&g.phase!==g.PHASE.MSI)healthPaid=(t.budget.health?.amount||0)/numGames;
         // Reputation boosts each club's own existing commercial revenue, within existing caps.
         const commercial = commercialRevenue(sponsorRevenue,merchRevenue,reputation);
         sponsorRevenue = commercial.sponsor;
@@ -309,9 +313,9 @@ async function writeTeamStats(results: GameResults) {
             }
         }
 
-        const revenue = merchRevenue + sponsorRevenue ;
+        const revenue = merchRevenue + sponsorRevenue + nationalTvRevenue + localTvRevenue + ticketRevenue;
 //        const expenses = salaryPaid + scoutingPaid + coachingPaid + healthPaid + facilitiesPaid;
-        const expenses = salaryPaid + scoutingPaid + coachingPaid + facilitiesPaid;
+        const expenses = salaryPaid + scoutingPaid + coachingPaid + healthPaid + facilitiesPaid;
         teamSeason.cash += revenue - expenses;
         if (t1 === 0) {
             // Only home team gets attendance...
@@ -1320,6 +1324,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const playoffs = g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI;
         if (playoffs && g.studioTournament && studioCup.active(g)) {
             const notices = studioCup.managedResultNotices(g,results,parts=>helpers.leagueUrl(parts));
+            if(g.studioProject?.matchEngineVersion===3)await sampleFinance(g,idb,team,results);
             const over = await studioCup.saveDay(g,idb,season,league,results,true,updateHealth);
             await verifySaved();
             for (const notice of notices) logEvent(notice, conditions);
@@ -1366,6 +1371,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             return result.gid;
         }));
 
+        if(g.studioProject?.matchEngineVersion===3)await sampleFinance(g,idb,team,results);
         // Count training only after regular games have been written. No fabricated player stats.
         if(!playoffs&&g.studioProject?.matchEngineVersion===3){
             const sides=new Map();

@@ -20,7 +20,7 @@ test('two years of all three splits complete through actual tournament bridge an
  const B=await import('../src/js/worker/core/studioCup.mjs'),project=P.make('winter-circuit'),teams=P.sampleTeams('winter-circuit');let schedule=[];
  let g={season:2025,seasonSplit:'Winter',gameType:6,studioProject:project,studioCompetitionArchive:[],studioCareerLedger:[],studioTournamentHistory:[]};
  const rows=Object.fromEntries(teams.map(t=>[t.tid,{wonWinter:t.tid+1,lostWinter:1,wonSpring:100-t.tid,lostSpring:1,wonSummer:100-t.tid,lostSummer:1}]));
- const idb={cache:{teams:{getAll:async()=>teams},teamSeasons:{indexGet:async(_,k)=>rows[Number(k.split(',')[0])]},flush:async()=>{}}};
+ const idb={cache:{teams:{getAll:async()=>teams},teamSeasons:{put:async()=>{},indexGet:async(_,k)=>({cash:10000,...rows[Number(k.split(',')[0])]})},flush:async()=>{}}};
  const season={setSchedule:async a=>{schedule=a;},newSchedulePlayoffsDay:async()=>{throw Error('Native fallback');}},league={setGameAttributes:async a=>Object.assign(g,structuredClone(a))};
  for(const year of [2025,2026])for(const split of ['Winter','Spring','Summer']){
   g.season=year;g.seasonSplit=split;
