@@ -173,7 +173,8 @@ class DropdownLinks extends React.Component {
             </TopMenuDropdown> : null}
             <TopMenuDropdown long="Tools" short="X" openId={this.state.openId} onToggle={this.handleTopMenuToggle}>
                 <MenuItem href="/account">Achievements</MenuItem>
-                <MenuItem href="/editor/index.html" target="_blank" rel="noopener noreferrer">Season &amp; tournament Studio ↗</MenuItem>
+                <MenuItem href="/studio/index.html" target="_blank" rel="noopener noreferrer">Reborn Studio ↗</MenuItem>
+                <MenuItem href="/editor/index.html" target="_blank" rel="noopener noreferrer">Legacy Studio ↗</MenuItem>
                 {lid !== undefined ? <MenuItem onClick={e => handleToolsClick('autoPlaySeasons', e)}>Auto Play Seasons</MenuItem> : null}
                 {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['customize_player'])} className="god-mode-menu">Create A Player</MenuItem> : null}
                 {lid !== undefined && godMode ? <MenuItem href={helpers.leagueUrl(['edit_team_info'])} className="god-mode-menu">Edit Organizations</MenuItem> : null}
