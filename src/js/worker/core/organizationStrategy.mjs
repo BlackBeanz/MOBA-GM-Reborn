@@ -46,7 +46,7 @@ export function starterScore(p,role=naturalRole(p),s={}){
 export function forecastDevelopment(p,s={},rate=1){
  const a=profile(p),age=ageOf(p,s.season||2026);
  const staff=1-clamp((finite(s.coachingRank,(finite(s.numTeams,10)+1)/2)-1)/Math.max(1,finite(s.numTeams,10)-1),0,1);
- const next=Abilities.develop(a.attributes,{age:age+1,potential:a.potential,role:a.role,coaching:.8+.4*staff,trainingRate:rate,retirement:s.retirement!==false},()=>.5);
+ const next=Abilities.develop(a.attributes,{age:age+1,potential:a.potential,role:a.role,coaching:(.8+.4*staff)*(s.headCoachPolicy? .9+.2*(s.headCoachPolicy.development??50)/100:1),trainingRate:rate,retirement:s.retirement!==false},()=>.5);
  return {current:a.ovr,next:Abilities.overall(next,a.role),gain:Abilities.overall(next,a.role)-a.ovr,upside:a.potential-a.ovr,age};
 }
 export function developmentPriority(p,s={}){
@@ -94,7 +94,7 @@ export function decideOrganization(roster,s,record,peerStrength){
   const fit=mean(p.starters.map((q,i)=>tacticalFit(q,roles[i],plan)));
   const stage=p.starters.length===5?Playstyle.coachingControl(p.starters.map(q=>profile(q)),plan,p.starters.map(q=>profile(q).attributes)):[0,0,0];
   const v=Tactics.vector(plan);
-  const coach=s.headCoachPolicy,bias=coach&&plan.id===coach.style ? 1.2+coach.tactical/100 : 0;
+  const coach=s.headCoachPolicy,bias=coach&&plan.id===coach.style ? 1.2+(.5*coach.tactical+.25*(coach.drafting??coach.tactical)+.25*(coach.adaptability??coach.tactical))/100 : 0;
   return fit+.35*mean(stage)-(strategy==='rebuilding'?Math.max(0,v.risk)*.28:0)+bias;
  };
  const ranked=candidates.map(plan=>({plan,score:evaluate(plan)})).sort((a,b)=>b.score-a.score||a.plan.id.localeCompare(b.plan.id));
