@@ -160,6 +160,7 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid/team_finances/:abbrev/:show', genPage('teamFinances'));
     page('/l/:lid/team_history', genPage('teamHistory'));
     page('/l/:lid/team_history/:abbrev', genPage('teamHistory'));
+    page('/l/:lid/coaching_market', genPage('coachingMarket'));
     page('/l/:lid/free_agents', genPage('freeAgents'));
     page('/l/:lid/trade', genPage('trade'));
     page('/l/:lid/trading_block', genPage('tradingBlock'));
