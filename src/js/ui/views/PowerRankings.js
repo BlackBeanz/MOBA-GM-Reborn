@@ -6,7 +6,6 @@ import {WorkspaceHeader} from '../components/ManagementWorkspace';
 import {AnalyticsNav} from '../components/AnalyticsWorkspace';
 import {ClubLogo} from '../components/CompetitionTeamLink';
 import Live from '../../../editor/live-tournament.js';
-import {competitionUrl} from '../components/CompetitionNavigation';
 const num=title=>({title,sortType:'number',sortSequence:['desc','asc']});
 const rankCol=title=>({title,sortType:'number',sortSequence:['asc','desc']});
 const rank=v=>({value:v??'—',sortValue:v??Infinity});
@@ -14,7 +13,7 @@ const power=(t,n)=>{const w=t.performanceRank==null?0:Math.min(4,Math.max(0,t.gp
 const club=t=>({value:<span className="rb-team-inline"><ClubLogo tid={t.tid} team={t} size={36}/><span><strong><a href={helpers.leagueUrl(['roster',t.abbrev])}>{t.region||t.abbrev}</a></strong><small style={{display:'block'}} className="text-muted">{t.teamConf}</small></span></span>,sortValue:t.region||t.abbrev,searchValue:[t.region,t.abbrev,t.teamConf].join(' ')});
 class PowerRankings extends React.Component{
  constructor(p){super(p);this.state={region:'all',query:'',event:'all'};}
- render(){setTitle('Global power rankings');const {teams=[],conferences=[],teamsConferences}=this.props,teamMode=teamsConferences!=='conferences',q=this.state.query.trim().toLowerCase(),regions=Array.from(new Set(teams.map(t=>t.teamConf))).sort(),ledger=Live.careerLedger(g.studioCareerLedger,g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory),events=ledger.filter(e=>e.year===g.season&&e.prestige>=4&&Array.isArray(e.placements)),selected=events.filter(e=>this.state.event==='all'||Live.editionKey(e)===this.state.event),filtered=teams.filter(t=>(this.state.region==='all'||t.teamConf===this.state.region)&&(!q||[t.region,t.abbrev,t.teamConf,t.country].join(' ').toLowerCase().includes(q))&&(this.state.event==='all'||selected.some(e=>e.placements.includes(t.tid)||(e.teams||[]).some(r=>r.tid===t.tid))));
+ render(){setTitle('Global power rankings');const {teams=[],conferences=[],teamsConferences}=this.props,teamMode=teamsConferences==='teams',q=this.state.query.trim().toLowerCase(),regions=Array.from(new Set(teams.map(t=>t.teamConf))).sort(),ledger=Live.careerLedger(g.studioCareerLedger,g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory),events=ledger.filter(e=>e.year===g.season&&e.prestige>=4&&Array.isArray(e.placements)),selected=events.filter(e=>this.state.event==='all'||Live.editionKey(e)===this.state.event),filtered=teams.filter(t=>(this.state.region==='all'||t.teamConf===this.state.region)&&(!q||[t.region,t.abbrev,t.teamConf,t.country].join(' ').toLowerCase().includes(q))&&(this.state.event==='all'||selected.some(e=>e.placements.includes(t.tid)||(e.teams||[]).some(r=>r.tid===t.tid))));
  const scores=new Map(teams.map(t=>[t.tid,power(t,teams.length)]));
  const cols=teamMode?[rankCol('#'),{title:'Organization'},num('Power score'),{title:'W/L'},{title:'Recent form'},{title:'International events'},rankCol('Talent'),rankCol('Performance')]:[rankCol('Talent'),{title:'League'},num('Mean power'),rankCol('MMR talent'),num('Clubs')];
  const avg=c=>{const ts=teams.filter(t=>t.cid===c.cid);return ts.length?ts.reduce((sum,t)=>sum+scores.get(t.tid),0)/ts.length:null;};
