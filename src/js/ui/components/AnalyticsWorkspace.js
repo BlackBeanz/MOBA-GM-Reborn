@@ -1,7 +1,7 @@
 import React from 'react';
 import {helpers} from '../../common';
 import {DataTable} from './index';
-export const AnalyticsNav=({active})=><nav className="rb-market-nav" aria-label="Analytics workspace">{[['power_rankings','Power rankings'],['team_stats','Club statistics'],['player_stats','Player statistics'],['player_ratings','Ratings'],['champion_stats','Champions']].map(([id,label])=><a key={id} href={helpers.leagueUrl([id])} className={active===id?'active':''} aria-current={active===id?'page':undefined}>{label}</a>)}</nav>;
+export const AnalyticsNav=({active})=><nav className="rb-market-nav" aria-label="Analytics workspace">{[['power_rankings','Power rankings'],['leaders','League leaders'],['team_stats','Club statistics'],['player_stats','Player statistics'],['player_ratings','Ratings'],['champion_basic','Champion directory'],['champion_stats','Champion stats']].map(([id,label])=><a key={id} href={helpers.leagueUrl([id])} className={active===id?'active':''} aria-current={active===id?'page':undefined}>{label}</a>)}</nav>;
 export const statCol=title=>({title,sortType:'number',sortSequence:['desc','asc']});
 export const statCell=(v,decimals=1)=>({value:Number.isFinite(v)?v.toFixed(decimals):'—',sortValue:Number.isFinite(v)?v:-Infinity});
 export class AnalyticsTable extends React.Component{
