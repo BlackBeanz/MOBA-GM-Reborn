@@ -12,6 +12,7 @@ import Overlay from 'react-bootstrap/lib/Overlay';
 import Popover from 'react-bootstrap/lib/Popover';
 import ReactDOM from 'react-dom';
 import {g, helpers} from '../../common';
+import Navigation from './renaissance.cjs';
 import {realtimeUpdate, toWorker} from '../util';
 import type {Option} from '../../common/types';
 
@@ -118,7 +119,7 @@ class DropdownLinks extends React.Component {
 
     shouldComponentUpdate(nextProps, nextState: DropdownLinksState) {
 //        return this.state.openId !== nextState.openId || this.props.lid !== nextProps.lid || this.props.godMode !== nextProps.godMode || this.props.bothSplits !== nextProps.bothSplits;
-        return this.state.openId !== nextState.openId || this.props.lid !== nextProps.lid || this.props.godMode !== nextProps.godMode || this.props.bothSplits !== nextProps.bothSplits  ;
+        return this.state.openId !== nextState.openId || this.props.lid !== nextProps.lid || this.props.godMode !== nextProps.godMode || this.props.bothSplits !== nextProps.bothSplits || this.props.winter !== nextProps.winter;
     }
 
     handleTopMenuToggle(id) {
@@ -128,7 +129,7 @@ class DropdownLinks extends React.Component {
     }
 
     render() {
-        const {bothSplits, godMode,gameType, lid} = this.props;
+        const {bothSplits, godMode,gameType, lid,winter} = this.props;
 
         return <Nav className="nav navbar-nav" style={{marginRight: '0px'}}>
             {lid !== undefined ? <NavItem href={helpers.leagueUrl([])}>
@@ -138,7 +139,7 @@ class DropdownLinks extends React.Component {
             {lid !== undefined ? <TopMenuDropdown long="League" short="L" openId={this.state.openId} onToggle={this.handleTopMenuToggle}>
                 <MenuItem href={helpers.leagueUrl(['standings'])}>Standings</MenuItem>
 				{lid !== undefined && bothSplits ? <MenuItem href={helpers.leagueUrl(['playoffs2'])}>Spring Championship</MenuItem> : null}
-                <MenuItem href={helpers.leagueUrl(['winter_championships'])}>Winter Championships</MenuItem>
+                {winter?<MenuItem href={helpers.leagueUrl(['winter_championships'])}>Winter Championships</MenuItem>:null}
                 <MenuItem href={helpers.leagueUrl(['playoffs'])}>Summer Championship</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['competitions'])}>Competitions</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['league_finances'])}>Finances</MenuItem>
@@ -400,7 +401,7 @@ class NavBar extends React.Component {
                         </a>
                     </div>
                     <div className="dropdown-wrapper1 navbar-right">
-                        <DropdownLinks gameType={gameType}  bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                        <DropdownLinks winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType}  bothSplits={bothSplits}  godMode={godMode} lid={lid} />
                     </div>
                 </nav>;
             } else {
@@ -428,7 +429,7 @@ class NavBar extends React.Component {
                             </a>
                         </div>
                         <div className="dropdown-wrapper1 navbar-right dropdown-wrapper2">
-                            <DropdownLinks gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
+                            <DropdownLinks winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
                         </div>
                     </nav>;
                 }
@@ -462,7 +463,7 @@ class NavBar extends React.Component {
                         </a>
                     </div>
                     <div className="dropdown-wrapper1 navbar-right">
-                        <DropdownLinks  gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                        <DropdownLinks winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
                     </div>
                 </nav>;
             } else {
@@ -493,7 +494,7 @@ class NavBar extends React.Component {
                             </a>
                         </div>
                         <div className="dropdown-wrapper1 navbar-right dropdown-wrapper2">
-                            <DropdownLinks gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
+                            <DropdownLinks winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
                         </div>
                     </nav>;
                 }
@@ -532,7 +533,7 @@ class NavBar extends React.Component {
                 <Navbar.Toggle className={lid!==undefined?"rb-legacy-league-toggle":undefined} />
             </Navbar.Header>
             <Navbar.Collapse className={`navbar-right${lid!==undefined?" rb-legacy-league-menu":""}`}>
-                <DropdownLinks gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                <DropdownLinks winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
             </Navbar.Collapse>
         </Navbar>;
     }
