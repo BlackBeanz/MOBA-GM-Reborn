@@ -1,7 +1,7 @@
 import Economy from '../../common/sustainableFinance.cjs';
 import {reputationScore} from '../../common/competitiveEconomy.mjs';
 import {teamBudget} from './management.mjs';
-export function financePlan(g,club,row){const division=(g.divs||[]).find(d=>d.did===club?.did);return Economy.plan({hype:row?.hype,reputation:reputationScore(g,club?.tid),tier:division?.studioTier||1,budget:club?.budget,minContract:g.minContract,minimum:g.minRosterSize});}
+export function financePlan(g,club,row){const division=(g.divs||[]).find(d=>d.did===club?.did);return Economy.plan({hype:row?.hype,reputation:reputationScore(g,club?.tid),tier:division?.studioTier||1,leagueOperatingCost:division?.studioOperatingCost,budget:club?.budget,minContract:g.minContract,minimum:g.minRosterSize});}
 export function budgetProjection(g,club,row){if(!Economy.active(g))return null;const plan=financePlan(g,club,row);
  // The latest season's actual prizes, or last season's prizes until replaced by new earnings.
  const prizes=row?.studioFinance?.settled||g.phase===g.PHASE?.FREE_AGENCY||g.phase===g.PHASE?.RESIGN_PLAYERS?row?.studioPrizeMoney||0:Math.max(row?.studioPrizeMoney||0,row?.studioPreviousPrizeMoney||0);
