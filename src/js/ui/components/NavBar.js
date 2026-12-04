@@ -138,6 +138,7 @@ class DropdownLinks extends React.Component {
             {lid !== undefined ? <TopMenuDropdown long="League" short="L" openId={this.state.openId} onToggle={this.handleTopMenuToggle}>
                 <MenuItem href={helpers.leagueUrl(['standings'])}>Standings</MenuItem>
 				{lid !== undefined && bothSplits ? <MenuItem href={helpers.leagueUrl(['playoffs2'])}>Spring Championship</MenuItem> : null}
+                <MenuItem href={helpers.leagueUrl(['winter_championships'])}>Winter Championships</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['playoffs'])}>Summer Championship</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['competitions'])}>Competitions</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['league_finances'])}>Finances</MenuItem>
