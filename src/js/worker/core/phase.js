@@ -791,6 +791,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
     const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';

@@ -33,7 +33,10 @@ function choosePlan(club,roster,user){
  const starters=roster.slice().sort((a,b)=>finite(a.rosterOrder,999)-finite(b.rosterOrder,999)||a.pid-b.pid).slice(0,5);
  const avg=starters.reduce((n,p)=>n+fatigue(p.studioHealth),0)/Math.max(1,starters.length);
  if(avg>=45||starters.filter(p=>penalty(p.injury)>0).length>=2)return 'recovery';
+ const coach=club?.studioHeadCoachPolicy;
+ if(coach&&avg>=35&&coach.financial>=75)return 'recovery';
  if(club?.strategy==='rebuilding'&&avg<20)return 'intensive';
+ if(coach&&coach.development>=80&&avg<12&&roster.length>5)return 'intensive';
  return 'balanced';
 }
 function fatiguePenalty(state){return Math.round(clamp((fatigue(state)-20)/8,0,10));}
