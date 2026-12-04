@@ -3,10 +3,11 @@ const path=require('node:path');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const dist=path.join(__dirname,'../dist');
+const runtime=process.env.REBORN_STUDIO_RUNTIME||path.join(dist,'runtime');
 const ctx=vm.createContext({structuredClone});
 ctx.window=ctx;
 for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model']){
-  vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx,{filename:name});
+  vm.runInContext(fs.readFileSync(name.startsWith('runtime/')?path.join(runtime,name.slice(8)+'.js'):path.join(dist,name+'.js'),'utf8'),ctx,{filename:name});
 }
 const run=s=>vm.runInContext(s,ctx);
 const game=process.argv[2]?require(path.resolve(process.argv[2],'src/js/ui/components/newLeagueSetup.cjs')):null;
