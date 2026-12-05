@@ -119,6 +119,8 @@ class TradingBlock extends React.Component {
             pids: [],
             dpids: [],
         };
+        this.searchToken=0;
+        this.handleCancelSearch=()=>{this.searchToken++;this.setState({asking:false,offers:[],searched:false,error:null,progress:0});};
         this.handleChangeAsset = this.handleChangeAsset.bind(this);
         this.handleClickAsk = this.handleClickAsk.bind(this);
         this.handleClickNegotiate = this.handleClickNegotiate.bind(this);
@@ -142,18 +144,30 @@ class TradingBlock extends React.Component {
         });
     }
 
+    componentWillUnmount(){this.searchToken++;}
     async handleClickAsk() {
-        this.setState({
-            asking: true,
-            offers: [],error:null,
-        });
-
-        let offers=[];try{offers=await toWorker('getTradingBlockOffers',this.state.mode==='buy'?[]:this.state.pids,this.state.dpids,this.state.mode==='buy'?this.state.role:undefined);}catch(e){this.setState({error:e.message});}
-
-        this.setState({
-            asking: false,
-            offers,searched:true,
-        });
+        if(this.state.asking)return;
+        const token=++this.searchToken,mode=this.state.mode,role=mode==='buy'?this.state.role:null;
+        const pids=mode==='buy'?[]:this.state.pids.slice(),dpids=this.state.dpids.slice();
+        this.setState({asking:true,offers:[],searched:false,error:null,progress:0});
+        let offers=[],start=0,scope=null;
+        try{
+            do{
+                let timer;
+                const request=toWorker('getTradingBlockOffers',pids,dpids,role,{start,scope});
+                let result;
+                try{result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Market search timed out. Please retry.')),30000);})]);}finally{clearTimeout(timer);}
+                if(token!==this.searchToken)return;
+                if(Array.isArray(result)){offers=result;break;} // compatibility with older worker
+                if(!result||!Array.isArray(result.offers)||!Number.isInteger(result.next)||!Number.isInteger(result.total)||result.next<=start||result.next>result.total)throw Error('Invalid market search response. Please retry.');
+                scope=result.scope;
+                offers=offers.concat(result.offers).sort((a,b)=>(b.score??0)-(a.score??0)||a.tid-b.tid).slice(0,15);
+                start=result.next;
+                this.setState({progress:Math.round(100*start/Math.max(1,result.total))});
+                if(start>=result.total)break;
+            }while(token===this.searchToken);
+            if(token===this.searchToken)this.setState({asking:false,offers,searched:true,progress:100});
+        }catch(e){if(token===this.searchToken)this.setState({asking:false,offers:[],searched:false,error:e?.message||String(e)});}
     }
 
     async handleClickNegotiate(tid, otherPids, otherDpids,otherCash,userCash) {
@@ -227,10 +241,11 @@ class TradingBlock extends React.Component {
             <p />
             <div className="rb-transfer-actions">
                 <button className="btn btn-lg btn-primary" disabled={this.state.asking||(this.state.mode==='sell'&&!this.state.pids.length)} onClick={this.handleClickAsk}>
-                    {!this.state.asking ? 'Search market' : 'Searching eligible clubs...' }
+                    {!this.state.asking ? 'Search market' : 'Searching eligible clubs... '+this.state.progress+'%' }
                 </button>
             </div>
 
+            {this.state.asking?<div><ProgressBar progress={this.state.progress}/><button className="btn btn-default" onClick={this.handleCancelSearch}>Cancel search</button></div>:null}
             {this.state.error?<p className="alert alert-danger">{this.state.error}</p>:null}
             {this.state.searched&&!this.state.offers.length?<p className="alert alert-info">No matching offers. Try changing your search.</p>:null}
             {this.state.offers.map((offer, i) => {

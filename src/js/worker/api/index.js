@@ -700,21 +700,17 @@ const getLocal = async (name: $Keys<Local>): any => {
     return local[name];
 };
 
-const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string) => {
+const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string, options?: any) => {
     const augmentOffers = async (offers) => {
         if (offers.length === 0) {
             return [];
         }
 
-        const teams = await idb.getCopies.teamsPlus({
-            attrs: ["abbrev", "region", "name", "strategy"],
-            seasonAttrs: ["won", "lost"],
-            season: g.season,
-        });
-
         // Take the pids and dpids in each offer and get the info needed to display the offer
         return Promise.all(offers.map(async (offer, i) => {
             const tid = offers[i].tid;
+            const club=await idb.getCopy.teamsPlus({tid,attrs:['abbrev','region','name','strategy'],seasonAttrs:['won','lost'],season:g.season});
+            if(!club)throw Error('An organization in the offer list is no longer available. Search again.');
 
             let players = await idb.cache.players.indexGetAll('playersByTid', tid);
             players = players.filter(p => offers[i].pids.includes(p.pid));
@@ -739,17 +735,18 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
 
             return {
                 tid,
-                abbrev: teams[tid].abbrev,
-                region: teams[tid].region,
-                name: teams[tid].name,
-                strategy: teams[tid].strategy,
-                won: teams[tid].seasonAttrs.won,
-                lost: teams[tid].seasonAttrs.lost,
+                abbrev: club.abbrev,
+                region: club.region,
+                name: club.name,
+                strategy: club.strategy,
+                won: club.seasonAttrs?.won??0,
+                lost: club.seasonAttrs?.lost??0,
                 pids: offers[i].pids,
                 dpids: offers[i].dpids,
                 warning: offers[i].warning,
                 cash: offers[i].cash,
                 userCash: offers[i].userCash,
+                score: offers[i].score,
                 payroll,
                 picks,
                 players: players.map(p=>({...p,name:p.userID||p.name})),
@@ -757,9 +754,9 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
         }));
     };
 
-    const offers = await trade.marketOffers(pids, dpids, role);
-
-    return augmentOffers(offers);
+    const result = await trade.marketOffers(pids, dpids, role, options);
+    if(Array.isArray(result))return augmentOffers(result);
+    return {...result,offers:await augmentOffers(result.offers)};
 };
 
 const handleUploadedDraftClass = async (uploadedFile: any, seasonOffset: 0 | 1 | 2) => {

@@ -482,20 +482,28 @@ async function makeItWorkTrade() {
     return `${g.teamRegionsCache[teams[1].tid]} GM: "How does this sound?"`;
 }
 
-async function marketOffers(pids,dpids,role) {
+async function marketOffers(pids,dpids,role,options) {
     const recruiting=['TOP','JGL','MID','ADC','SUP'].includes(role);
-    if(tradeWindowClosed()||g.gameOver||!Array.isArray(pids)||(!recruiting&&!pids.length)||new Set(pids).size!==pids.length||dpids.length)return [];
-    const base=await team.tradeContext(g.userTid);if(!base||pids.some(id=>!base.roster.some(p=>p.pid===id&&!isUntradable(p))))return [];
+    const paged=Number.isInteger(options?.start),total=g.numTeams;
+    const start=paged?Math.max(0,Math.min(total,options.start)):0,end=paged?Math.min(total,start+8):total;
+    const scope=JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]);
+    const output=offers=>paged?{offers,next:end,total,scope}:offers;
+    if(paged&&options.scope!=null&&options.scope!==scope)throw Error('The league or transfer window changed. Search again.');
+    if(tradeWindowClosed()||g.gameOver||!Array.isArray(pids)||(!recruiting&&!pids.length)||new Set(pids).size!==pids.length||!Array.isArray(dpids)||dpids.length)return output([]);
+    const base=await team.tradeContext(g.userTid);if(!base||pids.some(id=>!base.roster.some(p=>p.pid===id&&!isUntradable(p))))return output([]);
     const offers=[];
-    // Every other eligible organization is considered; the search per club is capped.
-    for(let tid=0;tid<g.numTeams;tid++){
+    for(let tid=start;tid<end;tid++){
         if(g.userTids.includes(tid))continue;
+        if(scope!==JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]))throw Error('The league or transfer window changed. Search again.');
         const other=await team.tradeContext(tid);if(!other)continue;
         const initial=[{tid:base.tid,pids,dpids:[]},{tid,pids:[],dpids:[]}];
         const result=recruiting?findPurchase(base,other,role,isUntradable):findOffer(initial,[base,other],{holdUserConstant:true,maxEvaluations:64,maxAdded:3,untradable:isUntradable});
         if(result.offer)offers.push({...result.offer[1],userCash:result.offer[0].cash,score:result.score});
+        // Yield between clubs rather than monopolizing the league worker.
+        if(paged)await new Promise(resolve=>setTimeout(resolve,0));
     }
-    return offers.sort((a,b)=>b.score-a.score||a.tid-b.tid).slice(0,15);
+    if(scope!==JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]))throw Error('The league or transfer window changed. Search again.');
+    return output(offers.sort((a,b)=>b.score-a.score||a.tid-b.tid).slice(0,15));
 }
 
 // One bounded targeted search per existing simulation trade pass. Never execute a user-club transaction.
