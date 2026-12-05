@@ -24,7 +24,7 @@ test('100 randomized MSI to Worlds tournaments preserve 24 slots and regional se
   A.equal(a.regions.find(r=>r.cid===a.bonusConference).total,2);
   for(const q of c.qualification){const e=summer.find(e=>e.competitionId===q.source.sourceId);A.equal(q.tids[0],e.placements[q.source.skip]);}
   finish(c.state,seed+1000);A.ok(c.state.history[1].groups.every(g=>new Set(g.map(id=>teams.find(t=>t.tid===id).cid)).size===4));
-  A.equal(L.careerEntry(c).regionalAllocation.bonusConference,a.bonusConference);
+  A.equal(L.careerLedger([],[],c,[])[0].regionalAllocation.bonusConference,a.bonusConference);
  }
  A.ok(bonuses.size>1);
 });
