@@ -12,7 +12,7 @@ const defaultGameAttributes: GameAttributes = {
     studioCompetitionArchive: [],
     studioTalentPipeline: null,
     studioBoard: null,
-    studioCoachCareerEnabled: true, // Experimental branch only
+    studioCoachCareerEnabled: false, // Opt-in experimental feature; preserve explicit saved values
     studioCoachCareer: null,
     studioCareerLedger: [],
     studioPowerRankingHistory: [],
