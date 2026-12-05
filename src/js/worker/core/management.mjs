@@ -68,7 +68,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     const short=roster.length<minimum;
     const phased=settings.nativeIdentity&&settings.offseason;
     const coreOnly=phased&&settings.coreOnly;
-    if(coreOnly&&!missing.length)return null;
+    if(coreOnly&&!missing.length&&!settings.upgradeWindow)return null;
     const atTarget=!missing.length&&roster.length>=(settings.nativeIdentity?trainingTarget(settings,minimum,maximum):Math.min(maximum,minimum+1));
     if(atTarget&&!settings.upgradeWindow)return null;
     const localRequired=clamp(finite(importRestriction,3),0,5);
@@ -98,7 +98,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         // demand rather than become unaffordable solely because of a mood premium.
         if(phased&&mandatory&&(!region||p.born?.loc===region)&&p.contract?.amount===minContract&&room>=minContract&&amount>room)amount=minContract;
         if(payroll+amount+minimumReserve>ceiling)continue;
-        if(atTarget&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if((atTarget||coreOnly&&!missing.length)&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
         const score=recruitmentScore(p,roster,amount,evaluationSettings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
