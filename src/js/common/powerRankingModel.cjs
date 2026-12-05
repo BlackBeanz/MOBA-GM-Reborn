@@ -41,9 +41,10 @@ function calculateV2(teams,players,confs,{year,games=[],ledger=[],history=[]}={}
  for(const e of Array.isArray(ledger)?ledger:[]){
   if(!Number.isInteger(e?.year)||e.year>year||e.year<year-2||!finite(e.prestige)||e.prestige<4||!Array.isArray(e.placements))continue;
   const key=JSON.stringify([e.year,e.split,e.competitionId||e.name,e.order??0]);if(editions.has(key))continue;editions.add(key);
-  const ids=[...new Set(e.placements.filter(Number.isInteger))];if(ids.length<2)continue;
+  const ids=[...new Set((Array.isArray(e.overallPlacements)&&e.overallPlacements.length>=e.placements.length?e.overallPlacements:e.placements).filter(Number.isInteger))];if(ids.length<2)continue;
+  const field=Math.max(ids.length,Array.isArray(e.teams)?e.teams.length:0);
   const w=(e.prestige>=5?1.5:1)*Math.pow(.55,year-e.year);
-  ids.forEach((tid,i)=>{const t=byTid.get(tid);if(!t)return;t.internationalSum+=w*100*(1-i/(ids.length-1));t.internationalWeight+=w;});
+  ids.forEach((tid,i)=>{const t=byTid.get(tid);if(!t)return;t.internationalSum+=w*100*(1-i/(field-1));t.internationalWeight+=w;});
  }
  for(const t of rows){
   const prior=past.get(t.tid),matches=t.observedGames;
