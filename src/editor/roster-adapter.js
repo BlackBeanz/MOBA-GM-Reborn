@@ -31,6 +31,7 @@ function fit(file,{year,splits}={}){
  // A one-split global circuit is supported on the year-driven base type 6.
  const typeid=regions.length===1&&splits===1?0:6;
  const p=E.makeProfile(splits===1?'single':'double',year,9999,'Roster-fit competitive circuit','roster-fit');
+ if(regions.length>1&&p.nodes.length+regions.length*(splits===1?1:2)>40)fail('Too many conferences for this split count and the 40-node calendar limit. Choose one split or design a custom Studio calendar.');
  const project={version:22,name:'Roster-fit '+year+' · '+regions.length+' regions',yearDriven:true,modularOnly:true,matchEngineVersion:3,profiles:[p]};
  const preview=[];
  for(const split of splits===1?['Summer']:['Spring','Summer']){
@@ -82,6 +83,8 @@ function canConvert(file){
 function adapt(file,options={}){
  if(!canConvert(file))fail('Only roster files and untouched opening preseason exports can start a fitted career. Existing careers must be restored unchanged.');
  const result=fit(file,options),{attributes:a,teams,regions}=inspect(file),{project,typeid,year,splits}=result;
+ const sourceYear=a.season??file.startingSeason??teams[0].seasons?.[0]?.season;
+ if(sourceYear!=null&&Number(sourceYear)!==year)fail('Roster fitting does not redate player histories or contracts. Use the imported starting year.');
  const first=splits===3?'Winter':splits===2?'Spring':'Summer';
  const splitRows=rows=>Array.isArray(rows)?rows.map(r=>r.season===year&&!(r.gp>0)?{...r,seasonSplit:first}:r):rows;
  const rewrite=(row,keys)=>{const next={...row};for(const key of keys)if(Array.isArray(row[key]))next[key]=splitRows(row[key]);return next;};
