@@ -706,15 +706,11 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
             return [];
         }
 
-        const teams = await idb.getCopies.teamsPlus({
-            attrs: ["abbrev", "region", "name", "strategy"],
-            seasonAttrs: ["won", "lost"],
-            season: g.season,
-        });
-
         // Take the pids and dpids in each offer and get the info needed to display the offer
         return Promise.all(offers.map(async (offer, i) => {
             const tid = offers[i].tid;
+            const club=await idb.getCopy.teamsPlus({tid,attrs:['abbrev','region','name','strategy'],seasonAttrs:['won','lost'],season:g.season});
+            if(!club)throw Error('An organization in the offer list is no longer available. Search again.');
 
             let players = await idb.cache.players.indexGetAll('playersByTid', tid);
             players = players.filter(p => offers[i].pids.includes(p.pid));
@@ -739,12 +735,12 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
 
             return {
                 tid,
-                abbrev: teams[tid].abbrev,
-                region: teams[tid].region,
-                name: teams[tid].name,
-                strategy: teams[tid].strategy,
-                won: teams[tid].seasonAttrs.won,
-                lost: teams[tid].seasonAttrs.lost,
+                abbrev: club.abbrev,
+                region: club.region,
+                name: club.name,
+                strategy: club.strategy,
+                won: club.seasonAttrs?.won??0,
+                lost: club.seasonAttrs?.lost??0,
                 pids: offers[i].pids,
                 dpids: offers[i].dpids,
                 warning: offers[i].warning,
