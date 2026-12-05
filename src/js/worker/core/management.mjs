@@ -54,11 +54,21 @@ export function recruitmentScore(p,roster,amount,settings={}) {
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
 }
+// The first part of free agency is for securing a natural starting five.
+// The final week is for the required bench and financially viable upgrades.
+export function offseasonRecruitment(roster,daysLeft,minimum=6){
+ const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
+ const coreOnly=Number.isFinite(daysLeft)&&daysLeft>7;
+ return {missing,coreOnly,mandatory:missing.length>0||(!coreOnly&&roster.length<minimum),emergency:!coreOnly};
+}
 export function chooseRecruit(pool,roster,payroll,settings) {
     const {season,tid,region,regionalRestrictions,importRestriction=3,minimum=6,maximum=10,budget,cap,minContract,maxContract,emergency=false,strategy,reputation=0}=settings;
     if(roster.length>=maximum)return null;
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
     const short=roster.length<minimum;
+    const phased=settings.nativeIdentity&&settings.offseason;
+    const coreOnly=phased&&settings.coreOnly;
+    if(coreOnly&&!missing.length&&!settings.upgradeWindow)return null;
     const atTarget=!missing.length&&roster.length>=(settings.nativeIdentity?trainingTarget(settings,minimum,maximum):Math.min(maximum,minimum+1));
     if(atTarget&&!settings.upgradeWindow)return null;
     const localRequired=clamp(finite(importRestriction,3),0,5);
@@ -70,15 +80,25 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     for(const p of pool){
         if(p.tid!==-1)continue;
         const natural=missing.includes(role(p));
-        if(missing.length&&!natural&&!short)continue;
+        if(missing.length&&!natural&&(!short||phased))continue;
+        if(phased&&roster.length+1+missing.length-Number(natural)>maximum)continue;
         const imported=regionalRestrictions&&region&&p.born?.loc!==region;
         // Reserve enough starting slots for domestic players. No new import when the quota is already filled.
         if(imported&&imports>=5-localRequired)continue;
-        const amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
-        const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1)*minContract:0;
+        let amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
+        // Reserve the cost of all remaining mandatory slots, including missing natural roles.
+        const remaining=phased?Math.max(0,minimum-roster.length-1,missing.length-Number(natural)):Math.max(0,minimum-roster.length-1);
+        const minimumReserve=settings.nativeIdentity?remaining*minContract:0;
+        const mandatory=short||natural;
+        // Deadline relief covers only minimum contracts needed to complete the roster.
+        // It is not additional discretionary payroll and never overrides the hard cap.
+        const ceiling=phased?Math.min(finite(cap,Infinity),emergency&&mandatory?Math.max(budget,payroll+minimumReserve+minContract):budget):emergency&&mandatory?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
+        const room=ceiling-payroll-minimumReserve;
+        // A domestic player already asking the league minimum can accept that base
+        // demand rather than become unaffordable solely because of a mood premium.
+        if(phased&&mandatory&&(!region||p.born?.loc===region)&&p.contract?.amount===minContract&&room>=minContract&&amount>room)amount=minContract;
         if(payroll+amount+minimumReserve>ceiling)continue;
-        if(atTarget&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if((atTarget||coreOnly&&!missing.length)&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
         const score=recruitmentScore(p,roster,amount,evaluationSettings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};

@@ -7,7 +7,7 @@ import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {organizationSettings,trainingTarget} from './organizationStrategy.mjs';
-import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
+import {chooseRecruit, offseasonRecruitment, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, league, phase, player, team, trade} from '../core';
 import {idb} from '../db';
@@ -48,17 +48,19 @@ async function autoSign() {
         if(roster.length>=maximum)continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
+        const policy=identity.nativeIdentity&&offseason?offseasonRecruitment(roster,g.daysLeft,minimum):null;
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
+        if(policy?.coreOnly&&!policy.missing.length&&!upgradeWindow)continue;
         if(atTarget&&!upgradeWindow)continue;
-        if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
+        if(offseason&&!emergency&&!policy?.mandatory&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid);
         const budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
-        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
+        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,offseason:!!policy,coreOnly:policy?.coreOnly??false,emergency:policy?policy.emergency:emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
-        const limit=offseason&&!atTarget?maximum:1;
+        const limit=offseason&&!atTarget&&(!policy?.coreOnly||policy.missing.length)?maximum:1;
         for(let n=0;n<limit;n++){
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!g.userTids.includes(tid)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const choice=chooseRecruit(pool,roster,payroll,settings);
