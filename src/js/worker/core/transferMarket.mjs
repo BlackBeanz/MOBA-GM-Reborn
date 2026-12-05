@@ -1,6 +1,6 @@
 // Cash uses teamSeason.cash units (thousands of dollars), never contract display units.
 // A common linear exchange rate ensures a fee cannot create utility for both sides.
-import {evaluateRosterTrade, projectedStarters} from './tradeValuation.mjs';
+import {evaluateRosterTrade, createTradeEvaluator, projectedStarters} from './tradeValuation.mjs';
 import {starterScore} from './organizationStrategy.mjs';
 export const FEE_LIMIT=100000;
 export const FEE_PER_UTILITY=1000;
@@ -32,18 +32,19 @@ export function balanceFee(teams,assessments,cash){
     if(feeWarning(offer,cash))return null;
     const scores=feeAdjusted(assessments,offer);return scores.every(a=>a.delta>0)?{teams:offer,assessments:scores}:null;
 }
-export function assessPair(teams,contexts){
-    return teams.map((t,i)=>evaluateRosterTrade(contexts[i].roster,contexts[1-i].roster.filter(p=>teams[1-i].pids.includes(p.pid)),t.pids,contexts[i].settings));
+export function assessPair(teams,contexts,evaluators){
+    return teams.map((t,i)=>{const incoming=contexts[1-i].roster.filter(p=>teams[1-i].pids.includes(p.pid));return evaluators?evaluators[i](incoming,t.pids):evaluateRosterTrade(contexts[i].roster,incoming,t.pids,contexts[i].settings);});
 }
 // Evaluate singles and paired additions, then a bounded beam for bundles. Never remove requested assets.
 export function findOffer(initial,contexts,{holdUserConstant=false,maxEvaluations=160,beamWidth=10,maxAdded=4,untradable=()=>false}={}){
     const seed=initial.map(t=>({...t,pids:t.pids.slice().sort((a,b)=>a-b),dpids:[],cash:0}));
     const cash=contexts.map(c=>c.cash),seen=new Set(),pool=contexts.map((c,i)=>holdUserConstant&&i===0?[]:c.roster.filter(p=>!seed[i].pids.includes(p.pid)&&!untradable(p)).sort((a,b)=>a.pid-b.pid).map(p=>p.pid));
     let best=null,evaluations=0;
+    const evaluators=contexts.map(c=>createTradeEvaluator(c.roster,c.settings));
     const key=t=>t.map(x=>x.pids.join(',')).join('|');
     const tryOne=offer=>{
         if(evaluations>=maxEvaluations||seen.has(key(offer)))return null;seen.add(key(offer));evaluations++;
-        const raw=assessPair(offer,contexts),added=offer[0].pids.length+offer[1].pids.length-seed[0].pids.length-seed[1].pids.length;
+        const raw=assessPair(offer,contexts,evaluators),added=offer[0].pids.length+offer[1].pids.length-seed[0].pids.length-seed[1].pids.length;
         const balanced=offer.some(t=>t.pids.length)?balanceFee(offer,raw,cash):null;
         if(balanced){const ds=balanced.assessments.map(a=>a.delta),score=Math.min(...ds)+.2*(ds[0]+ds[1])-.15*added;
             if(!best||score>best.score||(score===best.score&&key(offer)<key(best.teams)))best={...balanced,score};}
@@ -72,9 +73,10 @@ export function partnerFit(a,b){
 // Search single contracted players by natural role for a cash-only acquisition.
 export function findPurchase(buyer,seller,role,untradable=()=>false){
     let best=null,evaluations=0;
+    const contexts=[buyer,seller],evaluators=contexts.map(c=>createTradeEvaluator(c.roster,c.settings));
     for(const p of seller.roster){if((p.ratings?.at?.(-1)?.pos||p.pos)!==role||untradable(p))continue;
         const offer=[{tid:buyer.tid,pids:[],dpids:[],cash:0},{tid:seller.tid,pids:[p.pid],dpids:[],cash:0}];evaluations++;
-        const raw=assessPair(offer,[buyer,seller]),result=balanceFee(offer,raw,[buyer.cash,seller.cash]);if(!result)continue;
+        const raw=assessPair(offer,contexts,evaluators),result=balanceFee(offer,raw,[buyer.cash,seller.cash]);if(!result)continue;
         const a=result.assessments.map(x=>x.delta),score=Math.min(...a)+.2*(a[0]+a[1]);
         if(!best||score>best.score||score===best.score&&p.pid<best.offer[1].pids[0])best={offer:result.teams,score};
     }
