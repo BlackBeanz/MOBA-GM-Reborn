@@ -700,7 +700,7 @@ const getLocal = async (name: $Keys<Local>): any => {
     return local[name];
 };
 
-const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string) => {
+const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string, options?: any) => {
     const augmentOffers = async (offers) => {
         if (offers.length === 0) {
             return [];
@@ -750,6 +750,7 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
                 warning: offers[i].warning,
                 cash: offers[i].cash,
                 userCash: offers[i].userCash,
+                score: offers[i].score,
                 payroll,
                 picks,
                 players: players.map(p=>({...p,name:p.userID||p.name})),
@@ -757,9 +758,9 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
         }));
     };
 
-    const offers = await trade.marketOffers(pids, dpids, role);
-
-    return augmentOffers(offers);
+    const result = await trade.marketOffers(pids, dpids, role, options);
+    if(Array.isArray(result))return augmentOffers(result);
+    return {...result,offers:await augmentOffers(result.offers)};
 };
 
 const handleUploadedDraftClass = async (uploadedFile: any, seasonOffset: 0 | 1 | 2) => {
