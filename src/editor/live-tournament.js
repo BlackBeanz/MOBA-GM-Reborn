@@ -81,8 +81,8 @@ function regionalAllocation(config,teams,context){
  // Keep ordered play-in pots where possible; deterministic legal draw also covers
  // unusual MSI outcomes where several emerging champions reach the semifinals.
  const groups=Array.from({length:4},()=>[]);
- function place(i){if(i===rest.length)return true;const r=rest[i];for(const g of groups){if(g.length>=3||g.some(x=>x.cid===r.cid))continue;g.push(r);if(place(i+1))return true;g.pop();if(!g.length)break;}return false;}
- if(!place(0))fail('Could not create legal Worlds play-in groups');
+ function place(i,pots){if(i===rest.length)return true;const r=rest[i];for(const g of groups){if(g.length>=3||(pots&&g.length!==Math.floor(i/4))||g.some(x=>x.cid===r.cid))continue;g.push(r);if(place(i+1,pots))return true;g.pop();if(!g.length)break;}return false;}
+ if(!place(0,true)&&!place(0,false))fail('Could not create legal Worlds play-in groups');
  const ordered=[...direct,...[0,1,2].flatMap(i=>groups.map(g=>g[i]))];
  const sources=ordered.map(r=>({scope:'prior',sourceId:r.sourceId,currentYear:true,skip:r.seed-1,take:1}));
  return {sourceId:p.sourceId,year:context.year,regionOrder,topSeeds:top,bonusConference:bonus,regions:p.regions.map(r=>({cid:r.cid,total:slots.filter(x=>x.cid===r.cid).length,direct:direct.filter(x=>x.cid===r.cid).length,playIn:rest.filter(x=>x.cid===r.cid).length,topSeed:top.includes(r.cid)})),sources};
