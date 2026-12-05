@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const dist=path.join(__dirname,'../dist');
 const ctx=vm.createContext({structuredClone});
 ctx.window=ctx;
-for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model']){
+for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model','database']){
   vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx,{filename:name});
 }
 const run=s=>vm.runInContext(s,ctx);
@@ -33,3 +33,65 @@ stage.graph.matches[0].a='';
 assert.throws(()=>run("exportGame(candidate,'calendar')"));
 assert.equal(ctx.importStudio(w).calendar.name,w.calendar.name);
 console.log('Passed '+(presets.length+1)+' calendars, '+compiled+' compiled starts, invalid-bracket rejection and workspace draft recovery.');
+
+for (const layout of ['na','eu','classic','worlds']) {
+  const custom=ctx.newDatabase('Custom circuit',layout,{},true,2028);
+  assert.equal(custom.calendar.name,'Custom circuit');
+  assert.equal(custom.database.players.length,custom.database.teams.length*5);
+  const spec=ctx.exportGame(custom,'start');
+  if(game)newCareer(spec);
+}
+const empty=ctx.newDatabase('Pacific league','custom',{NA:6,EU:8},false,2028);
+assert.equal(empty.database.teams.length,14);
+assert.equal(empty.database.players.length,0);
+assert.equal(ctx.exportGame(empty,'calendar').profiles[0].mode,'double');
+assert.throws(()=>ctx.exportGame(empty,'start'),/compiler supports/);
+assert.throws(()=>ctx.newDatabase('Big','custom',{NA:257},false,2027));
+const single=ctx.newDatabase('Seattle circuit','na',{},false,2028);
+const withPlayer=run("StudioRoster.addPlayer")(single.database,{country:'Canada',role:'MID',tid:2});
+const authored=JSON.stringify(withPlayer.players[0]);
+const filledClub=ctx.fillLineups(withPlayer,222,2);
+assert.equal(filledClub.players.length,5);
+assert.equal(JSON.stringify(filledClub.players[0]),authored);
+assert.equal(ctx.fillLineups(filledClub,222,2).players.length,5);
+single.database=ctx.fillLineups(filledClub,222);
+assert.equal(single.database.players.length,50);
+if(game)newCareer(ctx.exportGame(single,'start'));
+const sample={startingSeason:2020,teams:[
+  {tid:20,cid:1,region:'Cascade',abbrev:'CC',country:'NA'},
+  {tid:3,cid:1,region:'Evergreen',abbrev:'CC'}
+],players:[
+  {tid:20,pid:41,pos:'TOP',userID:'Ace',born:{year:2000,country:'USA'},ratings:[{ovr:52,pot:70}]},
+  {tid:3,pid:55,pos:'JUNGLE',userID:'ace',born:{year:1999,country:'Canada'}},
+  {tid:-2,pid:0,pos:'MID'}
+]};
+const imported=ctx.convertLegacyRoster(sample,'Pacific',2028,{'1':'NA'});
+assert.equal(imported.project.database.players.length,2);
+assert.equal(imported.project.database.players[0].tid,1);
+assert.equal(imported.project.database.players[0].age,20);
+assert.equal(imported.project.database.players[0].pid,41);
+assert.equal(imported.changes.handles,1);
+assert.equal(imported.changes.abbreviations,1);
+assert.equal(imported.changes.inactive,1);
+assert.equal(ctx.exportGame(imported.project,'calendar').name,'Pacific');
+assert.throws(()=>ctx.convertLegacyRoster(sample,'Pacific',2028,{}),/Assign a region/);
+assert.equal(sample.players[1].userID,'ace');
+console.log('Passed custom database creation, role filling, roster conversion and all four career layouts.');
+if(process.argv[3]){
+  const legacy=JSON.parse(fs.readFileSync(process.argv[3],'utf8').replace(/^\uFEFF/,''));
+  for(const region of ['','NA']){
+    const {project,changes}=ctx.convertLegacyRoster(legacy,'Historical league',2020,{},region);
+    const calendar=ctx.exportGame(project,'calendar');
+    const restored=ctx.importStudio(JSON.parse(JSON.stringify(project)));
+    assert.equal(restored.database.players.length,project.database.players.length);
+    if(!region)assert.equal(project.database.teams.length,legacy.teams.length);
+    if(region)assert(ctx.databaseShape(project.database));
+    console.log('Legacy roster',region||'all regions',project.database.teams.length,'clubs',project.database.players.length,'players',calendar.profiles[0].mode,JSON.stringify(changes));
+  }
+}
+const two=ctx.newDatabase('Rivals','custom',{EU:2},true,2028).database;
+const renamed=ctx.renameClubList(two,'EU','Seattle Sound\tSEA\nPortland Pines\tPDX');
+assert.equal(renamed.teams[0].region,'Seattle Sound');
+assert.deepEqual(renamed.players,two.players);
+assert.throws(()=>ctx.renameClubList(two,'EU','Seattle Sound\tSEA\nPortland Pines\tsea'),/appears more than once/);
+assert.throws(()=>ctx.renameClubList(two,'EU','One row\tONE'),/one row for each/);

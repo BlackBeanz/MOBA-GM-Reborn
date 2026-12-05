@@ -41,7 +41,7 @@ function importStudio(data,active){
  throw Error('Choose a workspace, calendar, starting database, compiled start or Studio suite.');
 }
 function projectTeams(w,p){
- if(w.database){const s=Compiler.shape(w.database),t=w.database.teams.map(x=>{const cid=Math.min(s.wildcard?5:999,s.regions.indexOf(x.country));return {...x,cid,did:cid};});return StudioEcosystem.projectTeams(p.leagueDesign,t);}
+ if(w.database){const s=databaseShape(w.database)||{regions:[...regionTotals(w.database).keys()]},t=w.database.teams.map(x=>{const cid=Math.min(s.wildcard?5:999,s.regions.indexOf(x.country));return {...x,cid,did:cid};});return StudioEcosystem.projectTeams(p.leagueDesign,t);}
  if(p.leagueDesign)return Suite.previewTeams(p.leagueDesign);
  if(w.preset)return Presets.sampleTeams(w.preset);
  if(w.legacy?.topology)return Suite.previewTeams(w.legacy.topology);
