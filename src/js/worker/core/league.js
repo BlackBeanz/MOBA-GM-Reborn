@@ -15,6 +15,8 @@ import studio from '../../../editor/engine.js';
 import {isModularOnly,compileModularSeason} from './modularLifecycle.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
+import InitialRoster from '../../common/initialRosterFinance.cjs';
+import {financePlan} from './sustainableFinance.mjs';
 import {startRun} from './simMetrics.mjs';
 import _ from 'underscore';
 import {Cache, connectLeague, idb} from '../db';
@@ -1925,6 +1927,10 @@ console.log(randomizeRosters);*/
 			} else {
 				// Create multiple "teams" worth of players for the free agent pool
 				const tid2 = tidTemp < 0 ? PLAYER.FREE_AGENT : tidTemp;
+                // Never renegotiate imported players or restored careers.
+                const opening=tid2>=0&&!leagueFile.hasOwnProperty('players')&&!skipNewPhase&&Talent.active(g)?InitialRoster.openingPlan(financePlan(g,await idb.cache.teams.get(tid2),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid2+','+g.season)),{minimum:g.minRosterSize,maximum:g.maxRosterSize,minContract:g.minContract,cap:g.salaryCap}):null;
+                const generated=[];
+                if(opening?.structuralShortfall>0)console.warn('[Opening roster] Minimum payroll exceeds recurring income for club',tid2,opening.structuralShortfall);
 				let adjustment;
 
 
@@ -1977,7 +1983,7 @@ console.log(randomizeRosters);*/
 				let agingYears;
 			//	console.log(baseRatings);
 			//	console.log(pots);
-				for (let n = 0; n < 8; n++) {
+				for (let n = 0; n < (opening?opening.count:8); n++) {
 				//	console.log(n);
 					let profile;
 					if (n < 5) {
@@ -2025,7 +2031,7 @@ console.log(randomizeRosters);*/
 //						while ( (((userPlayerPos != "Top") && (n == 0))  || ((userPlayerPos != "Jgl") && (n == 1)) || ((userPlayerPos != "Mid") && (n == 2)) || ((userPlayerPos != "ADC") && (n == 3)) || ((userPlayerPos != "Sup") && (n == 4)) ) && (timeThrough<20) ) {
 						while ( (((userPlayerPos != "TOP") && (n == 0))  || ((userPlayerPos != "JGL") && (n == 1)) || ((userPlayerPos != "MID") && (n == 2)) || ((userPlayerPos != "ADC") && (n == 3)) || ((userPlayerPos != "SUP") && (n == 4)) ) && (timeThrough<20) ) {
 
-							p = player.generate(tid2, 17, profile, baseRatings[n], pots[n], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
+							p = player.generate(tid2, 17, profile, baseRatings[n%baseRatings.length], pots[n%pots.length], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
 							userPlayerPos = p.pos;
 							timeThrough += 1;
 							if (n==0) {
@@ -2049,9 +2055,9 @@ console.log(randomizeRosters);*/
 			//			console.log(p);
 	//							console.log(n+" "+p.pos);
 					} else {
-	//						p = player.generate(t2, 18, profile, baseRatings[n], pots[n], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
+	//						p = player.generate(t2, 18, profile, baseRatings[n%baseRatings.length], pots[n%pots.length], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
 
-							p = player.generate(tid2, 17, profile, baseRatings[n], pots[n], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
+							p = player.generate(tid2, 17, profile, baseRatings[n%baseRatings.length], pots[n%pots.length], draftYear, true, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
 				//		console.log(p);
 					}
 
@@ -2076,7 +2082,9 @@ console.log(randomizeRosters);*/
 					const randomizeExp = (p.tid !== PLAYER.FREE_AGENT);
 
 					// Update contract based on development. Only write contract to player log if not a free agent.
-					player.setContract(p, player.genContract(p, randomizeExp), p.tid >= 0);
+					const demand=player.genContract(p, randomizeExp);
+                    if(opening){generated.push({p,demand});continue;}
+                    player.setContract(p, demand, p.tid >= 0);
 
 						//			console.log(JSON.stringify(p.ratings));
 					// Save to database, adding pid
@@ -2092,6 +2100,14 @@ console.log(randomizeRosters);*/
 					//console.log(JSON.stringify(p.ratings));
 				}
 
+				if(opening){
+                    const contracts=InitialRoster.openingContracts(generated.map(x=>x.demand),opening);
+                    for(const [i,{p}] of generated.entries()){
+                        player.setContract(p,contracts[i],true);
+                        await idb.cache.players.add(p);
+                        await player.addStatsRow(p,(g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI));
+                    }
+                }
 				// Initialize rebuilding/contending, when possible
 				if (tid2 >= 0) {
 					const t = await idb.cache.teams.get(tid2);
