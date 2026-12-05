@@ -865,7 +865,7 @@ async function updateStrategies(reviewPlansOnly=false) {
         for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
             const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
             const d=decideOrganization(roster,settings,reviewPlansOnly?null:record,peerStrength);
-            if(reviewPlansOnly)d.strategy=t.strategy;
+            if(reviewPlansOnly&&!settings.headCoachPolicy?.strategy)d.strategy=t.strategy;
             t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
             await idb.cache.teams.put(t);
             await rosterAutoSort(t.tid);

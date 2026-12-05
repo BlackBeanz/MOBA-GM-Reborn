@@ -334,6 +334,8 @@ export type GameAttributeKey = (
     'studioCompetitionArchive' |
     'studioTalentPipeline' |
     'studioBoard' |
+    'studioCoachCareerEnabled' |
+    'studioCoachCareer' |
     'studioCareerLedger' |
     'studioRegionalPolicyEras' |
     'teamAbbrevsCache' |
@@ -700,6 +702,7 @@ export type Team = {
     strategy: any,
     coach?: {[key:string]: number},
     studioCoachEnabled?: boolean,
+    studioHeadCoachPolicy?: any,
     studioTeamTactics?: {[key:string]: number},
 };
 

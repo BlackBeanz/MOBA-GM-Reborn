@@ -1,4 +1,6 @@
 import React from 'react';
+import {WorkspaceHeader} from '../components/ManagementWorkspace';
+import {AnalyticsNav} from '../components/AnalyticsWorkspace';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
 import {DataTable, Dropdown, JumpTo, NewWindowLink} from '../components';
@@ -74,18 +76,18 @@ const LeagueFinances = ({minPayroll, luxuryPayroll, luxuryTax, salaryCap, season
 //    const rows = championPatch.map(t => {
 
 
-    return <div>
-        <h1>Champion Basic Stats</h1>
+    return <div className="rb-management"><WorkspaceHeader kicker="ANALYTICS · META" title="Champion directory" description="Champion attributes and role suitability"/><AnalyticsNav active="champion_basic"/><section className="rb-panel"><div className="rb-section-head"><h2>Champion attributes</h2><span>{rows.length} champions</span></div>
 
 
         <DataTable
             cols={cols}
             defaultSort={[0, 'desc']}
 //            defaultSort={[0, 'desc']}
-            name="LeagueFinances"
+            name="ChampionDirectoryV2"
+            pagination
             rows={rows}
         />
-    </div>;
+    </section></div>;
 };
 
 LeagueFinances.propTypes = {

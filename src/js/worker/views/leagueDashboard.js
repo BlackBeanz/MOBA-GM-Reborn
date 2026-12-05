@@ -513,9 +513,9 @@ async function updateStandings(
     inputs: GetOutput,
     updateEvents: UpdateEvents,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('firstRun') || updateEvents.includes('gameSim')) {
+    if (updateEvents.includes('firstRun') || updateEvents.includes('gameSim') || updateEvents.includes('newPhase')) {
         const teams = helpers.orderBySplitWinp(await idb.getCopies.teamsPlus({
-			attrs: ["tid", "cid", "abbrev", "region","name","imgURL","country"],
+			attrs: ["tid", "cid", "did", "abbrev", "region","name","imgURL","country"],
 			seasonAttrs: ["won", "lost", "winp","cidMid","cidStart","wonSummer", "lostSpring","lostSummer", "wonSpring" ,"winpSpring", "winpSummer",],
 			stats: ["kda","fg","fga","fgp"],
 
@@ -524,133 +524,16 @@ async function updateStandings(
   //          seasonAttrs: ["won", "lost", "winp"],
             season: g.season,
         }));
-		var typeCutoff, numConferences;
-//		console.log(cid);
-//    console.log(teams);
-     // Find user's conference
-        let cidUsed;
-        for (const t of teams) {
-            if (t.tid === g.userTid) {
-//                cid = t.cid;
-				if (g.seasonSplit == "Summer") {
-			//				if (g.gameType == 7) {
-					cidUsed = t.seasonAttrs.cidMid;
-				} else {
-					cidUsed = t.seasonAttrs.cidStart;
-				}
-                //cid = t.seasonAttrs.cidStart;
-                break;
-            }
-        }
-	//	console.log(cidUsed);
-		let cid = cidUsed;
-//console.log(cid)
-		typeCutoff = 7;
-		if (g.gameType == 0) {
-			typeCutoff = 6;
-			numConferences = 1;
-		} else if (g.gameType == 1) {
-			if (cid == 0) {
-				typeCutoff = 5;
-			} else if (cid == 1) {
-				typeCutoff = 3;
-			} else {
-				typeCutoff = 9;
-			}
-			numConferences = 3;
-		} else if (g.gameType == 2) {
-			typeCutoff = 4;
-			numConferences = 1;
-		} else if (g.gameType == 3) {
-			typeCutoff = 7;
-			numConferences = 1;
-		} else if (g.gameType == 4) {
-			typeCutoff = 3;
-			numConferences = 1;
-		} else {
-			if (cid == 0) {
-				typeCutoff = 5;
-			} else if (cid == 1) {
-				typeCutoff = 5;
-			} else if (cid == 2) {
-				typeCutoff = 4;
-			} else if (cid == 3) {
-				typeCutoff = 7;
-			} else if (cid == 4) {
-				typeCutoff = 3;
-			} else {
-				typeCutoff = 3;
-			}
-			numConferences = 6;
-		}
-
-
-
-
-
-		// cidStart the issue?
-        const confTeams = [];
-      /* let l = 0;
-		//console.log(teams.length);
-        for (let k = 0; k < teams.length; k++) {
-		//console.log(teams[k].seasonAttrs.cidStart);
-            if (cid === teams[k].seasonAttrs.cidStart) {
-	//	console.log(teams[k]);
-
-                confTeams.push(helpers.deepCopy(teams[k]));
-                confTeams[l].rank = l + 1;
-                if (l === 0) {
-                    confTeams[l].gb = 0;
-                } else {
-                    confTeams[l].gb = helpers.gb(confTeams[0].seasonAttrs, confTeams[l].seasonAttrs);
-                }
-                l += 1;
-            }
-        }*/
-		let j = 0;
-       // for (let i = 0; i < g.confs.length; i++) {
-			for (const t of teams) {
-
-				//console.log(g.confs[i].cid+" "+cidUsed)
-				if (t.cid === cidUsed) {
-				//	playoffsRank[t.tid] = j + 1; // Store ranks by tid, for use in division standings
-				//console.log(t);
-					confTeams.push(helpers.deepCopy(t));
-					confTeams[j].rank = j + 1;
-					if (j === 0) {
-						confTeams[j].gb = 0;
-						confTeams[j].gbSpring = 0;
-						confTeams[j].gbSummer = 0;
-					} else {
-						//confTeams[j].gb = helpers.gb(confTeams[0].seasonAttrs, confTeams[j].seasonAttrs);
-						if (g.seasonSplit == "Summer") {
-							confTeams[j].gb = helpers.gbSummer(confTeams[0].seasonAttrs, confTeams[j].seasonAttrs);
-
-							confTeams[j].gbSpring = 0;
-							confTeams[j].gbSummer = helpers.gbSummer(confTeams[0].seasonAttrs, confTeams[j].seasonAttrs);
-						} else {
-							confTeams[j].gb = helpers.gbSpring(confTeams[0].seasonAttrs, confTeams[j].seasonAttrs);
-
-							confTeams[j].gbSummer = 0;
-							confTeams[j].gbSpring = helpers.gbSpring(confTeams[0].seasonAttrs, confTeams[j].seasonAttrs);
-						}
-					}
-
-					j += 1;
-				}
-
-			}
-//		}
-
-        const playoffsByConference = g.confs.length === numConferences;// && !localStorage.getItem('top16playoffs');
-		//console.log(playoffsByConference+" "+numConferences+" "+g.confs.length);
-		//console.log("got here");
-		//console.log(confTeams);
-        return {
-            confTeams,
-			typeCutoff,
-            playoffsByConference,
-        };
+        const user = teams.find(t => t.tid === g.userTid);
+        const division = g.divs.find(d => d.did === user?.did);
+        const tier = division?.studioTier ?? 1;
+        const peers = user ? teams.filter(t => t.cid === user.cid &&
+            (g.studioProject ? (g.divs.find(d => d.did === t.did)?.studioTier ?? 1) === tier : t.did === user.did)) : [];
+        const confTeams = peers.map((t, i) => ({
+            ...t, rank: i + 1,
+            gb: i === 0 ? 0 : (g.seasonSplit === 'Summer' ? helpers.gbSummer : helpers.gbSpring)(peers[0].seasonAttrs, t.seasonAttrs),
+        }));
+        return {confTeams, standingsTier: g.studioProject ? tier : null, typeCutoff: -1, playoffsByConference: false};
     }
 }
 

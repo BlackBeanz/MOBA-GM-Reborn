@@ -108,6 +108,7 @@ const genPage = (id, inLeague = true) => {
     // League views
     page('/l/:lid', genPage('leagueDashboard'));
     page('/l/:lid/studio_competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
+    page('/l/:lid/winter_championships', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({split:'Winter'})}));
     page('/l/:lid/competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
     page('/l/:lid/competitions/:edition', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({edition:ctx.params.edition})}));
     const eventHistoryPage = (split) => initView({id:'eventHistory',inLeague:true,Component:EventHistory,get:ctx=>({year:ctx.params.season,split:split||ctx.params.split})});
@@ -160,6 +161,7 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid/team_finances/:abbrev/:show', genPage('teamFinances'));
     page('/l/:lid/team_history', genPage('teamHistory'));
     page('/l/:lid/team_history/:abbrev', genPage('teamHistory'));
+    page('/l/:lid/coaching_market', genPage('coachingMarket'));
     page('/l/:lid/free_agents', genPage('freeAgents'));
     page('/l/:lid/trade', genPage('trade'));
     page('/l/:lid/trading_block', genPage('tradingBlock'));

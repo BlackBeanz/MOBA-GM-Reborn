@@ -63,6 +63,7 @@ export {default as playoffs} from './playoffs';
 export {default as playoffs2} from './playoffs2';
 export {default as powerRankings} from './powerRankings';
 export {default as resetPassword} from './resetPassword';
+export {default as coachingMarket} from './coachingMarket';
 export {default as roster} from './roster';
 export {default as schedule} from './schedule';
 export {default as standings} from './standings';

@@ -48,7 +48,8 @@ export function recruitmentScore(p,roster,amount,settings={}) {
         const incumbent=settings.incumbentScores?.[role(p)]??Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
         const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
         const f=forecastDevelopment(p,settings,rate);
-        return ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
+        const coach=settings.headCoachPolicy,developmentWeight=coach?1+Math.max(0,coach.development-45)/100:1,costWeight=coach?8+Math.max(0,coach.financial-45)/8:8;
+        return ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-costWeight*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
     }
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));

@@ -14,12 +14,14 @@ import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLife
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
+import {startCoachSeason,reviewCoachSeason} from './headCoachCareer.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
@@ -219,6 +221,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
@@ -790,6 +793,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
     const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
@@ -823,6 +827,8 @@ console.log(g.confs);
 }
 
 async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean = false) {
+    // Capture final competitive strength before retirements, transfers or roster changes.
+    try { await recordRankings(g,idb,league); } catch (error) { console.warn('[Power rankings] Annual snapshot unavailable',error); }
 
 
 	await league.setGameAttributes({seasonSplit: 'Summer'});
@@ -1064,6 +1070,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
 
     if(Talent.active(g)){await closeFinance(g,idb,team);await finances.assessPayrollMinLuxury(true);}
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await reviewCoachSeason(g,idb,league,{notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was dismissed as head coach after failing board expectations.',showNotification:false,tids:[r.tid]},conditions)});
     // Complete V3 board assessment before random retirements change the final competitive roster.
     if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
 
@@ -1136,6 +1143,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         }
     }
 
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED,{offseason:true,notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was appointed head coach for the upcoming season.',showNotification:false,tids:[r.tid]},conditions)});
     await team.updateStrategies();
 
     // Achievements after awards
