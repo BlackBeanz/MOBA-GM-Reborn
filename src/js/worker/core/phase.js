@@ -14,6 +14,7 @@ import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLife
 import {retirementProbability} from './fastData.mjs';
 import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
@@ -826,6 +827,8 @@ console.log(g.confs);
 }
 
 async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean = false) {
+    // Capture final competitive strength before retirements, transfers or roster changes.
+    try { await recordRankings(g,idb,league); } catch (error) { console.warn('[Power rankings] Annual snapshot unavailable',error); }
 
 
 	await league.setGameAttributes({seasonSplit: 'Summer'});
