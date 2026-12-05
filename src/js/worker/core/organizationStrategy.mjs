@@ -19,14 +19,18 @@ export function profile(p){
 }
 // Match-ready strength shares the engine's OVR/mastery proportions and familiarity penalty.
 // No champion-specific draft advantage is assumed before an actual match.
-export function matchReadiness(p,role=naturalRole(p),s={}){
+// Only active inside a read-only trade evaluation. No cross-request player cache.
+function tradeMemo(s,p,key,calculate){const memo=s?.tradeMemo;if(!memo||!p)return calculate();let values=memo.get(p);if(!values){values=new Map();memo.set(p,values);}if(!values.has(key))values.set(key,calculate());return values.get(key);}
+export function matchReadiness(p,role=naturalRole(p),s={}){return tradeMemo(s,p,'readiness:'+role,()=>readiness(p,role));}
+function readiness(p,role){
  if(!p)return 0;
  const a=profile(p),mastery=finite(p.championAverage,-1)>=0?clamp(p.championAverage,0,100):50;
  const injury=Health.readinessPenalty(p);
  return clamp(.76*Abilities.overall(a.attributes,role)+.24*mastery-Playstyle.rolePenalty(a.roleProficiency,a.role,role)-injury,0,100);
 }
 const norm=v=>(v-50)/50;
-export function tacticalFit(p,role=naturalRole(p),plan){
+export function tacticalFit(p,role=naturalRole(p),plan,s={}){return tradeMemo(s,p,'tactics:'+role,()=>calculateTacticalFit(p,role,plan));}
+function calculateTacticalFit(p,role,plan){
  if(plan?.enabled!==true||!p)return 0;
  const a=profile(p),v=Tactics.vector(plan),i=roles.indexOf(role);
  if(i<0)return 0;
@@ -41,9 +45,10 @@ export function tacticalFit(p,role=naturalRole(p),plan){
 }
 export function starterScore(p,role=naturalRole(p),s={}){
  if(!p)return 0;
- return matchReadiness(p,role,s)+tacticalFit(p,role,s.coachPlan);
+ return matchReadiness(p,role,s)+tacticalFit(p,role,s.coachPlan,s);
 }
-export function forecastDevelopment(p,s={},rate=1){
+export function forecastDevelopment(p,s={},rate=1){return tradeMemo(s,p,'development:'+rate,()=>calculateDevelopment(p,s,rate));}
+function calculateDevelopment(p,s,rate){
  const a=profile(p),age=ageOf(p,s.season||2026);
  const staff=1-clamp((finite(s.coachingRank,(finite(s.numTeams,10)+1)/2)-1)/Math.max(1,finite(s.numTeams,10)-1),0,1);
  const next=Abilities.develop(a.attributes,{age:age+1,potential:a.potential,role:a.role,coaching:(.8+.4*staff)*(s.headCoachPolicy? .9+.2*(s.headCoachPolicy.development??50)/100:1),trainingRate:rate,retirement:s.retirement!==false},()=>.5);
