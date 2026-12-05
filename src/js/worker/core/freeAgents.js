@@ -49,9 +49,9 @@ async function autoSign() {
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
         const policy=identity.nativeIdentity&&offseason?offseasonRecruitment(roster,g.daysLeft,minimum):null;
-        if(policy?.coreOnly&&!policy.missing.length)continue;
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
+        if(policy?.coreOnly&&!policy.missing.length&&!upgradeWindow)continue;
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&!policy?.mandatory&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid);
@@ -60,7 +60,7 @@ async function autoSign() {
         const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,offseason:!!policy,coreOnly:policy?.coreOnly??false,emergency:policy?policy.emergency:emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
-        const limit=offseason&&!atTarget?maximum:1;
+        const limit=offseason&&!atTarget&&(!policy?.coreOnly||policy.missing.length)?maximum:1;
         for(let n=0;n<limit;n++){
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!g.userTids.includes(tid)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const choice=chooseRecruit(pool,roster,payroll,settings);
