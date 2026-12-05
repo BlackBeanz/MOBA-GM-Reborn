@@ -45,11 +45,11 @@ export function rosterUtility(roster,s){
         const natural=s.nativeIdentity&&starters.length===5?starters[roles.indexOf(r)]:starters.find(p=>role(p)===r);
         // Missing natural role is penalized even when an off-role substitute is available.
         scores[r]=natural?{pid:natural.pid,ovr:s.nativeIdentity?ability(natural,r):strength(natural)}:null;
-        if(natural){components.starters+=quality(ability(natural,r));if(s.nativeIdentity)components.tacticalFit+=tacticalFit(natural,r,s.coachPlan);components.performance+=perf(natural,r);if(region(natural)===s.region&&s.region)components.cohesion+=.7;}
+        if(natural){components.starters+=quality(ability(natural,r));if(s.nativeIdentity)components.tacticalFit+=tacticalFit(natural,r,s.coachPlan,s);components.performance+=perf(natural,r);if(region(natural)===s.region&&s.region)components.cohesion+=.7;}
         else components.coverage-=25;
         if(s.nativeIdentity&&natural&&!roster.some(p=>role(p)===r))components.coverage-=25;
         const bench=roster.filter(p=>role(p)===r&&!startIds.has(p.pid)).sort((a,b)=>ability(b)-ability(a)||a.pid-b.pid);
-        bench.slice(0,2).forEach((p,i)=>{const factor=i===0?.22:.07;components.depth+=factor*quality(ability(p));if(s.nativeIdentity)components.tacticalFit+=factor*tacticalFit(p,r,s.coachPlan);components.performance+=factor*perf(p);});
+        bench.slice(0,2).forEach((p,i)=>{const factor=i===0?.22:.07;components.depth+=factor*quality(ability(p));if(s.nativeIdentity)components.tacticalFit+=factor*tacticalFit(p,r,s.coachPlan,s);components.performance+=factor*perf(p);});
     }
     for(const p of roster){
         const age=s.season-finite(p.born?.year,s.season-24),ovr=strength(p),potential=clamp(finite(rating(p).pot,ovr),ovr,100);
@@ -75,10 +75,10 @@ export function rosterUtility(roster,s){
     components.coverage-=Math.max(0,finite(s.minimum,6)-roster.length)*5+Math.max(0,roster.length-finite(s.maximum,10))*5;
     return {score:Object.values(components).reduce((a,b)=>a+b,0),components,roles:scores,payroll,restrictions:rosterRestrictions(roster,s,starters)};
 }
-export function evaluateRosterTrade(roster,add,remove,s){
+export function evaluateRosterTrade(roster,add,remove,s,baseline){
     const ids=new Set(roster.map(p=>p.pid)),out=new Set(remove),incoming=new Set(add.map(p=>p.pid));
     if(ids.size!==roster.length||out.size!==remove.length||incoming.size!==add.length||remove.some(pid=>!ids.has(pid))||add.some(p=>ids.has(p.pid)||!Number.isInteger(p.pid)))return {valid:false,reason:'Invalid or duplicate player ownership.',delta:-1e6};
-    const before=rosterUtility(roster,s),after=rosterUtility(roster.filter(p=>!out.has(p.pid)).concat(add),s);
+    const before=baseline??rosterUtility(roster,s),after=rosterUtility(roster.filter(p=>!out.has(p.pid)).concat(add),s);
     const reasons=[];const b=before.restrictions,a=after.restrictions;
     if(a.short>b.short)reasons.push('Trade would worsen the minimum roster shortage.');
     if(a.excess>b.excess)reasons.push('Trade would exceed the maximum roster size.');
@@ -92,6 +92,8 @@ export function evaluateRosterTrade(roster,add,remove,s){
     const delta=after.score-before.score-.35*(add.length+remove.length);
     return {valid:!reasons.length,reasons,reason:reasons[0]||null,delta,searchScore:reasons.length?Math.min(-1,delta)-100*reasons.length:delta,changes,before,after};
 }
+// Snapshot-local evaluator: all candidates share the unchanged baseline and per-player role forecasts.
+export function createTradeEvaluator(roster,settings){const s={...settings,tradeMemo:new WeakMap()};const before=rosterUtility(roster,s);return (add,remove)=>evaluateRosterTrade(roster,add,remove,s,before);}
 export function validateTradeAssets(teams,rosters,{numTeams,untradable=()=>false}={}){
     if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t||!Number.isInteger(t.tid)||t.tid<0||t.tid>=numTeams||!Array.isArray(t.pids)||!Array.isArray(t.dpids))||teams[0].tid===teams[1].tid)return 'Invalid trading organizations.';
     if(teams.some(t=>t.dpids.length))return 'Draft picks are not supported in esports trades.';
