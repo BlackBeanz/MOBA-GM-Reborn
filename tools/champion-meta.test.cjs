@@ -47,12 +47,16 @@ test('worker checkpoints release new champions even in fixed patch mode and pers
 });
 test('actual V3 automated bans target a high-mastery champion across roles without duplicate drafts',async()=>{
  const [{fixture},{runMatch}]=await Promise.all([import('./benchmark-sim.mjs'),import('../src/js/worker/core/simBatch.mjs')]);
- const {pool,jobs}=fixture();let found=0;
- // Give the entire opposing lineup a conspicuous signature champion on a legal role.
+ const {pool,jobs}=fixture();
+ for(const c of pool.byName.values())c.role='Vanguard';
+ let found=0;
  for(let i=0;i<20;i++){
   const j=jobs()[0];j.game.matchEngineVersion=3;j.seed=12345+i*104729;
+  j.away.player[2].championAverage=-1;
+  j.away.player[2].champions=[...pool.byName.keys()].map(name=>({name,skill:name==='C2'?100:20}));
   const result=runMatch(j,pool),draft=result.team[0].draft.champions.drafted;
-  A.equal(new Set(draft.map(r=>r.draft.name)).size,20);found+=draft.filter(r=>r.draft.pick==='BAN').length;
+  A.equal(new Set(draft.map(r=>r.draft.name)).size,20);
+  if(draft.find(r=>r.draft.pick==='BAN'&&r.draft.tid===j.home.id)?.draft.name==='C2')found++;
  }
- A.equal(found,200);
+ A.equal(found,20);
 });
