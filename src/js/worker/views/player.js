@@ -1,6 +1,7 @@
 // @flow
 
 import {marketQuote,reputationScore} from '../core/management.mjs';
+import ChampionTraining from '../../common/championTraining.cjs';
 
 import {PLAYER, g, helpers} from '../../common';
 import {freeAgents, trade} from '../core';
@@ -18,6 +19,7 @@ async function updatePlayer(
 		console.log(p);
 
         if (p === undefined) { throw new Error('Invalid player ID'); }
+        const championProfile=g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED?ChampionTraining.profile(p):null;
         p = await idb.getCopy.playersPlus(p, {
             attrs: ["pid", "name", "userID", "tid", "abbrev", "teamRegion", "teamName", "age", "hgtFt", "hgtIn", "weight", "born", "diedYear", "contract", "draft", "face", "mood", "injury", "salaries", "salariesTotal", "awardsGrouped", "freeAgentMood", "imgURL", "watch", "gamesUntilTradable", "college", "languages", "studioResidency", "studioHealth", "studioProspect", "studioCareer", "studioAmbition"],
             ratings: ["gameplayAttributes","gameplayAttributeVersion","playerTendencies","roleProficiency","playerIdentityVersion","season", "seasonSplit","abbrev", "age","MMR","rank","ovr", "pot", "hgt", "stre", "spd", "jmp", "endu", "ins", "dnk", "ft", "fg", "tp", "blk", "stl", "drb", "pss", "reb", "skills", "pos", "region", "languages","languagesGrouped"],
@@ -57,6 +59,7 @@ async function updatePlayer(
 //			p.ratings.languages.push(", "+languages[1]);
 	//	}
 
+        p.championTrainingProfile=championProfile;
         // Champion and role history uses untouched native championStats totals.
         // Account for extra free agent demands
         if(p.tid===PLAYER.FREE_AGENT){
