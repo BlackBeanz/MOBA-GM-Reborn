@@ -1,5 +1,6 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import Catalogue from '../../common/championCatalogue.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
@@ -834,6 +835,17 @@ console.log(randomizeRosters);*/
 
 	}
 
+    // Opt-in to the manual modern LoL catalogue only for a fresh V3 career with
+    // no explicit champion database. Never reinterpret stored champion IDs.
+    const modernCatalogue=Number(champid)===0&&studioProject?.matchEngineVersion===3&&
+        !leagueFile.gameAttributes?.some(a=>a.key==='phase')&&
+        !Object.hasOwn(leagueFile,'champions')&&!Object.hasOwn(leagueFile,'championPatch');
+    if(modernCatalogue){
+        const expanded=Catalogue.expand(cDefault,cpDefault,Number(startingSeason));
+        cDefault=expanded.champions;cpDefault=expanded.patch;
+        championLength=cDefault.length;championPatchLength=cpDefault.length;
+    }
+
     let phaseText;
     if (leagueFile.hasOwnProperty("meta") && leagueFile.meta.hasOwnProperty("phaseText")) {
         phaseText = leagueFile.meta.phaseText;
@@ -1013,7 +1025,7 @@ console.log(randomizeRosters);*/
     await idb.cache.fill(gameAttributes.season);
     await setGameAttributes(gameAttributes);
 	var c,cp, i, j, patchLength,champLength;
-		if (leagueFile.hasOwnProperty("champions")  && mobaGMChampFile ) {
+		if (modernCatalogue || (leagueFile.hasOwnProperty("champions")  && mobaGMChampFile)) {
 
 
 			for (i = 0; i < cDefault.length; i++) {
@@ -1037,7 +1049,7 @@ console.log(randomizeRosters);*/
 
 //console.log(leagueFile);
 
-		if (leagueFile.hasOwnProperty("championPatch") && mobaGMChampFile ) {
+		if (modernCatalogue || (leagueFile.hasOwnProperty("championPatch") && mobaGMChampFile)) {
 				//console.log(cpDefault);
 			for (i = 0; i < cpDefault.length; i++) {
 				cp = cpDefault[i];
@@ -1659,6 +1671,7 @@ console.log(randomizeRosters);*/
 				}
 			}
 			p0 = p;
+            if(modernCatalogue&&Array.isArray(p0.champions)&&p0.champions.length)p0.champions=Catalogue.alignMastery(p0.champions,cDefault,p0.ratings?.at(-1)?.ovr);
             var p: any = player.augmentPartialPlayer(p0, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP, mobaGMChampFile);
             if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);Object.assign(row,Playstyle.initialize(row,role));}
 
