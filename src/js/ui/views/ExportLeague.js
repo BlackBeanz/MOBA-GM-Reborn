@@ -2,6 +2,7 @@ import React from 'react';
 import {PHASE, PHASE_TEXT, g} from '../../common';
 import {setTitle, toWorker} from '../util';
 import {DownloadDataLink} from '../components';
+import PortableSave from '../../common/portableSave';
 
 const categories = [{
     objectStores: "players,releasedPlayers,awards",
@@ -52,7 +53,7 @@ const categories = [{
     objectStores: "games",
     name: "Box Scores",
     desc: <span className="text-danger">Select to keep match reports. Large careers may take longer to export.</span>,
-    checked: false,
+    checked: true,
 }];
 
 function genFilename(data) {
@@ -109,22 +110,27 @@ class ExportLeague extends React.Component {
             data: null,
             filename: null,
             status: null,
+            generating: false,
+            compressed: PortableSave.gzipAvailable(),
         };
         this.handleSubmit = this.handleSubmit.bind(this);
     }
 
     async handleSubmit(e) {
         e.preventDefault();
+        if (this.state.generating) return;
+        const compressed = this.state.compressed;
 
         this.setState({
             data: null,
             filename: null,
             status: 'Generating...',
+            generating: true,
         });
 
         // Get array of object stores to export
         const objectStores = [...e.target.getElementsByTagName('input')]
-            .filter(input => input.checked)
+            .filter(input => input.type === 'checkbox' && input.checked)
             .map(input => input.value)
             .join(",")
             .split(",");
@@ -135,21 +141,20 @@ class ExportLeague extends React.Component {
                 data: null,
                 filename: null,
                 status: <span className="text-danger">You can't export player stats without exporting players!</span>,
+                generating: false,
             });
             return;
         }
 
-        const data = await toWorker('exportLeague', objectStores);
-
-        const json = JSON.stringify(data, undefined, 2);
-
-        const filename = genFilename(data);
-
-        this.setState({
-            data: json,
-            filename,
-            status: null,
-        });
+        try {
+            const data = await toWorker('exportLeague', objectStores);
+            const filename = genFilename(data) + (compressed ? '.gz' : '');
+            const blob = await PortableSave.encodeLeague(data, compressed);
+            this.setState({data: blob, filename, status: null, generating: false});
+        } catch (error) {
+            this.setState({data: null, filename: null, generating: false,
+                status: <span className="text-danger">{error.message || String(error)}</span>});
+        }
     }
 
     render() {
@@ -163,10 +168,18 @@ class ExportLeague extends React.Component {
             <form onSubmit={this.handleSubmit}>
                 {categories.map(cat => <div key={cat.name} className="checkbox">
                     <label>
-                        <input type="checkbox" value={cat.objectStores} defaultChecked={cat.checked} /> {cat.name}
+                        <input type="checkbox" value={cat.objectStores} defaultChecked={cat.checked} disabled={this.state.generating} /> {cat.name}
                         <p className="help-block">{cat.desc}</p>
                     </label>
                 </div>)}
+                <div className="form-group">
+                    <label htmlFor="career-export-format">File format</label>
+                    <select id="career-export-format" className="form-control" value={this.state.compressed ? 'gzip' : 'json'} disabled={this.state.generating} onChange={e => this.setState({compressed: e.target.value === 'gzip'})}>
+                        <option value="gzip" disabled={!PortableSave.gzipAvailable()}>Compressed JSON (.json.gz) — recommended</option>
+                        <option value="json">Uncompressed JSON (.json) — editors and older builds</option>
+                    </select>
+                    <p className="help-block">Compression preserves all selected data. Leave champion data intact for career backups.</p>
+                </div>
                 <button type="submit" className="btn btn-primary" disabled={this.state.generating}>Export League</button>
             </form>
 
@@ -174,7 +187,7 @@ class ExportLeague extends React.Component {
                 <DownloadDataLink
                     data={this.state.data}
                     downloadText="Download Exported League File"
-                    mimeType="application/json"
+                    mimeType={this.state.data ? this.state.data.type : "application/json"}
                     filename={this.state.filename}
                     status={this.state.status}
                 />
