@@ -95,3 +95,29 @@ assert.equal(renamed.teams[0].region,'Seattle Sound');
 assert.deepEqual(renamed.players,two.players);
 assert.throws(()=>ctx.renameClubList(two,'EU','Seattle Sound\tSEA\nPortland Pines\tsea'),/appears more than once/);
 assert.throws(()=>ctx.renameClubList(two,'EU','One row\tONE'),/one row for each/);
+
+// The raw editor must produce the same files as the visual editor.
+ctx.addEventListener=()=>{};
+vm.runInContext(fs.readFileSync(path.join(dist,'builder.js'),'utf8'),ctx,{filename:'builder.js'});
+const baseline=ctx.starter();
+const changed=ctx.withRawSection(baseline,'options',JSON.stringify({...baseline.options,startingSeason:2030}));
+assert.equal(baseline.options.startingSeason,2026);
+assert.equal(ctx.outputFor(changed,'start').startingSeason,2030);
+if(game)newCareer(ctx.outputFor(changed,'start'));
+for(const key of ['teams','players','database','calendar','options']){
+  const data=ctx.jsonFor(baseline,key);
+  const roundTrip=ctx.withRawSection(baseline,key,JSON.stringify(data));
+  assert.deepEqual(ctx.jsonFor(roundTrip,key),data);
+}
+assert.throws(()=>ctx.withRawSection(baseline,'options','{"seed":'),/JSON|Unexpected|position/i);
+assert.throws(()=>ctx.withRawSection(baseline,'options',JSON.stringify({...baseline.options,startingSeason:0})),/startingSeason/);
+assert.throws(()=>ctx.withRawSection(baseline,'options',JSON.stringify({...baseline.options,database:{}})),/Unknown career setting/);
+assert.throws(()=>ctx.withRawSection(baseline,'teams','[]'),/organization|player/i);
+assert.throws(()=>ctx.withRawSection(baseline,'calendar','null'),/calendar object/);
+const calendarOnly=ctx.workspace(baseline.calendar);
+assert.equal(ctx.outputFor(calendarOnly,'calendar').name,baseline.calendar.name);
+assert.throws(()=>ctx.outputFor(calendarOnly,'database'),/roster/);
+assert.throws(()=>ctx.outputFor(empty,'start'),/separately/);
+const sources=run('Object.values(engineExcerpts).map(x=>typeof x.code)');
+assert(sources.length>=4&&sources.every(t=>t==='function'));
+console.log('Passed raw JSON round trips, invalid edit rejection, output validation and edited New Career import.');

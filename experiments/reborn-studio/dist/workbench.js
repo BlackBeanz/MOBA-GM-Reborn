@@ -37,10 +37,14 @@ function fixtures(){const p=profile(),teams=projectTeams(doc,p);requireValue(tea
  select.onchange=draw;draw();
 }
 function topology(){const p=profile();return p.leagueDesign||doc.legacy?.topology||Suite.topology(projectTeams(doc,p)||[]);}
-function applyStructure(design){StudioEcosystem.validateDesign(design);const next=copy(doc.calendar);const p=next.profiles[pi];p.leagueDesign=design;next.version=Engine.VERSION;for(const n of p.nodes.filter(n=>n.type==='roundRobin')){n.scope='division';n.conference=null;delete n.teamIds;}Engine.assertProject(next);if(doc.database||doc.preset)projectTeams({...doc,calendar:next},p);edit(()=>{doc.calendar=next;if(doc.legacy)doc.legacy.topology=copy(design);},'League structure updated');}
-function eraPage(){let d;try{d=topology();}catch{}
- return block('Season eras',table(['Profile','Years','Splits',''],doc.calendar.profiles.map((p,i)=>[e(p.name),e(p.from)+'–'+e(p.to),Engine.splitCount(p),button('choose-era',i===pi?'Selected':'Select',i===pi?'check':'calendar','plain',i)]))+'<div class="bar">'+button('era','Add split era','plus')+button('era-edit','Edit era','settings')+button('winter','Winter & First Stand','calendar')+'</div>')+
- block('Conferences & divisions',d?table(['Conference','Division','Tier','Clubs'],d.divisions.map(x=>[e(d.conferences.find(v=>v.cid===x.cid)?.name),e(x.name),e(d.tiers.find(v=>v.id===x.tier)?.name),d.teams.filter(t=>t.did===x.did).length]))+'<div class="bar">'+button('structure-data','Edit structure','layers')+'</div>':'<p>Attach a matching starting database to configure league membership.</p>')+
+function applyStructure(design, changeSchedules=true){StudioEcosystem.validateDesign(design);const next=copy(doc.calendar);const p=next.profiles[pi];p.leagueDesign=design;next.version=Engine.VERSION;if(changeSchedules)for(const n of p.nodes.filter(n=>n.type==='roundRobin')){n.scope='division';n.conference=null;delete n.teamIds;}Engine.assertProject(next);if(doc.database||doc.preset)projectTeams({...doc,calendar:next},p);edit(()=>{doc.calendar=next;if(doc.legacy)doc.legacy.topology=copy(design);},'League structure updated');}
+function eraPage(){
+return block('Season eras',table(['Profile','Years','Splits',''],doc.calendar.profiles.map((p,i)=>[e(p.name),e(p.from)+'–'+e(p.to),Engine.splitCount(p),button('choose-era',i===pi?'Selected':'Select',i===pi?'check':'calendar','plain',i)]))+'<div class="bar">'+button('era','Add split era','plus')+button('era-edit','Edit era','settings')+button('winter','Winter & First Stand','calendar')+'</div>');
+}
+function leaguePage(){
+ let d;try{d=topology();}catch{}
+ const picker=doc.calendar.profiles.length>1?'<div class="era-picker">'+selectMenu('league-era','Season era',doc.calendar.profiles.map((p,i)=>[i,p.name]),pi)+'</div>':'';
+ return picker+ block('Conferences & divisions',d?table(['Conference','Division','Tier','Clubs',''],d.divisions.map(x=>[e(d.conferences.find(v=>v.cid===x.cid)?.name),e(x.name),e(d.tiers.find(v=>v.id===x.tier)?.name),d.teams.filter(t=>t.did===x.did).length,button('edit-division','Edit','','plain',x.did)]))+'<div class="bar">'+button('add-division','Add division','plus')+button('structure-data','Structure JSON','code')+'</div>':'<p>Attach a matching starting database to configure league membership.</p>')+
  (d?block('Promotion & relegation',(d.movement.length?table(['Upper division','Lower division','Slots','Decided by'],d.movement.map(x=>[e(d.divisions.find(v=>v.did===x.upper)?.name),e(d.divisions.find(v=>v.did===x.lower)?.name),e(x.slots),e(x.competitionId||'League standings')])):'<p>No division exchanges are configured in this era.</p>')+'<div class="bar">'+button('movement','Edit movement rules','settings')+'</div>'):'')+
  (doc.legacy?block('Imported suite assets','<div class="bar">'+button('suite-bracket','Open bracket draft','bracket')+button('suite-eras','Structure snapshots','layers')+button('suite-assets','Template library','grid')+'</div>'):'');
 }
@@ -79,7 +83,7 @@ function addRecord() {
  },'Add player');
 }
 function templatesPage(){const list=[{id:'starter',name:'North American Circuit',tag:'Studio starter',teams:10,splits:1,description:'Four playoff seeds, two semifinals and a third-place series.'},...Presets.presets];return '<div class="cards">'+list.map(t=>'<button class="card" data-a="template" data-v="'+e(t.id)+'"><span class="tile green">'+icon(t.splits===1?'bracket':'graph',22)+'</span><small>'+e(t.tag)+'</small><h3>'+e(t.name)+'</h3><p>'+e(t.description)+'</p><span class="pill">'+t.teams+' clubs · '+t.splits+' split'+(t.splits===1?'':'s')+'</span></button>').join('')+'</div>';}
-function drawContent(){const html=section==='structure'?eraPage():section==='roster'?rosterPage():section==='rules'?rulePage():section==='archive'?careerPage():templatesPage();$('workspace').innerHTML='<div class="content">'+html+'</div>';if($('search'))$('search').oninput=ev=>{query=ev.target.value;recordPage=0;$('records').innerHTML=rosterTable();};}
+function drawContent(){const html=section==='structure'?leaguePage():section==='eras'?eraPage():section==='roster'?rosterPage():section==='rules'?rulePage():section==='archive'?careerPage():section==='builder'?builderPage():section==='source'?engineSourcePage():templatesPage();$('workspace').innerHTML='<div class="content">'+html+'</div>';if(section==='builder'||section==='source')bindBuilder();if($('search'))$('search').oninput=ev=>{query=ev.target.value;recordPage=0;$('records').innerHTML=rosterTable();};}
 function contentAction(a,v){switch(a){
  case 'cup-tools':tournamentMenu();break;case 'simulate':simulate();break;case 'qualification':qualification();break;case 'cup-settings':cupSettings();break;case 'add-stage':stageEditor();break;case 'apply-template':applyBracket();break;case 'fixtures':fixtures();break;
  case 'bracket-settings':{const b=graph();form('Bracket settings',field('Name','name',b.name,'text','required maxlength="100"')+field('Entrants','entrants',b.entrants,'number','min="2" max="256" required')+dropdown('Championship final','final',b.matches.map(m=>[m.id,m.name]),b.final),f=>edit(()=>{b.name=f.get('name').trim();b.entrants=Number(f.get('entrants'));b.final=f.get('final');syncBracket();},'Bracket settings updated'));break;}
@@ -89,6 +93,7 @@ function contentAction(a,v){switch(a){
  case 'choose-era':pi=Number(v);cid='';si=0;render();break;case 'era':addEra();break;
  case 'era-edit':{const p=profile();form('Edit era',field('Name','name',p.name,'text','required maxlength="100"')+field('First year','from',p.from,'number','min="1900" max="9999" required')+field('Last year','to',p.to,'number','min="1900" max="9999" required'),f=>{const next=copy(doc.calendar);Object.assign(next.profiles[pi],{name:f.get('name').trim(),from:Number(f.get('from')),to:Number(f.get('to'))});Engine.assertProject(next);edit(()=>doc.calendar=next);});break;}
  case 'winter':{const p=profile(),ts=projectTeams(doc,p);requireValue(p.mode==='double','Winter needs an international spring and summer base schedule.');const winter=p.winterDraft||Engine.makeWinterDraft(ts||[]);rawEdit('Winter split & First Stand',winter,x=>{Engine.validateWinterDraft(x);const next=copy(doc.calendar);Object.assign(next,{version:Engine.VERSION,modularOnly:true,winterRuntime:true,yearDriven:true});next.profiles[pi].winterDraft=x;Engine.assertPlayable(next);Engine.compileWinter(next.profiles[pi],ts);edit(()=>doc.calendar=next,'Winter rules updated');},'Set regional playoff fields, the invitational, and the management break before spring.');break;}
+ case 'edit-division': divisionDialog(Number(v));break;case 'add-division':newDivisionDialog();break;
  case 'structure-data':rawEdit('League structure',topology(),applyStructure,'Edit conferences, tiers, divisions and membership. Applying a structure uses division round robins in this era.');break;
  case 'movement':rawEdit('Promotion & relegation',topology().movement,x=>{const d=copy(topology());d.movement=x;applyStructure(d);},'Each rule links upper and lower division IDs, with slots and an optional competitionId.');break;
  case 'settings-for':cid=v;cupSettings();break;
@@ -98,4 +103,42 @@ function contentAction(a,v){switch(a){
  case 'suite-bracket':detached=true;showPage('graph');break;case 'suite-eras':rawEdit('Structure snapshots',doc.legacy.eras||[],x=>{StudioEcosystem.validateEras(x);edit(()=>doc.legacy.eras=x);});break;case 'suite-assets':rawEdit('Template library',doc.legacy.library||[],x=>{requireValue(Array.isArray(x),'Expected a list');edit(()=>doc.legacy.library=x);});break;
  default:careerAction(a,v);
 }}
-document.addEventListener('change',ev=>{const el=ev.target,k=el.name;if(section!=='rules'||!k||el.closest('dialog'))return;if(!el.checkValidity()){render();notify('Enter a value within the displayed range.');return;}try{edit(()=>{const num=Number(el.value);if(k==='year')doc.options.startingSeason=num;if(k==='seed')doc.options.seed=num;if(k==='fa')doc.options.freeAgentsPerRegion=num;if(k==='fill')doc.options.fillReserves=el.checked;if(k.startsWith('knob-')){doc.calendar.matchTuning??={};doc.calendar.matchTuning.default??={};doc.calendar.matchTuning.default[k.slice(5)]=num;Engine.validateMatchTuning(doc.calendar.matchTuning);}});}catch(err){notify(err.message);}});
+document.addEventListener('change',ev=>{const el=ev.target,k=el.name;if(k==='league-era' && section==='structure'){pi=Number(el.value);cid='';si=0;render();return;}if(section!=='rules'||!k||el.closest('dialog'))return;if(!el.checkValidity()){render();notify('Enter a value within the displayed range.');return;}try{edit(()=>{const num=Number(el.value);if(k==='year')doc.options.startingSeason=num;if(k==='seed')doc.options.seed=num;if(k==='fa')doc.options.freeAgentsPerRegion=num;if(k==='fill')doc.options.fillReserves=el.checked;if(k.startsWith('knob-')){doc.calendar.matchTuning??={};doc.calendar.matchTuning.default??={};doc.calendar.matchTuning.default[k.slice(5)]=num;Engine.validateMatchTuning(doc.calendar.matchTuning);}});}catch(err){notify(err.message);}});
+
+function divisionDialog(did) {
+ const design=copy(topology());
+ const division=design.divisions.find(row=>row.did===did);
+ const conf=design.conferences.find(row=>row.cid===division.cid);
+ form('Edit division','<div class="fields">'+field('Conference name','confName',conf.name,'text','required maxlength="100"')+
+   field('Conference code','code',conf.code,'text','required maxlength="32"')+field('Division name','name',division.name,'text','required maxlength="100"')+
+   dropdown('Tier','tier',design.tiers.map(t=>[t.id,t.name]),division.tier)+'</div>',f=>{
+   division.name=f.get('name').trim();division.tier=Number(f.get('tier'));
+   conf.name=f.get('confName').trim();conf.code=f.get('code').trim();
+   applyStructure(design,false);
+ },'Save division');
+}
+function newDivisionDialog() {
+ const design=copy(topology());
+ const candidates=design.divisions.filter(div=>design.teams.filter(t=>t.did===div.did).length>=4);
+ requireValue(candidates.length,'A division needs at least four clubs to split into two divisions of at least two.');
+ form('Add division',dropdown('Split an existing division','parent',candidates.map(d=>[d.did,d.name]),candidates[0].did)+
+   '<div class="fields">'+field('New division name','name','','text','required maxlength="100"')+dropdown('Tier','tier',design.tiers.map(t=>[t.id,t.name]),candidates[0].tier)+'</div>'+
+   '<fieldset class="club-picks"><legend>Clubs moving to the new division</legend><div id="division-clubs"></div></fieldset>'+
+   '<p class="form-note">Keep at least two clubs in each division. This era will schedule regular-season round robins by division.</p>',f=>{
+     const parent=candidates.find(d=>d.did===Number(f.get('parent')));
+     const members=design.teams.filter(t=>t.did===parent.did);
+     const selected=new Set(f.getAll('member').map(Number));
+     requireValue(selected.size>=2 && members.length-selected.size>=2,'Select at least two clubs and leave at least two in the original division.');
+     const next=copy(design),did=Suite.nextId(next.divisions,'did');
+     next.divisions.push({did,cid:parent.cid,tier:Number(f.get('tier')),name:f.get('name').trim()});
+     for(const team of next.teams)if(selected.has(team.tid))team.did=did;
+     applyStructure(next);
+   },'Create division');
+ const selector=$('form').elements.parent;
+ const draw=()=>{
+   const div=candidates.find(d=>d.did===Number(selector.value));
+   $('form').elements.tier.value=String(div.tier);
+   $('division-clubs').innerHTML=design.teams.filter(t=>t.did===div.did).map(t=>'<label><input type="checkbox" name="member" value="'+t.tid+'">'+e(doc.database?.teams.find(x=>x.tid===t.tid)?.region||t.name)+'</label>').join('');
+ };
+ selector.onchange=draw;draw();
+}

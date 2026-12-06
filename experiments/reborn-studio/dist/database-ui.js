@@ -85,7 +85,7 @@ function rosterPage() {
   const history='<div class="db-history">'+ib('undo','Undo last change','undo',!undo.length)+ib('redo','Redo change','redo',!redo.length)+'</div>';
   const manager='<section class="db-manager">'+'<div class="db-toprow">'+rosterTabBar(d)+history+'</div><div class="db-toolbar">'+field('Search '+(dbTab==='teams'?'clubs':'players'),'search',query,'search','id="search" placeholder="Name, code or region"')+filter+
     '<div class="db-tools">'+(dbTab==='teams'&&d.teams.length?button('club-list','Edit club list','layers'):'')+button('add-record',dbTab==='teams'?'Add club':'Add player','plus','btn')+'</div></div><div id="records">'+rosterTable(clubs)+'</div></section>';
-  const actions='<section class="db-actions"><div><h3>Lineup tools</h3><p>'+ (gaps?gaps+' club'+(gaps===1?' needs':'s need')+' at least one starting role.':'Every club has all five starting roles.')+'</p>'+ (gaps?button('db-fill','Fill missing roles','users'):'')+'</div><div><h3>Export database</h3><p>'+(shape?'Check club eligibility and the calendar before starting a career.':'Custom club counts support separate starting database and calendar exports.')+'</p><div class="db-tools">'+button('savefile','Save database','download','btn','database')+(shape?button('db-review','Review career start','play','btn'):button('db-calendar','Review calendar','calendar'))+'</div></div></section>';
+  const actions='<section class="db-actions"><div><h3>Lineup tools</h3><p>'+ (gaps?gaps+' club'+(gaps===1?' needs':'s need')+' at least one starting role.':'Every club has all five starting roles.')+'</p>'+ (gaps?button('db-fill','Fill missing roles','users'):'')+'</div><div><h3>Build a file</h3><p>'+(shape?'Review the project and build a New Career start.':'Save the starting database or build a separate calendar for this club layout.')+'</p>'+button('open-builder','Open database builder','code')+'</div></section>';
   return summary+manager+actions;
 }
 
@@ -114,14 +114,6 @@ function rosterTable(clubs=lineupIndex(doc.database)) {
   return gapNote+html+footer;
 }
 
-function reviewCareerStart(calendarOnly=false) {
-  const checks=checkWorkspace(doc,!calendarOnly);
-  const good=checks.every(row=>row.ok);
-  validation=checks;
-  modal(calendarOnly?'Review calendar':'Review career start',validationBody()+'<footer>'+button('close','Close')+(good?button('savefile',calendarOnly?'Export calendar':'Export career start','download','btn primary',calendarOnly?'calendar':'start'):'')+'</footer><div class="error" role="alert"></div>');
-  validation=null;
-}
-
 function databaseAction(action,value) {
   switch (action) {
     case 'club-list': clubListDialog();break;
@@ -135,8 +127,6 @@ function databaseAction(action,value) {
       const added=next.players.length-doc.database.players.length;
       edit(()=>doc.database=next,'Added '+added+' missing starters');break;
     }
-    case 'db-review': reviewCareerStart();break;
-    case 'db-calendar': reviewCareerStart(true);break;
     case 'db-prev': case 'db-next': recordPage+=action==='db-next'?1:-1;$('records').innerHTML=rosterTable();break;
     default: return false;
   }

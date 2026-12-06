@@ -22,5 +22,4 @@ function careerAction(action,v){
  if(action==='career-cost'){const d=career.attrs.divs.find(d=>d.did===Number(v));requireValue(d,'Unknown division');form('Division operating cost',field('Annual cost for '+d.name,'cost',d.studioOperatingCost??'','number','min="0" max="100000000" step="1" placeholder="Tier default"')+'<p class="muted">Leave blank to use the tier default. Export an edited save to keep this change.</p>',f=>{const v=f.get('cost');if(v==='')delete d.studioOperatingCost;else d.studioOperatingCost=Number(v);career.dirty=true;render();},'Apply to save copy');}
 }
 $('career-file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{requireValue(f.size<200e6,'Choose a career export smaller than 200 MB.');inspectCareer(JSON.parse((await f.text()).replace(/^\uFEFF/,'')),f.name);}catch(err){notify(err.message);}ev.target.value='';};
-pages.archive=['layers','Career inspector'];
-render();if(initialIssue)notify(initialIssue);else persist();
+loadStudioRoute();if(initialIssue)notify(initialIssue);else persist();

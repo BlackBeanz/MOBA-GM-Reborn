@@ -12,8 +12,33 @@ const block=(title,html)=>'<section class="panel"><h2>'+e(title)+'</h2>'+html+'<
 const rowButton=(a,v,title,desc,i)=>'<button class="rowbtn" data-a="'+a+'" data-v="'+e(v)+'"><span class="tile">'+icon(i,21)+'</span><span><b>'+e(title)+'</b><small>'+e(desc)+'</small></span>'+icon('chev',14)+'</button>';
 const KEY='mobagm.reborn.studio.workspace.v1';let doc,failedSave=false,initialIssue='';
 try{const raw=localStorage.getItem(KEY);doc=raw?importStudio(JSON.parse(raw)):starter();}catch(err){doc=starter();initialIssue='Could not restore the local workspace. Import a workspace backup to recover it.';}
-let section='roster',pi=0,cid='',si=0,selection='m1',detached=false,menuOpen=false,dbTab='teams',query='',validation=null,expanded=false,undo=[],redo=[],submitFn=null,timer;
-const pages={graph:['graph','Competition graph'],calendar:['calendar','Season calendar'],structure:['layers','League structure'],roster:['database','Database builder'],rules:['settings','Project rules'],templates:['grid','Templates']};
+let section='calendar',pi=0,cid='',si=0,selection=null,detached=false,menuOpen=false,dbTab='teams',query='',validation=null,expanded=false,undo=[],redo=[],submitFn=null,timer;
+const studioPages = [
+ {id:'competition', title:'Competition & calendar', icon:'graph', views:{calendar:'Season calendar',graph:'Competition graph',eras:'Season eras',templates:'Templates'}},
+ {id:'league', title:'League structure & rosters', icon:'layers', views:{structure:'League structure',roster:'Roster editor'}},
+ {id:'rules', title:'Project rules', icon:'settings', views:{rules:'Project rules'}},
+ {id:'database', title:'Database builder', icon:'database', views:{builder:'Project JSON',source:'Engine source',archive:'Career inspector'}}
+];
+const lastView = new Map();
+function currentPage(){return studioPages.find(page=>Object.hasOwn(page.views,section));}
+function viewURL(page,view){
+ const first=Object.keys(page.views)[0];
+ return '#/'+page.id+(view===first?'':'/'+view);
+}
+function readStudioRoute(){
+ const parts=location.hash.slice(2).split('/');
+ const page=location.hash.startsWith('#/')&&studioPages.find(p=>p.id===parts[0]);
+ const view=page&&parts.length===2&&Object.hasOwn(page.views,parts[1])?parts[1]:Object.keys((page||studioPages[0]).views)[0];
+ return view;
+}
+function loadStudioRoute(){
+ section=readStudioRoute();
+ const hash=viewURL(currentPage(),section);
+ if(location.hash!==hash)history.replaceState(null,'',hash);
+ selection=null;viewKey='';armed=null;menuOpen=false;
+ render();
+}
+window.addEventListener('hashchange',loadStudioRoute);
 const profile=()=>doc.calendar.profiles[Math.max(0,Math.min(pi,doc.calendar.profiles.length-1))];
 const cups=()=>profile().nodes.filter(n=>n.extraTournament);
 function rule(){const n=cups().find(n=>n.id===cid)||cups()[0];if(!n)return null;cid=n.id;return n.extraTournament;}
@@ -26,33 +51,50 @@ function saveLabel(){$('saved').innerHTML=icon(failedSave?'warn':'save',16)+(fai
 function notify(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4800);}
 function edit(fn,msg,refit=false){const before=copy(doc);try{fn();undo.push(before);if(undo.length>30)undo.shift();redo=[];armed=null;validation=null;if(refit)viewKey='';render();persist();if(msg)notify(msg);}catch(err){doc=before;render();throw err;}}
 function restore(back){const a=back?undo:redo,b=back?redo:undo;if(!a.length)return;b.push(copy(doc));doc=a.pop();reset();persist();render();}
-function reset(){clubFilter='';query='';recordPage=0;pi=0;cid='';si=0;selection=null;detached=false;viewKey='';validation=null;armed=null;}
+function reset(){invalidateRawContext();clubFilter='';query='';recordPage=0;pi=0;cid='';si=0;selection=null;detached=false;viewKey='';validation=null;armed=null;}
 function showPage(page){section=page;selection=null;viewKey='';armed=null;menuOpen=false;render();}
 function modal(title,html,callback=null){$('dialog-title').textContent=title;$('dialog-body').innerHTML=html;submitFn=callback;if(!$('dialog').open)$('dialog').showModal();}
 function closeModal(){$('dialog').close();submitFn=null;}
 function form(title,html,callback,label='Apply changes'){modal(title,'<form id="form">'+html+'<div class="error" role="alert"></div><footer>'+button('close','Cancel')+'<button type="submit" class="btn primary">'+e(label)+'</button></footer></form>',callback);}
 function rawEdit(title,value,callback,tip=''){form(title,(tip?'<p class="intro">'+e(tip)+'</p>':'')+'<textarea class="json" name="json" aria-label="'+e(title)+'" spellcheck="false">'+e(JSON.stringify(value,null,2))+'</textarea>',f=>callback(JSON.parse(f.get('json'))));}
 function saveFile(name,data,mime='application/json'){const url=URL.createObjectURL(new Blob([mime==='application/json'?JSON.stringify(data,null,2):data],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
-function exportMenu(){modal('Export project',rowButton('savefile','workspace','Studio workspace','All editable nodes, layouts, rules and rosters.','layers')+rowButton('savefile','calendar','Playable calendar','Import as a custom competition project in New Career.','calendar')+rowButton('savefile','start','Compiled career start','The calendar and starting roster together for New Career.','play')+(doc.database?rowButton('savefile','database','Starting database','Organizations, players and generation inputs.','database'):'')+(doc.legacy?rowButton('savefile','suite','Studio editing suite','Return your calendar and bracket to the original suite.','box'):'')+'<div class="error" role="alert"></div>');}
 function validationBody(){validation??=checkWorkspace(doc);return validation.map(x=>'<div class="checkrow '+(!x.ok?'bad':'')+'">'+icon(x.ok?'shield':'warn')+'<div><b>'+e(x.name)+'</b><small>'+e(x.detail)+'</small></div></div>').join('');}
-function nav(key){const [i,t]=pages[key];return '<button class="nav '+(section===key?'sel':'')+'" data-a="nav" data-v="'+key+'" title="'+e(t)+'">'+icon(i)+'<span>'+e(t)+'</span></button>';}
+function primaryNav(page,active) {
+ const selected=page===active;
+ return '<button type="button" class="nav '+(selected?'sel':'')+'" data-a="main-page" data-v="'+page.id+'" '+(selected?'aria-current="page"':'')+' aria-label="'+e(page.title)+'" title="'+e(page.title)+'">'+icon(page.icon)+'<span>'+e(page.title)+'</span></button>';
+}
 function render(){
+ const page=currentPage();
+ const hash=viewURL(page,section);
+ if(location.hash!==hash)history.pushState(null,'',hash);
+ lastView.set(page.id,section);
  $('rail').className='rail'+(menuOpen?' opened':'');
- $('rail').innerHTML='<div class="kicker">Active project</div><button class="project" data-a="project"><span class="tile green">'+icon('box',21)+'</span><span><b>'+e(doc.calendar.name)+'</b><small>'+e(doc.options.startingSeason)+' SEASON</small></span></button><div class="kicker">Workspace</div><nav>'+['roster','graph','calendar','structure','rules'].map(nav).join('')+'</nav><hr><div class="kicker">Library</div>' +nav('templates')+nav('archive')+'<div class="railfoot"><button data-a="help" title="Editor guide" class="nav">'+icon('help')+'<span>Editor guide</span></button><div class="version">REBORN STUDIO <span>v1.1</span></div></div>';
- const graphView=section==='graph'||section==='calendar',context=section==='graph'?(detached?'Suite bracket':rule()?.name||profile().name):section==='calendar'?profile().name:pages[section][1];
- $('head').innerHTML='<div><div class="crumb"><button class="mobilemenu" data-a="mobilemenu" aria-label="Open navigation">'+icon('menu')+'</button>'+icon('folder',14)+e(doc.calendar.name)+icon('chev',11)+e(context)+'</div><h1>'+pages[section][1]+'</h1></div><div class="actions">'+(section==='roster'?button('db-import','Import roster','upload')+button('new-db','Create database','plus','btn primary'):section==='templates'?button('import','Import file','upload'):section==='archive'?button('career-load','Open league JSON','upload'):button('validate','Validate','shield'))+(graphView?button('add','Add node','plus','btn primary'):'')+'</div>';
- if(graphView)drawEditor();else drawContent();saveLabel();
+ $('rail').innerHTML='<div class="kicker">Active project</div><button class="project" data-a="project"><span class="tile green">'+icon('box',21)+'</span><span><b>'+e(doc.calendar.name)+'</b><small>'+e(doc.options.startingSeason)+' SEASON</small></span></button><div class="kicker">Workspace</div><nav aria-label="Studio pages">'+studioPages.map(p=>primaryNav(p,page)).join('')+'</nav><div class="railfoot"><button data-a="help" aria-label="Editor guide" title="Editor guide" class="nav">'+icon('help')+'<span>Editor guide</span></button><div class="version">REBORN STUDIO <span>v1.2</span></div></div>';
+ const graphView=section==='graph'||section==='calendar';
+ let actions='';
+ if(graphView)actions=button('validate','Validate','shield')+button('add','Add node','plus','btn primary');
+ else if(section==='structure'||section==='rules'||section==='eras') actions=button('validate','Validate','shield');
+ else if(section==='roster') actions=button('db-import','Import roster','upload')+button('new-db','Create database','plus','btn primary');
+ else if(section==='templates') actions=button('import','Import file','upload');
+ else if(section==='archive') actions=button('career-load','Open league JSON','upload');
+ else if(section==='builder') actions=button('new-db','Create database','plus');
+ const views=Object.entries(page.views);
+ $('head').innerHTML='<div><div class="crumb"><button class="mobilemenu" data-a="mobilemenu" aria-label="Open navigation" aria-expanded="'+menuOpen+'">'+icon('menu')+'</button>'+icon('folder',14)+e(doc.calendar.name)+'</div><h1>'+e(page.title)+'</h1></div><div class="actions">'+actions+'</div>';
+ $('view-nav').hidden=views.length===1;
+ $('view-nav').innerHTML=views.length===1?'':views.map(([view,label])=>'<button type="button" data-a="nav" data-v="'+view+'" '+(view===section?'aria-current="location"':'')+'>'+e(label)+'</button>').join('');
+ if(graphView)drawEditor();else drawContent();
+ saveLabel();
 }
 function projectSettings(){form('Project settings',field('Project name','name',doc.calendar.name,'text','required maxlength="100"')+field('Starting season','year',doc.options.startingSeason,'number','required min="1900" max="9999"'),f=>{const s=f.get('name').trim();requireValue(s,'Enter a project name');edit(()=>{doc.calendar.name=s;doc.options.startingSeason=Number(f.get('year'));});});}
 document.addEventListener('submit',ev=>{if(ev.target.id!=='form')return;ev.preventDefault();try{const submitted=submitFn;submitted(new FormData(ev.target));if(submitFn===submitted)closeModal();}catch(err){ev.target.querySelector('.error').textContent=err.message;}});
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v;try{switch(a){
- case 'mobilemenu':menuOpen=!menuOpen;render();break;case 'nav':showPage(v);break;case 'import':$('file').click();break;case 'export':exportMenu();break;case 'close':closeModal();break;case 'project':projectSettings();break;
- case 'savefile':{const data=v==='workspace'?doc:v==='database'?doc.database:v==='suite'?{...doc.legacy,calendar:doc.calendar}:exportGame(doc,v);saveFile(((v==='database'?doc.database.name:doc.calendar.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')||'studio')+'-'+v+'.json',data);closeModal();notify('Exported '+v+' JSON');break;}
+ case 'main-page':{const page=studioPages.find(p=>p.id===v);showPage(lastView.get(v)||Object.keys(page.views)[0]);break;}
+ case 'mobilemenu':menuOpen=!menuOpen;render();break;case 'nav':showPage(v);break;case 'import':$('file').click();break;case 'export':openBuildOutput();break;case 'close':closeModal();break;case 'project':projectSettings();break;
  case 'undo':restore(true);break;case 'redo':restore(false);break;
  case 'validate':validation=checkWorkspace(doc);expanded=true;if(['calendar','graph'].includes(section)){render();document.querySelector('.console')?.scrollIntoView({block:'nearest'});}else modal('Project validation',validationBody());break;
  case 'console':expanded=!expanded;render();break;
- case 'help':modal('Editor guide','<ul class="guide"><li>Choose Create database to set a league layout and generate starters. Use Lineup beside any club to edit its players.</li><li>Drag a node to move it. Use the hand tool to pan, or fit the graph with the frame icon.</li><li>Connect a colored output to a series input. The inspector also lets you choose seed, winner and loser sources.</li><li>Open the season calendar to edit schedules and select a competition.</li><li>Validate before exporting. Use a playable calendar or compiled start in New Career.</li><li>Changes save in this browser. Export a Studio workspace to keep a portable copy.</li></ul>');break;
- default:if(!databaseAction(a,v)&&!graphAction(a,v,el))contentAction(a,v,el);
+ case 'help':modal('Editor guide', '<ol class="guide"><li><b>Competition &amp; calendar</b> sets the season order and the brackets each competition runs. Select a championship node to open its graph.</li><li><b>League structure &amp; rosters</b> organizes conferences, divisions, clubs and players. The roster editor can generate missing starters.</li><li><b>Project rules</b> sets the starting season, player generation, match tuning and eligibility.</li><li><b>Database builder</b> lets you edit project JSON, inspect engine source, and validate the file you want to export. Save a workspace to resume editing on another device.</li></ol>' );break;
+ default:if(!builderAction(a,v)&&!databaseAction(a,v)&&!graphAction(a,v,el))contentAction(a,v,el);
  }}catch(err){const out=$('dialog').open&&$('dialog-body').querySelector('.error');if(out)out.textContent=err.message;else notify(err.message);}});
 $('file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{requireValue(f.size<=200e6,'Choose a file smaller than 200 MB');const data=JSON.parse((await f.text()).replace(/^\uFEFF/,''));if(!data.kind&&Array.isArray(data.teams)&&Array.isArray(data.players)){legacyImportDialog(data,f.name);return;}if(data.kind==='mobagm-starting-database'){reviewStudioDatabase(data);return;}const next=importStudio(data,doc);edit(()=>{doc=next;reset();section=data.kind==='mobagm-starting-database'?'roster':'graph';},'Imported '+f.name,true);}catch(err){notify(err.message);}finally{ev.target.value='';}};
 document.addEventListener('keydown',ev=>{if($('dialog').open||ev.target.closest('input,textarea,select'))return;if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();restore(!ev.shiftKey);}if(ev.key==='Escape'){armed=null;menuOpen=false;render();}});
