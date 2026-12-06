@@ -5,6 +5,7 @@ import {buildFastReplay} from './fastReplay.mjs';
 import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 import {simulateMatchState,allocateGold,MATCH_ENGINE_VERSION} from './matchEngine.mjs';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Specialization from '../../common/championSpecialization.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import {playerAttributes,v3CombatWeights} from './matchAttributes.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
@@ -26,7 +27,9 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const pickScore=(t,p,row)=>{
         const pl=teams[t].player[p];
         const skill=mastery(pl,skills[t][p].get(row.champion));
-        return skill/100+num(row.rank,.5)*1.5+draftEdge(pool.byName.get(row.champion),picks[t],picks[1-t])*.75;
+        const c=pool.byName.get(row.champion);
+        const modern=game.matchEngineVersion===MATCH_ENGINE_VERSION&&!!Specialization.identity(c);
+        return skill/100*(modern?1.35:1)+num(row.rank,.5)*1.5+draftEdge(c,picks[t],picks[1-t])*.75+(modern?Specialization.draftFit(pl,c,picks[t]):0);
     };
     // Reserve player slots for existing manual picks, including partially completed drafts.
     const manualSlots=[new Set(),new Set()];
@@ -63,7 +66,13 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p,i),picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])),v3&&p.roleProficiency?Playstyle.rolePenalty(p.roleProficiency,p.pos,roles[i]):undefined)));
+    if(v3)for(let t=0;t<2;t++)for(let i=0;i<5;i++){const p=teams[t].player[i];power[t][i]+=Specialization.specialization(effective(p,i),picks[t][i],mastery(p,skills[t][i].get(p.stat.champPicked)));}
     const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
+    if(v3&&picks.every(row=>row.every(c=>Specialization.identity(c)))){
+        const curves=picks.map(Specialization.composition);
+        // Each team's composition is expressed as stage control, not permanent OVR.
+        for(const [i,key] of ['early','mid','late'].entries())tactics[key]=(tactics[key]??0)+curves[0][i]-curves[1][i];
+    }
     const state=v3?simulateMatchState({teams,power,picks,tactics,tuning:game.matchTuning},rng):null;
     const stages=state||resolveStages(power,picks,rng,tactics);
     const {winner,early,mid,late,base}=stages, loser=1-winner;
