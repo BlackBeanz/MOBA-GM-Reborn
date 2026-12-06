@@ -12,7 +12,7 @@ import {playerAttributes,v3CombatWeights} from './matchAttributes.mjs';
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
     const byName = new Map(champions.map(({name,nameReal,hid,role,lane,ratings}) => [name,{name,nameReal,hid,role,lane,ratings: {early:ratings?.early,mid:ratings?.mid,late:ratings?.late,counter:ratings?.counter,synergy:ratings?.synergy}}]));
-    const rows = patch.filter(r => byName.has(r.champion) && Number.isInteger(r.cpid)).map(({champion,cpid,rank,role})=>({champion,cpid,rank,role}));
+    const rows = patch.filter(r => byName.has(r.champion) && Number.isInteger(r.cpid)).map(({champion,cpid,rank,role,metaVersion})=>({champion,cpid,rank,role,metaVersion}));
     const byRole = new Map(roles.map(role => [role,rows.filter(r => roleFit(r.role,role))]));
     const byChampion=new Map();
     for(const row of rows){if(!byChampion.has(row.champion))byChampion.set(row.champion,[]);byChampion.get(row.champion).push(row);}
@@ -29,7 +29,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         const skill=mastery(pl,skills[t][p].get(row.champion));
         const c=pool.byName.get(row.champion);
         const modern=game.matchEngineVersion===MATCH_ENGINE_VERSION&&!!Specialization.identity(c);
-        return skill/100*(modern?1.35:1)+num(row.rank,.5)*1.5+draftEdge(c,picks[t],picks[1-t])*.75+(modern?Specialization.draftFit(pl,c,picks[t]):0);
+        return skill/100*(modern?1.35:1)+num(row.rank,.5)*(modern&&row.metaVersion===1?3:1.5)+draftEdge(c,picks[t],picks[1-t])*.75+(modern?Specialization.draftFit(pl,c,picks[t]):0);
     };
     // Reserve player slots for existing manual picks, including partially completed drafts.
     const manualSlots=[new Set(),new Set()];
@@ -46,6 +46,25 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         if(pick && p===undefined) p=[0,1,2,3,4].find(i=>!assigned[t].has(i)&&!manualSlots[t].has(i)) ?? [0,1,2,3,4].find(i=>!assigned[t].has(i));
         if(!pick) p=(num(d.draft.round,1)-1)%5;
         if(p===undefined)throw Error(`Too many picks for team ${teams[t].id}`);
+        // Target the opponent's most costly-to-lose comfort/meta pick, across
+        // their remaining roles. Never ban an already reserved manual pick.
+        if(!row&&!pick&&game.matchEngineVersion===MATCH_ENGINE_VERSION){
+            let threat=-Infinity;
+            for(let slot=0;slot<5;slot++){
+                if(assigned[target].has(slot))continue;
+                let first,firstScore=-Infinity,second=-Infinity;
+                for(const candidate of pool.byRole.get(roles[slot])||[]){
+                    if(used.has(candidate.champion)||reserved.has(candidate.champion)||!Specialization.identity(pool.byName.get(candidate.champion)))continue;
+                    const score=pickScore(target,slot,candidate);
+                    if(score>firstScore){second=firstScore;firstScore=score;first=candidate;}
+                    else if(score>second)second=score;
+                }
+                if(!first)continue;
+                const replacement=Number.isFinite(second)?clamp(firstScore-second,0,.4):.15;
+                const score=firstScore+1.5*replacement+rng()*.10;
+                if(score>threat){threat=score;row=first;p=slot;}
+            }
+        }
         if(!row){
             const role=roles[p];
             let candidates=(pool.byRole.get(role)||[]).filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
