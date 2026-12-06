@@ -19,7 +19,8 @@ import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
-import PatchModel from '../../common/championPatchModel.cjs';
+import {advanceChampionMeta} from './championMeta.mjs';
+import * as LegacyChampions from '../../data/championsLOL';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -228,6 +229,7 @@ async function newPhaseRegularSeason() {
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
+    await advanceChampionMeta(g,idb,league,PLAYER,split,LegacyChampions.champion);
     const teams = await idb.cache.teams.getAll();
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
@@ -820,6 +822,7 @@ async function newPhaseSecondHalf() {
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
     const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
+    await advanceChampionMeta(g,idb,league,PLAYER,split,LegacyChampions.champion);
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
 
 		await league.setGameAttributes({seasonSplit: split});
@@ -1067,12 +1070,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
 	////////////////////// Champion Patch Update
 
-	if (Talent.active(g)) {
-        if(Number(g.patchType)!==1){
-            const rows=await idb.cache.championPatch.getAll();
-            for(const row of PatchModel.advancePatch(rows,g.patchType))await idb.cache.championPatch.put(row);
-        }
-    } else if (g.patchType != 1) {
+	if (!Talent.active(g)&&g.patchType != 1) {
 	    const championPatch = await idb.cache.championPatch.getAll();
 		for (const cp of championPatch) {
 			 cp.rank = parseInt(cp.rank)
