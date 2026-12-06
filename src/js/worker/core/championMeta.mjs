@@ -1,8 +1,7 @@
 import Catalogue from '../../common/championCatalogue.cjs';
 import Meta from '../../common/championMeta.cjs';
-import * as Legacy from '../../data/championsLOL';
 // Called at the opening of a competitive split, never between maps of an event.
-export async function advanceChampionMeta(g,idb,league,PLAYER,split,legacy=Legacy.champion){
+export async function advanceChampionMeta(g,idb,league,PLAYER,split,legacy){
  if(g.studioProject?.matchEngineVersion!==3||Number(g.champType)!==0)return null;
  const key=g.season+':'+split;
  if(g.studioChampionMeta?.key===key)return null;
