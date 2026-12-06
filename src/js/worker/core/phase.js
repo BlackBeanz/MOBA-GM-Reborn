@@ -20,6 +20,7 @@ import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
 import {advanceChampionMeta} from './championMeta.mjs';
+import PatchModel from '../../common/championPatchModel.cjs';
 import * as LegacyChampions from '../../data/championsLOL';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
@@ -1070,7 +1071,9 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
 	////////////////////// Champion Patch Update
 
-	if (!Talent.active(g)&&g.patchType != 1) {
+	if(Talent.active(g)&&Number(g.champType)!==0){
+        if(Number(g.patchType)!==1){const rows=await idb.cache.championPatch.getAll();for(const row of PatchModel.advancePatch(rows,g.patchType))await idb.cache.championPatch.put(row);}
+    }else if (!Talent.active(g)&&g.patchType != 1) {
 	    const championPatch = await idb.cache.championPatch.getAll();
 		for (const cp of championPatch) {
 			 cp.rank = parseInt(cp.rank)
