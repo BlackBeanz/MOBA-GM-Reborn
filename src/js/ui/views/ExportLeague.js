@@ -45,7 +45,7 @@ const categories = [{
     desc: "Traded draft picks.",
     checked: true,
 }, {*/
-    objectStores: "trade,negotiations,gameAttributes,draftOrder,messages,events,playerFeats",
+    objectStores: "trade,negotiations,gameAttributes,draftOrder,draftPicks,messages,events,playerFeats",
     name: "Game State",
     desc: "Keep selected for a career backup.",
     checked: true,
@@ -61,44 +61,16 @@ function genFilename(data) {
 
     let filename = `MOBAGM_${leagueName.replace(/[^a-z0-9]/gi, '_')}_${g.season}_${g.PHASE_TEXT[g.phase].replace(/[^a-z0-9]/gi, '_')}`;
 
-    if (g.phase === g.PHASE.REGULAR_SEASON && data.hasOwnProperty("teams")) {
-        const season = data.teams[g.userTid].seasons[data.teams[g.userTid].seasons.length - 1];
-        filename += `_${season.won}-${season.lost}`;
+    if (g.phase === g.PHASE.REGULAR_SEASON && Array.isArray(data.teams)) {
+        const team = data.teams.find(t => t.tid === g.userTid);
+        const seasons = team && team.seasons;
+        const season = seasons && seasons[seasons.length - 1];
+        if (season) filename += `_${season.won}-${season.lost}`;
     }
 
-    if (g.phase === g.PHASE.MSI && data.hasOwnProperty("msiSeries")) {
-        // Most recent series info
-        const msiSeries = data.msiSeries[data.msiSeries.length - 1];
-        const rnd = msiSeries.currentRound;
-        filename += `_Round_${msiSeries.currentRound + 1}`;
-
-        // Find the latest playoff series with the user's team in it
-        const series = msiSeries.series;
-     /*   for (let i = 0; i < series[rnd].length; i++) {
-            if (series[rnd][i].home.tid === g.userTid) {
-                filename += `_${series[rnd][i].home.won}-${series[rnd][i].away.won}`;
-            } else if (series[rnd][i].away.tid === g.userTid) {
-                filename += `_${series[rnd][i].away.won}-${series[rnd][i].home.won}`;
-            }
-        }*/
-    }
-
-    if (g.phase === g.PHASE.PLAYOFFS && data.hasOwnProperty("playoffSeries")) {
-        // Most recent series info
-        const playoffSeries = data.playoffSeries[data.playoffSeries.length - 1];
-        const rnd = playoffSeries.currentRound;
-        filename += `_Round_${playoffSeries.currentRound + 1}`;
-
-        // Find the latest playoff series with the user's team in it
-        const series = playoffSeries.series;
-     /*   for (let i = 0; i < series[rnd].length; i++) {
-            if (series[rnd][i].home.tid === g.userTid) {
-                filename += `_${series[rnd][i].home.won}-${series[rnd][i].away.won}`;
-            } else if (series[rnd][i].away.tid === g.userTid) {
-                filename += `_${series[rnd][i].away.won}-${series[rnd][i].home.won}`;
-            }
-        }*/
-    }
+    const rounds = g.phase === g.PHASE.MSI ? data.msiSeries : g.phase === g.PHASE.PLAYOFFS ? data.playoffSeries : null;
+    const series = rounds && rounds[rounds.length - 1];
+    if (series && Number.isInteger(series.currentRound)) filename += `_Round_${series.currentRound + 1}`;
 
     return `${filename}.json`;
 }
@@ -133,7 +105,12 @@ class ExportLeague extends React.Component {
             .filter(input => input.type === 'checkbox' && input.checked)
             .map(input => input.value)
             .join(",")
-            .split(",");
+            .split(",").filter(Boolean);
+
+        if (!objectStores.length) {
+            this.setState({generating: false, status: <span className="text-danger">Select at least one data category.</span>});
+            return;
+        }
 
         // Can't export player stats without players
         if (objectStores.includes("playerStats") && !objectStores.includes("players")) {
