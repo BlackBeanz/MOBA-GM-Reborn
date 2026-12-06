@@ -2165,118 +2165,41 @@ console.log(randomizeRosters);*/
  * @return {Promise} Resolve to all the exported league data.
  */
 async function exportLeague(storesFull: string[]) {
-    // Always flush before export, so export is current!
-	console.log("got here");
+    // Always flush before export, so export is current.
     await idb.cache.flush();
-
-    const exportedLeague = {};
-
-
-
-
-    // Row from leagueStore in meta db.
-    // phaseText is needed if a phase is set in gameAttributes.
-    // name is only used for the file name of the exported roster file.
-	//console.log("got here");
-    exportedLeague.meta = {phaseText: local.phaseText, name: g.leagueName};
-//	console.log(stores);
-	let stores = [];
-	stores = storesFull.filter(e => e !== 'playerChampData'); // will remove 'playerChampData'
-
-	//	console.log("got here");
-    await Promise.all(stores.map(async (store) => {
+    const exportedLeague = {meta: {phaseText: local.phaseText, name: g.leagueName}};
+    const stores = storesFull.filter(e => e !== 'playerChampData');
+    await Promise.all(stores.map(async store => {
         exportedLeague[store] = await idb.league[store].getAll();
     }));
 
-	//console.log(storesFull);
-
-	  if (storesFull.includes("gameAttributes")) {
-			//console.log("got here");
-		//	console.log(exportedLeague);
-
-			for (let i = 0; i < exportedLeague.gameAttributes.length; i++) {
-			//	console.log(exportedLeague.gameAttributes[i]);
-			}
-	  }
-
-	//console.log("got here");
-    if (stores.includes('schedule')) {
-		for (let i = 0; i < exportedLeague.schedule.length; i++) {
-		//	console.log(exportedLeague.schedule[i]);
-		}
-	}
-		//console.log("got here");
-    // Move playerStats to players object, similar to old DB structure. Makes editing JSON output nicer.
-    if (stores.includes('playerStats')) {
-        for (let i = 0; i < exportedLeague.playerStats.length; i++) {
-            const pid = exportedLeague.playerStats[i].pid;
-            for (let j = 0; j < exportedLeague.players.length; j++) {
-                if (exportedLeague.players[j].pid === pid) {
-                    if (!exportedLeague.players[j].hasOwnProperty("stats")) {
-                        exportedLeague.players[j].stats = [];
-                    }
-                    exportedLeague.players[j].stats.push(exportedLeague.playerStats[i]);
-                    break;
-                }
-            }
+    // Preserve the exported legacy JSON shape, but group rows in linear time.
+    // Only attach rows with an existing owner, as in the original exporter.
+    const attach = (owners, records, key, field) => {
+        const byId = new Map(owners.map(owner => [owner[key], owner]));
+        for (const record of records) {
+            const owner = byId.get(record[key]);
+            if (!owner) continue;
+            if (!Object.prototype.hasOwnProperty.call(owner, field)) owner[field] = [];
+            owner[field].push(record);
         }
-
+    };
+    if (stores.includes('playerStats')) {
+        attach(exportedLeague.players, exportedLeague.playerStats, 'pid', 'stats');
         delete exportedLeague.playerStats;
     }
-
-	//playerChampData
-	//if (g.gameType == 7) {
-	if (storesFull.includes('playerChampData')) {
-		if (stores.includes('players')) {
-			console.log(exportedLeague.players.length);
-
-			for (let j = 0; j < exportedLeague.players.length; j++) {
-				delete exportedLeague.players[j].championsRnk;
-				delete exportedLeague.players[j].champions;
-				/*if (j<10) {
-					console.log(exportedLeague.players[j]);
-				}*/
-			}
-		}
-	} else {
-		if (stores.includes('players')) {
-		//	console.log(exportedLeague.players[0].championsRnk);
-		//	console.log(exportedLeague.players[0].champions);
-		}
-	}
-
-	console.log(exportedLeague);
+    if (storesFull.includes('playerChampData') && stores.includes('players')) {
+        for (const player of exportedLeague.players) {
+            delete player.championsRnk;
+            delete player.champions;
+        }
+    }
     if (stores.includes('teams')) {
-        for (let i = 0; i < exportedLeague.teamSeasons.length; i++) {
-            const tid = exportedLeague.teamSeasons[i].tid;
-            for (let j = 0; j < exportedLeague.teams.length; j++) {
-                if (exportedLeague.teams[j].tid === tid) {
-                    if (!exportedLeague.teams[j].hasOwnProperty("seasons")) {
-                        exportedLeague.teams[j].seasons = [];
-                    }
-                    exportedLeague.teams[j].seasons.push(exportedLeague.teamSeasons[i]);
-                    break;
-                }
-            }
-        }
-
-        for (let i = 0; i < exportedLeague.teamStats.length; i++) {
-            const tid = exportedLeague.teamStats[i].tid;
-            for (let j = 0; j < exportedLeague.teams.length; j++) {
-                if (exportedLeague.teams[j].tid === tid) {
-                    if (!exportedLeague.teams[j].hasOwnProperty("stats")) {
-                        exportedLeague.teams[j].stats = [];
-                    }
-                    exportedLeague.teams[j].stats.push(exportedLeague.teamStats[i]);
-                    break;
-                }
-            }
-        }
-
+        attach(exportedLeague.teams, exportedLeague.teamSeasons, 'tid', 'seasons');
+        attach(exportedLeague.teams, exportedLeague.teamStats, 'tid', 'stats');
         delete exportedLeague.teamSeasons;
         delete exportedLeague.teamStats;
     }
-console.log(exportedLeague);
     return exportedLeague;
 }
 
