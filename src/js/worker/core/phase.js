@@ -4,6 +4,7 @@ import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
+import ChampionTraining from '../../common/championTraining.cjs';
 import {organizationSettings,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
@@ -156,6 +157,7 @@ async function newPhasePreseason(conditions: Conditions) {
         }
         if(g.studioProject?.matchEngineVersion===3){
             experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
+            experience.championTrainingYear=g.season-1;
         }
         const extra=modularExperience.get(p.pid);
         if(extra){experience.games+=extra.games;for(const [role,games] of Object.entries(extra.roles))Playstyle.addRoleGames(experience.roles,role,games);for(const [champion,games] of extra.champions)experience.champions.set(champion,(experience.champions.get(champion)||0)+games);}
@@ -642,7 +644,27 @@ console.log(g.confs);
 
 // add newSeason (create schedule, but no new stats)
 
+// A split checkpoint consumes cumulative native and modular appearances, not
+// synthetic scrim results. The annual pass consumes only previously unseen credit.
+async function updateChampionTraining(){
+    if(!Talent.active(g))return;
+    const [champions,patch,players]=await Promise.all([idb.cache.champions.getAll(),idb.cache.championPatch.getAll(),idb.cache.players.indexGetAll('playersByTid',[PLAYER.FREE_AGENT,Infinity])]);
+    const targets=trainingChampionIds(champions,patch);
+    const extra=isModularOnly(g.studioProject)?Playstyle.competitionExperience(g.studioCareerLedger,g.season):new Map();
+    for(const p of players){
+        if(ChampionTraining.hasOverride(p))continue;
+        const history=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
+        const games=new Map();
+        for(const row of history)if(row.season===g.season)for(const c of row.championStats||[])if(c.champPicked)games.set(c.champPicked,(games.get(c.champPicked)||0)+(c.gp||0));
+        for(const [name,count] of extra.get(p.pid)?.champions||[])games.set(name,(games.get(name)||0)+count);
+        const training=Development.summary(p.developmentTraining,g.season);
+        const role=p.ratings?.at(-1)?.pos||p.pos;
+        if(ChampionTraining.advance(p,{year:g.season,games,training,focusIds:targets[role]||[]}))await idb.cache.players.put(p);
+    }
+}
+
 async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean = false) {
+    await updateChampionTraining();
     if(g.seasonSplit==='Winter'&&isModularOnly(g.studioProject)){
         await freeAgents.autoSign();
         await league.setGameAttributes({seasonSplit:'Spring'});
