@@ -5,13 +5,14 @@ import {buildFastReplay} from './fastReplay.mjs';
 import {pacingCombat,PACING_VERSION} from './pacingCombat.mjs';
 import {simulateMatchState,allocateGold,MATCH_ENGINE_VERSION} from './matchEngine.mjs';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Specialization from '../../common/championSpecialization.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import {playerAttributes,v3CombatWeights} from './matchAttributes.mjs';
 // Bounded aggregate simulation. No event/tick loops or shared mutable state.
 import {roles,clamp,num,roleFit,draftEdge,mastery,playerPower,resolveStages,combatWeights,weightedIndex} from './gameplay.mjs';
 export function createFastPool(champions, patch) {
     const byName = new Map(champions.map(({name,nameReal,hid,role,lane,ratings}) => [name,{name,nameReal,hid,role,lane,ratings: {early:ratings?.early,mid:ratings?.mid,late:ratings?.late,counter:ratings?.counter,synergy:ratings?.synergy}}]));
-    const rows = patch.filter(r => byName.has(r.champion) && Number.isInteger(r.cpid)).map(({champion,cpid,rank,role})=>({champion,cpid,rank,role}));
+    const rows = patch.filter(r => byName.has(r.champion) && Number.isInteger(r.cpid)).map(({champion,cpid,rank,role,metaVersion})=>({champion,cpid,rank,role,metaVersion}));
     const byRole = new Map(roles.map(role => [role,rows.filter(r => roleFit(r.role,role))]));
     const byChampion=new Map();
     for(const row of rows){if(!byChampion.has(row.champion))byChampion.set(row.champion,[]);byChampion.get(row.champion).push(row);}
@@ -26,7 +27,9 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const pickScore=(t,p,row)=>{
         const pl=teams[t].player[p];
         const skill=mastery(pl,skills[t][p].get(row.champion));
-        return skill/100+num(row.rank,.5)*1.5+draftEdge(pool.byName.get(row.champion),picks[t],picks[1-t])*.75;
+        const c=pool.byName.get(row.champion);
+        const modern=game.matchEngineVersion===MATCH_ENGINE_VERSION&&!!Specialization.identity(c);
+        return skill/100*(modern?1.35:1)+num(row.rank,.5)*(modern&&row.metaVersion===1?3:1.5)+draftEdge(c,picks[t],picks[1-t])*.75+(modern?Specialization.draftFit(pl,c,picks[t]):0);
     };
     // Reserve player slots for existing manual picks, including partially completed drafts.
     const manualSlots=[new Set(),new Set()];
@@ -43,12 +46,31 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         if(pick && p===undefined) p=[0,1,2,3,4].find(i=>!assigned[t].has(i)&&!manualSlots[t].has(i)) ?? [0,1,2,3,4].find(i=>!assigned[t].has(i));
         if(!pick) p=(num(d.draft.round,1)-1)%5;
         if(p===undefined)throw Error(`Too many picks for team ${teams[t].id}`);
+        // Target the opponent's most costly-to-lose comfort/meta pick, across
+        // their remaining roles. Never ban an already reserved manual pick.
+        if(!row&&!pick&&game.matchEngineVersion===MATCH_ENGINE_VERSION){
+            let threat=-Infinity;
+            for(let slot=0;slot<5;slot++){
+                if(assigned[target].has(slot))continue;
+                let first,firstScore=-Infinity,second=-Infinity;
+                for(const candidate of pool.byRole.get(roles[slot])||[]){
+                    if(used.has(candidate.champion)||reserved.has(candidate.champion)||!Specialization.identity(pool.byName.get(candidate.champion)))continue;
+                    const score=pickScore(target,slot,candidate);
+                    if(score>firstScore){second=firstScore;firstScore=score;first=candidate;}
+                    else if(score>second)second=score;
+                }
+                if(!first)continue;
+                const replacement=Number.isFinite(second)?clamp(firstScore-second,0,.4):.15;
+                const score=firstScore+1.5*replacement+rng()*.10;
+                if(score>threat){threat=score;row=first;p=slot;}
+            }
+        }
         if(!row){
             const role=roles[p];
             let candidates=(pool.byRole.get(role)||[]).filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
             if(!candidates.length)candidates=pool.rows.filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
             let best=-Infinity;
-            for(const r of candidates){const score=pickScore(target,p,r)+rng()*.14;if(score>best){best=score;row=r;}}
+            for(const r of candidates){const score=pickScore(target,p,r)+rng()*(game.matchEngineVersion===MATCH_ENGINE_VERSION ? .24 : .14);if(score>best){best=score;row=r;}}
         }
         if(!row)throw Error(`No available champion with patch data for match ${game.gid}`);
         const c=pool.byName.get(row.champion), pl=teams[target].player[p];
@@ -63,7 +85,14 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
     const power=teams.map((t,ti)=>t.player.slice(0,5).map((p,i)=>playerPower(effective(p,i),picks[ti][i],pickedRows[ti][i],i,
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])),v3&&p.roleProficiency?Playstyle.rolePenalty(p.roleProficiency,p.pos,roles[i]):undefined)));
-    const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
+    if(v3)for(let t=0;t<2;t++)for(let i=0;i<5;i++){const p=teams[t].player[i];power[t][i]+=Specialization.specialization(effective(p,i),picks[t][i],mastery(p,skills[t][i].get(p.stat.champPicked)));}
+    let tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
+    if(v3&&picks.every(row=>row.every(c=>Specialization.identity(c)))){
+        const curves=picks.map(Specialization.composition);
+        if(!tactics)tactics={fight:[1,1],carry:[0,0]};
+        // Each team's composition is expressed as stage control, not permanent OVR.
+        for(const [i,key] of ['early','mid','late'].entries())tactics[key]=(tactics[key]??0)+curves[0][i]-curves[1][i];
+    }
     const state=v3?simulateMatchState({teams,power,picks,tactics,tuning:game.matchTuning},rng):null;
     const stages=state||resolveStages(power,picks,rng,tactics);
     const {winner,early,mid,late,base}=stages, loser=1-winner;

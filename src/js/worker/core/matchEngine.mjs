@@ -29,8 +29,13 @@ export function simulateMatchState({teams,power,picks,tactics,tuning},rng){
  const behavior=behaviorRows.map(Playstyle.teamBehavior);
  const coaching=teams.map((t,i)=>Playstyle.coachingControl(t.player.slice(0,5),t.coachPlan,attributes[i]));
  const fight=(tactics?.fight||[1,1]).map((v,t)=>clamp(v*(1+.16*behavior[t].aggression+.06*behavior[t].risk-.06*behavior[t].objective),.6,1.5)),intensity=clamp(Math.exp(.23*normal(rng)-.02645)*mean(fight),.45,2.1);
- const noise=()=>normal(rng)*5.8*cfg.volatility*(tactics?.noise??1)*clamp(1+.22*mean(behavior.map(b=>b.risk)),.8,1.2)*clamp(1+(50-mean(attributes.flat().map(a=>a.consistency)))*.007,.65,1.35);
- const base=mean(power[0])-mean(power[1])+.6;
+ const noise=()=>normal(rng)*7.8*cfg.volatility*(tactics?.noise??1)*clamp(1+.22*mean(behavior.map(b=>b.risk)),.8,1.2)*clamp(1+(50-mean(attributes.flat().map(a=>a.consistency)))*.007,.65,1.35);
+ // A modest strength advantage must not become a near-certain win through repeated feedback.
+ // Diminishing returns to large effective-power gaps. Strong favorites stay strong,
+ // but repeatedly feeding an unbounded advantage into every stage erases upsets.
+ const base=18*Math.tanh((mean(power[0])-mean(power[1]))/22)+.6;
+ // Shared map-day execution persists across stages but is independent between maps.
+ const form=clamp(normal(rng)*4.8*cfg.volatility,-15,15);
  const stageKeys=['early','mid','late'];
  let elapsed=0,prior=0,minutes=0;
  for(let stage=0;stage<3;stage++){
@@ -39,7 +44,7 @@ export function simulateMatchState({teams,power,picks,tactics,tuning},rng){
   const composition=mean(picks[0].map(c=>clamp(Number(c?.ratings?.[key])||0,-.15,.15)))-mean(picks[1].map(c=>clamp(Number(c?.ratings?.[key])||0,-.15,.15)));
   const economy=clamp((gold[0]-gold[1])/1100,-16,16);
   const roamingShift=(behavior[0].roaming-behavior[1].roaming)*(stage===0?-1.1:stage===1?1.1:0);
-  const control=base+roamingShift+coaching[0][stage]-coaching[1][stage]+ratingDiff*.55+composition*65+prior*.19*(tactics?.persistence??1)+economy*.55+(tactics?.[key]??0)+noise();
+  const control=base+form+roamingShift+coaching[0][stage]-coaching[1][stage]+ratingDiff*.55+composition*65+prior*.14*(tactics?.persistence??1)+economy*.38+(tactics?.[key]??0)+noise();
   if(stage===2)minutes=Math.round(clamp((32.5-.10*Math.abs(control)+4.7*normal(rng)+3*(-Math.log(Math.max(1e-12,1-rng()))-1)+(tactics?.duration??0))*cfg.durationScale,16,65)*10)/10;
   const duration=stage===0?10:stage===1?5:minutes-elapsed,end=elapsed+duration;
   // Counts are integer and generated from a common tempo; per-side share is determined by control.
@@ -75,7 +80,7 @@ export function simulateMatchState({teams,power,picks,tactics,tuning},rng){
  }
  // Conversion depends on ability, realized resources and map control, not a preselected winner.
  const endPressure=base*.15+stages[2].control*.26+clamp((gold[0]-gold[1])/900,-20,20)*.50+(kills[0]-kills[1])*1.15+(towers[0]-towers[1])*.85+(barons[0]-barons[1])*1.15+(dragons[0]-dragons[1])*.4;
- const winner=rng()<logistic(endPressure/3.5)?0:1;
+ const winner=rng()<logistic(endPressure/5)?0:1;
  // Closing a match requires a route through three lane towers and two nexus towers.
  towers[winner]=Math.min(11,Math.max(3,towers[winner])+2);
  for(let t=0;t<2;t++)gold[t]=teamGold(minutes,cs[t],kills[t],towers[t],dragons[t],barons[t],heralds[t]);

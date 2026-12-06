@@ -4,6 +4,7 @@ import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
+import ChampionTraining from '../../common/championTraining.cjs';
 import {organizationSettings,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
@@ -18,6 +19,9 @@ import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
+import {advanceChampionMeta} from './championMeta.mjs';
+import PatchModel from '../../common/championPatchModel.cjs';
+import * as LegacyChampions from '../../data/championsLOL';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -155,6 +159,7 @@ async function newPhasePreseason(conditions: Conditions) {
         }
         if(g.studioProject?.matchEngineVersion===3){
             experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
+            experience.championTrainingYear=g.season-1;
         }
         const extra=modularExperience.get(p.pid);
         if(extra){experience.games+=extra.games;for(const [role,games] of Object.entries(extra.roles))Playstyle.addRoleGames(experience.roles,role,games);for(const [champion,games] of extra.champions)experience.champions.set(champion,(experience.champions.get(champion)||0)+games);}
@@ -225,6 +230,7 @@ async function newPhaseRegularSeason() {
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
+    await advanceChampionMeta(g,idb,league,PLAYER,split,LegacyChampions.champion);
     const teams = await idb.cache.teams.getAll();
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
@@ -641,7 +647,27 @@ console.log(g.confs);
 
 // add newSeason (create schedule, but no new stats)
 
+// A split checkpoint consumes cumulative native and modular appearances, not
+// synthetic scrim results. The annual pass consumes only previously unseen credit.
+async function updateChampionTraining(){
+    if(!Talent.active(g))return;
+    const [champions,patch,players]=await Promise.all([idb.cache.champions.getAll(),idb.cache.championPatch.getAll(),idb.cache.players.indexGetAll('playersByTid',[PLAYER.FREE_AGENT,Infinity])]);
+    const targets=trainingChampionIds(champions,patch);
+    const extra=isModularOnly(g.studioProject)?Playstyle.competitionExperience(g.studioCareerLedger,g.season):new Map();
+    for(const p of players){
+        if(ChampionTraining.hasOverride(p))continue;
+        const history=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
+        const games=new Map();
+        for(const row of history)if(row.season===g.season)for(const c of row.championStats||[])if(c.champPicked)games.set(c.champPicked,(games.get(c.champPicked)||0)+(c.gp||0));
+        for(const [name,count] of extra.get(p.pid)?.champions||[])games.set(name,(games.get(name)||0)+count);
+        const training=Development.summary(p.developmentTraining,g.season);
+        const role=p.ratings?.at(-1)?.pos||p.pos;
+        if(ChampionTraining.advance(p,{year:g.season,games,training,focusIds:targets[role]||[]}))await idb.cache.players.put(p);
+    }
+}
+
 async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean = false) {
+    await updateChampionTraining();
     if(g.seasonSplit==='Winter'&&isModularOnly(g.studioProject)){
         await freeAgents.autoSign();
         await league.setGameAttributes({seasonSplit:'Spring'});
@@ -797,6 +823,7 @@ async function newPhaseSecondHalf() {
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
     const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
+    await advanceChampionMeta(g,idb,league,PLAYER,split,LegacyChampions.champion);
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
 
 		await league.setGameAttributes({seasonSplit: split});
@@ -1044,7 +1071,9 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
 	////////////////////// Champion Patch Update
 
-	if (g.patchType != 1) {
+	if(Talent.active(g)&&Number(g.champType)!==0){
+        if(Number(g.patchType)!==1){const rows=await idb.cache.championPatch.getAll();for(const row of PatchModel.advancePatch(rows,g.patchType))await idb.cache.championPatch.put(row);}
+    }else if (!Talent.active(g)&&g.patchType != 1) {
 	    const championPatch = await idb.cache.championPatch.getAll();
 		for (const cp of championPatch) {
 			 cp.rank = parseInt(cp.rank)
