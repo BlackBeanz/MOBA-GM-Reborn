@@ -67,9 +67,10 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
         mastery(p,skills[ti][i].get(p.stat.champPicked)),picks[ti],picks[1-ti],
         (pool.byChampion.get(p.stat.champPicked)||[]).some(r=>roleFit(r.role,roles[i])),v3&&p.roleProficiency?Playstyle.rolePenalty(p.roleProficiency,p.pos,roles[i]):undefined)));
     if(v3)for(let t=0;t<2;t++)for(let i=0;i<5;i++){const p=teams[t].player[i];power[t][i]+=Specialization.specialization(effective(p,i),picks[t][i],mastery(p,skills[t][i].get(p.stat.champPicked)));}
-    const tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
+    let tactics=Tactics.build(teams.map(t=>t.coachPlan),power,picks);
     if(v3&&picks.every(row=>row.every(c=>Specialization.identity(c)))){
         const curves=picks.map(Specialization.composition);
+        if(!tactics)tactics={fight:[1,1],carry:[0,0]};
         // Each team's composition is expressed as stage control, not permanent OVR.
         for(const [i,key] of ['early','mid','late'].entries())tactics[key]=(tactics[key]??0)+curves[0][i]-curves[1][i];
     }
