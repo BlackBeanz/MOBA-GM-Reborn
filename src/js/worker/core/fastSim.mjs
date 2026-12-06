@@ -48,7 +48,7 @@ export function simulateFast(game, home, away, pool, rng=Math.random, captureRep
             let candidates=(pool.byRole.get(role)||[]).filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
             if(!candidates.length)candidates=pool.rows.filter(r=>!used.has(r.champion)&&!reserved.has(r.champion));
             let best=-Infinity;
-            for(const r of candidates){const score=pickScore(target,p,r)+rng()*.14;if(score>best){best=score;row=r;}}
+            for(const r of candidates){const score=pickScore(target,p,r)+rng()*(game.matchEngineVersion===MATCH_ENGINE_VERSION ? .24 : .14);if(score>best){best=score;row=r;}}
         }
         if(!row)throw Error(`No available champion with patch data for match ${game.gid}`);
         const c=pool.byName.get(row.champion), pl=teams[target].player[p];
