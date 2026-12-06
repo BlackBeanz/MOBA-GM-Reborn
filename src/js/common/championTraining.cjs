@@ -20,11 +20,13 @@ function advance(p,{year,games=new Map(),training=null,focusIds=[],finish=false,
  const factor=clamp(.65+adapt*.007+clamp((23-age)*.018,-.18,.12),.55,1.4);
  const applied=new Map(Object.entries(current.games||{})),nextGames=new Map(applied);
  const practice=credit(training),newCredit=Math.max(0,practice-finite(current.credit));
+ if(!finish&&current.season===year&&newCredit===0&&![...games].some(([name,n])=>finite(n)>finite(applied.get(name))))return false;
  const available=[...new Set(focusIds)].map(i=>p.champions[i]).filter(c=>typeof c?.name==='string'&&Number.isFinite(c.skill));
  // Top patch choices are supplied in rank order. Prefer usable but not mastered
  // picks; a small rank bonus breaks ties in favor of current meta priorities.
  const focus=available.map((c,i)=>({c,score:Math.max(0,95-c.skill)*.1-Math.max(0,ovr-22-c.skill)*.16-i*.38})).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.c.name);
- const focusSet=new Set(focus),gains=[];
+ const focusSet=new Set(focus),trained=new Set(current.trained||[]),gains=[];
+ if(newCredit>0)for(const name of focus)trained.add(name);
  for(const c of p.champions){
   if(typeof c?.name!=='string'||!Number.isFinite(c.skill))continue;
   const old=c.skill,before=Math.max(0,finite(applied.get(c.name))),total=Math.max(before,finite(games.get(c.name)));
@@ -36,14 +38,14 @@ function advance(p,{year,games=new Map(),training=null,focusIds=[],finish=false,
   if(finish){
    delta+=clamp(finite(overallChange)*.22,-2,2);
    // Neglected high mastery fades slowly; never erase a signature champion in one year.
-   if(total===0&&!focusSet.has(c.name))delta-=clamp((old-(ovr-12))*.035,0,2);
+   if(total===0&&!trained.has(c.name))delta-=clamp((old-(ovr-12))*.035,0,2);
   }
   if(delta===0)continue;
   const exact=clamp(old+finite(c.masteryCarry)+delta,0,100);
   c.skill=Math.round(exact);c.masteryCarry=Math.round((exact-c.skill)*10000)/10000;
   if(c.skill!==old)gains.push({name:c.name,change:c.skill-old});
  }
- p.studioChampionTraining={version:1,adaptability:adapt,season:year,credit:Math.max(practice,finite(current.credit)),games:Object.fromEntries(nextGames),focus:focus.slice(),lastGains:gains.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change)||a.name.localeCompare(b.name)).slice(0,6),finalizedYear:finish?year:previous?.finalizedYear??null};
+ p.studioChampionTraining={version:1,adaptability:adapt,season:year,credit:Math.max(practice,finite(current.credit)),games:Object.fromEntries(nextGames),focus:newCredit>0?focus.slice():current.focus||[],trained:[...trained],lastGains:gains.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change)||a.name.localeCompare(b.name)).slice(0,6),finalizedYear:finish?year:previous?.finalizedYear??null};
  return true;
 }
 function profile(p){
