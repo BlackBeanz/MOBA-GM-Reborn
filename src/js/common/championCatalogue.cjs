@@ -62,4 +62,37 @@ function alignMastery(entries,champions,ovr){
  const byName=new Map((entries||[]).filter(Boolean).map(c=>[c.name,c]));
  return champions.map(c=>{const old=byName.get(c.name);return old&&Number.isFinite(old.skill)?{...old,name:c.name}:{name:c.name,skill:Math.round(clamp((Number.isFinite(ovr)?ovr:50)-8,0,100))};});
 }
-module.exports={additions,profiles,expand,alignMastery};
+// Only append to a verified stock catalogue. Explicit custom databases stay frozen.
+function stockPrefix(champions,legacy){
+ return Array.isArray(champions)&&champions.length>=148&&champions.length<=148+additions.length&&champions.every((c,i)=>{
+  if(c.hid!==i)return false;
+  if(i<148)return c.name===legacy[i]?.[0]&&c.nameReal===legacy[i]?.[1]&&c.role===legacy[i]?.[2];
+  const a=additions[i-148];return c.name===a.name&&c.releaseYear===a.year&&c.role===a.role;
+ });
+}
+function appendReleases(champions,patch,year,legacy){
+ const ordered=champions.slice().sort((a,b)=>a.hid-b.hid);
+ if(!stockPrefix(ordered,legacy))return null;
+ const extra=additions.filter(c=>c.hid>=ordered.length&&c.year<=year);
+ if(!extra.length)return null;
+ const count=ordered.length+extra.length;
+ const pool=ordered.map(c=>({...c,ratings:{...c.ratings,counter:Array.from({length:count},(_,i)=>c.ratings.counter?.[i]??0),synergy:Array.from({length:count},(_,i)=>c.ratings.synergy?.[i]??0)}}));
+ const rows=patch.slice();let next=Math.max(-1,...rows.map(r=>r.cpid))+1;
+ for(const c of extra){
+  const [damage,toughness,control,mobility,utility,early,mid,late]=profiles[c.role];
+  pool.push({hid:c.hid,name:c.name,nameReal:c.nameReal,role:c.role,lane:c.roles[0],releaseYear:c.year,imgURL:'',ratings:{damage,toughness,control,mobility,utility,damageType:c.damageType,early,mid,late,counter:Array(count).fill(0),synergy:Array(count).fill(0)}});
+  for(const role of c.roles)rows.push({cpid:next++,champion:c.name,role,rank:.5,fg:0,fga:0,fgp:0,tp:0,gp:0,won:0,min:0,stats:[]});
+ }
+ return {champions:pool,patch:rows,released:extra.map(c=>c.name)};
+}
+function appendMastery(player,previousCount,champions){
+ if(!Array.isArray(player.champions)||!player.champions.length)return false;
+ if(player.championAverage!=null&&player.championAverage!==''&&Number(player.championAverage)>=0)return false;
+ const byName=new Map(player.champions.filter(Boolean).map(c=>[c.name.trim(),c]));
+ const ovr=player.ratings?.at(-1)?.ovr??50;
+ const adapt=player.studioChampionTraining?.adaptability??50;
+ // New champions start unfamiliar; adaptability affects initial readiness modestly.
+ player.champions=champions.map((c,i)=>byName.get(c.name.trim())||{name:c.name,skill:Math.round(clamp(ovr-(i>=previousCount?18-(adapt-50)*.10:8),0,100))});
+ return true;
+}
+module.exports={additions,profiles,expand,alignMastery,stockPrefix,appendReleases,appendMastery};
