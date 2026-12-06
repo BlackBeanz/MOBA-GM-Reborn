@@ -18,6 +18,7 @@ import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket} from './transferCalibration.mjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
+import PatchModel from '../../common/championPatchModel.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -1044,7 +1045,12 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
 	////////////////////// Champion Patch Update
 
-	if (g.patchType != 1) {
+	if (Talent.active(g)) {
+        if(Number(g.patchType)!==1){
+            const rows=await idb.cache.championPatch.getAll();
+            for(const row of PatchModel.advancePatch(rows,g.patchType))await idb.cache.championPatch.put(row);
+        }
+    } else if (g.patchType != 1) {
 	    const championPatch = await idb.cache.championPatch.getAll();
 		for (const cp of championPatch) {
 			 cp.rank = parseInt(cp.rank)
