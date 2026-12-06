@@ -1012,6 +1012,8 @@ console.log(randomizeRosters);*/
     gameAttributes.studioProject = studioProject;
     requestedEngineVersion(studioProject);
     gameAttributes.studioEngineStatus=gameAttributes.studioEngineStatus??null;
+    if(!skipNewPhase)gameAttributes.studioChampionCatalogueMode=modernCatalogue;
+    gameAttributes.studioChampionMeta=gameAttributes.studioChampionMeta??null;
     gameAttributes.studioMovementHistory=gameAttributes.studioMovementHistory??[];
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
