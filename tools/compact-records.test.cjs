@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {encodeRecord,decodeRecord,wrapDatabase,MARK,ZERO_KEYS}=require('../src/js/worker/db/compactRecords');
+const player={pid:12,tid:3,draft:{year:2020},retiredYear:Infinity,statsTids:[3],champions:Array.from({length:15},(_,i)=>i===0?{name:'custom',skill:3}:{skill:i,name:'hero'+i,masteryCarry:i/113}),freeAgentMood:Array.from({length:123},(_,i)=>i===5?-0:i===18?NaN:i===22?0.123456789:0)};
+const stat={psid:17,pid:12,season:2026,tid:3,...Object.fromEntries(ZERO_KEYS.map(k=>[k,0])),ast:-0,championStats:Array.from({length:8},(_,i)=>({gp:i,won:0,champPicked:'hero'+i,cpid:7}))};
+function verify(store,row){const packed=encodeRecord(store,row);assert.deepEqual(decodeRecord(store,structuredClone(packed)),row);return packed;}
+test('player encoding preserves indexes, missing mastery, precision and special numbers',()=>{const packed=verify('players',player);assert.ok(packed[MARK]);for(const k of ['pid','tid','draft','retiredYear','statsTids'])assert.deepEqual(packed[k],player[k]);assert.equal(packed.champions,undefined);assert.equal(player.champions.length,15);});
+test('zero mask preserves nonzero, negative zero, missing and undefined fields',()=>{const row={...stat,orb:3,blk:undefined};delete row.pts;const packed=verify('playerStats',row);assert.ok(packed[MARK]);assert.equal(packed.wardP,undefined);assert.ok(Object.is(packed.ast,-0));assert.equal(packed.orb,3);assert.ok(Object.hasOwn(packed,'blk'));});
+test('custom and legacy shapes fall back without changes',()=>{const custom={pid:1,champions:Array.from({length:5},()=>({name:'x',skill:4,extra:{a:1}})),freeAgentMood:[0,1]};assert.equal(encodeRecord('players',custom),custom);assert.equal(decodeRecord('players',custom),custom);assert.equal(encodeRecord('games',custom),custom);assert.throws(()=>encodeRecord('players',{[MARK]:{}}),/Reserved/);});
+test('database adapter preserves transaction, index and iterator interfaces',async()=>{
+ const rows=new Map([[12,structuredClone(player)]]);
+ const raw={get:async id=>structuredClone(rows.get(id)),getAll:async()=>[...rows.values()].map(r=>structuredClone(r)),put:async row=>{rows.set(row.pid,structuredClone(row));return row.pid;},add:async row=>{if(rows.has(row.pid))throw Error('duplicate');rows.set(row.pid,structuredClone(row));return row.pid;},index(){return this;},count:async()=>rows.size,iterate:async(...args)=>{const cb=args.pop();for(const [id,r] of rows){const next=await cb(structuredClone(r),()=>{});if(next!==undefined)rows.set(id,structuredClone(next));}}};
+ const db=wrapDatabase({players:raw,tx:(stores,mode,cb)=>cb({players:raw})});
+ assert.deepEqual(await db.players.get(12),player);await db.tx(['players'],'readwrite',tx=>tx.players.put(player));assert.ok(rows.get(12)[MARK]);assert.deepEqual(await db.players.index('tid').getAll(3),[player]);assert.equal(await db.players.get(999),undefined);assert.equal(await db.players.count(),1);await db.players.iterate(()=>undefined);assert.ok(rows.get(12)[MARK]);await db.players.iterate(async p=>({...p,tid:4}));assert.equal((await db.players.get(12)).tid,4);assert.ok(rows.get(12)[MARK]);await assert.rejects(db.players.add(player),/duplicate/);
+});
