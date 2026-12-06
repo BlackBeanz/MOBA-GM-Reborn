@@ -5,6 +5,7 @@ import Market from '../../common/transferCalibration.cjs';
 import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
+import ChampionTraining from '../../common/championTraining.cjs';
 const nativeAbilities=()=>g.studioProject?.matchEngineVersion===3;
 import StudioIdentity from '../../../editor/identity.js';
 import RosterModel from '../../../editor/roster-model.js';
@@ -809,6 +810,12 @@ function develop(
 			//console.log(p.champions.length+" "+g.numChampions);
 //			for (j = 0; j <  _.size(p.champions); j++) {
 		//	if (g.gameType < 7) {
+                if(nativeAbilities()&&!newPlayer){
+                    if(Number.isInteger(experience?.championTrainingYear)){
+                        const focusIds=({ADC:topADC,MID:topMID,JGL:topJGL,TOP:topTOP,SUP:topSUP})[p.ratings[r].pos||p.pos]||[];
+                        ChampionTraining.advance(p,{year:experience.championTrainingYear,games:experience.champions,training:experience.training,focusIds,finish:true,overallChange:p.ratings[r].ovr-previousOverall});
+                    }
+                }else
 				for (j = 0; j <  g.numChampions; j++) {
 				//	console.log(j);
 	//			for (j = 0; j <  125; j++) {
