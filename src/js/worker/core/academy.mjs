@@ -46,10 +46,9 @@ export async function moveAssignment({g,idb,team,player,helpers,lock,logEvent},f
   p.tid=moves[i].tid;p.ptModifier=1;
   p.rosterOrder=(p.tid===fromTid?from:to).length;
   if(g.phase!==g.PHASE.FREE_AGENCY){
-   // A new split already has a stats row for the old squad. Stage a row for
-   // the new squad only if there is no matching current-split row (e.g. a reversed move).
-   const previous=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
-   if(!previous.some(r=>r.tid===p.tid&&r.season===g.season&&r.seasonSplit===g.seasonSplit&&!r.playoffs))stats.push(await player.addStatsRow(p,false,true));
+   // Match game.js's latest-stat-row contract, including a reversed move.
+   const previous=await idb.cache.playerStats.indexGet('playerStatsByPid',p.pid);
+   if(!previous||previous.tid!==p.tid||previous.season!==g.season||previous.seasonSplit!==g.seasonSplit||previous.playoffs)stats.push(await player.addStatsRow(p,false,true));
   }
   staged.push(p);
  }
