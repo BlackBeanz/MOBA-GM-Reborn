@@ -1,3 +1,4 @@
+import ContractMarket from '../../common/contractMarket.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 import Market from '../../common/transferCalibration.cjs';
@@ -30,6 +31,7 @@ export async function marketContexts(g,idb,{renewal=false}={}){
  const byClub=new Map(result.map(c=>[c.tid,c]));for(const c of result){const root=byClub.get(c.organizationTid);if(root&&root.tid!==c.tid)c.parent={tier:root.tier,hype:root.record?.hype,pop:root.record?.pop,reputation:root.reputation};}
  return result;
 }
+export function contractProjection(p,contexts,g,{base=p.contract?.amount,excludeTid=null}={}){return ContractMarket.projection(p,contexts,{base,excludeTid,min:g.minContract||15000,max:g.maxContract||999000});}
 export function affordableAsk(p,contexts,g){
  let best=null;for(const c of contexts){const open=Market.opening(p,c.roster,c.room,c);if(!open)continue;
  const appeal=Market.clubAppeal(p,{tid:c.tid,season:g.season,parent:c.parent,tier:c.tier,hype:c.record?.hype,pop:c.record?.pop,starter:open.starter&&Market.projectedStarter(p,c.fullRoster)},Talent.ambition(p)).score;
@@ -51,8 +53,8 @@ export function wantsMarket(p,contract,own,contexts,g){
  const currentAppeal=Market.clubAppeal(p,{tid:own.tid,season:g.season,parent:own.parent,tier:own.tier,hype:own.record?.hype,pop:own.record?.pop,starter},ambition).score;
  const otherAppeal=Market.clubAppeal(p,{tid:c.tid,season:g.season,parent:c.parent,tier:c.tier,hype:c.record?.hype,pop:c.record?.pop,starter:open.starter&&Market.projectedStarter(p,c.fullRoster)},ambition).score;
  const quote=Market.clubAsk(marketQuote(contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation}),otherAppeal,c.min,g.maxContract);
- if(open.room<quote*.9)continue;
- const salary=Math.min(open.room,quote);
+ if(open.room<quote*.80)continue;
+ const salary=Math.min(g.maxContract||999000,open.room,quote*(1.05+.013*Math.max(0,Math.min(35,open.upgrade))));
  chance=Math.max(chance,Market.exitChance({ambition:Talent.ambition(p),starter,winRate,champion,incumbentSalary:contract.amount,alternativeSalary:salary,incumbentRep:own.reputation,alternativeRep:c.reputation,incumbentTier:own.tier,alternativeTier:c.tier,appealGap:otherAppeal-currentAppeal,alternativeStarter:open.starter&&!c.fullRoster.some(q=>Market.role(q)===role&&Market.ovr(q)>=Market.ovr(p)+3),home:p.born?.loc===own.region,alternativeHome:p.born?.loc===c.region}));
  }
  // Stable within a single season; no repeated rolls if the transition is retried.
