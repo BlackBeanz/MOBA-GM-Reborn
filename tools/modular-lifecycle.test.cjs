@@ -40,7 +40,7 @@ test('strict runtime schedules match the compiled season and refuse native compe
   const compiled=compileModularSeason(project,year,type,teams);
   for(const split of compiled.splits){
    const event=compiled.events.find(e=>e.kind==='regular-season'&&e.split===split);
-   A.deepEqual(regularSchedule(project,year,type,split,teams),{fixtures:event.fixtures,counts:event.counts});
+   A.deepEqual(regularSchedule(project,year,type,split,teams),{fixtures:event.fixtures,counts:event.counts,matchdays:event.matchdays});
    const rules=competitionRules(project,year,type,split);
    A.equal(rules.replaceNative,true);
    A.equal(compiled.events.filter(e=>e.split===split&&e.position==='replacement').length,1);
