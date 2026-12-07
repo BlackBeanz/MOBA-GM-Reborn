@@ -138,6 +138,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     const roster=await idb.cache.players.indexGetAll('playersByTid',tid);
     if(roster.length>=(g.maxRosterSize||10))return 'Your roster is full.';
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
+    if(Market.active(g)&&Market.finalizeContract(p,{amount,exp},start,g).exp!==exp)return 'The player now requires a shorter contract at this salary. Reopen the negotiation.';
     const options=contractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract);
     if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount&&Market.termAllowed(o.amount,o.years,negotiation.reference)))return 'That contract is not a current offer. Reopen the negotiation.';
     if(!negotiation.resigning&&Number.isFinite(g.salaryCap)&&payroll+amount>g.salaryCap&&amount>g.minContract)return 'This contract would exceed the salary cap.';
