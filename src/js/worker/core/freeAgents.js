@@ -67,7 +67,7 @@ async function autoSign() {
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=offseason&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
-            const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!g.userTids.includes(tid)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
+            const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const choice=chooseRecruit(pool,roster,payroll,settings);
             if(!choice)break;
             const p=choice.player;
