@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const dist=path.join(__dirname,'../dist');
 const ctx=vm.createContext({structuredClone});
 ctx.window=ctx;
-for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model','database']){
+for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model','database','academy-preset','academy']){
   vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx,{filename:name});
 }
 const run=s=>vm.runInContext(s,ctx);
@@ -142,3 +142,25 @@ ctx.setStructureLink(structure,'club',0,1);
 assert.equal(structure.teams[0].did,1);
 assert.equal(structure.divisions[1].tier,2);
 console.log('Passed club deletion, free agency, calendar rebuild and graph membership checks.');
+const linkedStart=ctx.academyStart();
+assert.equal(linkedStart.database.teams.filter(t=>t.parentTid!=null).length,10);
+assert.equal(linkedStart.database.teams[10].parentTid,0);
+assert(ctx.checkWorkspace(linkedStart,false).every(r=>r.ok));
+assert.equal(ctx.outputFor(linkedStart,'calendar').profiles[0].leagueDesign.teams[10].parentTid,0);
+assert.throws(()=>ctx.outputFor(linkedStart,'start'),/academy links/);
+linkedStart.database.teams[10].parentTid=11;
+assert.throws(()=>ctx.syncAcademies(linkedStart),/independent parent/);
+console.log('Passed academy preset, affiliation validation and export checks.');
+const family=ctx.academyStart();
+const detached=ctx.deleteClubFromProject(family,0,true,false);
+ctx.syncAcademies(detached);
+assert.equal(detached.database.teams.find(t=>t.tid===10).parentTid,undefined);
+assert.equal(detached.calendar.profiles[0].leagueDesign.teams.find(t=>t.tid===10).parentTid,undefined);
+assert.equal(JSON.stringify(detached.database.players.filter(p=>p.tid===10)),JSON.stringify(family.database.players.filter(p=>p.tid===10)));
+const teams=family.database.teams.map(t=>({...t,cid:0,did:t.tid<10?0:1,budget:t.tid}));
+ctx.career={save:{teams,studioProject:family.calendar},attrs:{clubPresentation:{colors:{1:'#123456'}}}};
+ctx.commitCareerLinks(teams.map(t=>t.tid===10?{...t,parentTid:1}:t));
+assert.equal(ctx.career.save.teams[10].budget,10);
+assert.equal(ctx.career.attrs.clubPresentation.colors[10],'#123456');
+assert.equal(family.calendar.profiles[0].leagueDesign.teams.find(t=>t.tid===10).parentTid,1);
+console.log('Passed parent deletion, academy roster preservation and career reassignment.');

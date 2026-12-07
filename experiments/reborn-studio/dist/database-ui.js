@@ -106,7 +106,7 @@ function rosterTable(clubs=lineupIndex(doc.database)) {
   const html=table(isClub?['Club','Region','Starting roles','Actions']:['Player','Club','Role','Nationality','Actions'],slice.map(r=>{
     if(isClub){
       const {roles}=clubs.get(r.tid);
-      return ['<div class="club-label"><span class="club-code" style="--club-color:'+e(r.studioDefaultColor)+'">'+e(r.abbrev)+'</span><b>'+e(r.region)+'</b></div>',e(r.country),'<span class="availability '+(roles.size===5?'complete':'')+'">'+roles.size+' / 5</span>','<div class="db-tools">'+button('club-roster','Lineup','','plain',r.tid)+button('edit-row','Edit','','plain',r.tid)+button('delete-club','Delete','','plain',r.tid)+'</div>'];
+      return ['<div class="club-label"><span class="club-code" style="--club-color:'+e(r.studioDefaultColor)+'">'+e(r.abbrev)+'</span><b>'+e(r.region)+'</b><small>'+e(academyLabel(d.teams,r))+'</small></div>',e(r.country),'<span class="availability '+(roles.size===5?'complete':'')+'">'+roles.size+' / 5</span>','<div class="db-tools">'+button('club-roster','Lineup','','plain',r.tid)+button('edit-row','Edit','','plain',r.tid)+button('affiliation','Affiliation','','plain',r.tid)+button('delete-club','Delete','','plain',r.tid)+'</div>'];
     }
     return ['<b>'+e(r.userID)+'</b><small class="subname">'+e(r.firstName+' '+r.lastName)+'</small>',e(clubs.get(r.tid)?.team.abbrev||'Free agent'),e(r.role),e(r.country),button('edit-row','Edit','','plain',r.pid)+button('delete-player','Delete','','plain',r.pid)];
   }));

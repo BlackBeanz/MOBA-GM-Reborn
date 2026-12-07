@@ -63,11 +63,13 @@ function assertNoPendingRaw(){
   requireValue(rawDrafts.size===0,'Apply or discard the JSON draft in '+[...rawDrafts.keys()].map(k=>rawSections[k].label).join(', ')+' before exporting.');
 }
 function outputFor(w,type){
+  if(w.database)checkedAffiliations(w.calendar,w.database.teams);
   switch(type){
     case 'workspace':return validateDraft(w);
     case 'database':requireValue(w.database,'Create or import a roster on the league page first.');return Roster.validate(w.database);
     case 'calendar':return exportGame(w,'calendar');
     case 'start':
+      requireValue(!w.database?.teams.some(t=>t.parentTid!=null),'The game compiler cannot retain academy links in compiled starts. Use the academy game preset, or edit and export a linked career in Career inspector.');
       requireValue(w.database,'Create or import a roster on the league page first.');
       requireValue(databaseShape(w.database),'New Career accepts 10 NA or EU clubs, the 57-club classic layout, or the 116-club Worlds layout. Export the starting database and calendar separately for this layout.');
       validateCareerOptions(w.options);

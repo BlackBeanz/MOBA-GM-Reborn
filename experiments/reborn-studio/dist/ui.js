@@ -49,7 +49,7 @@ const selectedCal=()=>profile().nodes.find(n=>n.id===selection);
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(doc));failedSave=false;}catch{failedSave=true;}saveLabel();}
 function saveLabel(){$('saved').innerHTML=icon(failedSave?'warn':'save',16)+(failedSave?'Export a backup':'Saved locally');}
 function notify(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4800);}
-function edit(fn,msg,refit=false){const before=copy(doc);try{fn();undo.push(before);if(undo.length>30)undo.shift();redo=[];armed=null;validation=null;if(refit)viewKey='';render();persist();if(msg)notify(msg);}catch(err){doc=before;render();throw err;}}
+function edit(fn,msg,refit=false){const before=copy(doc);try{fn();syncAcademies(doc);undo.push(before);if(undo.length>30)undo.shift();redo=[];armed=null;validation=null;if(refit)viewKey='';render();persist();if(msg)notify(msg);}catch(err){doc=before;render();throw err;}}
 function restore(back){const a=back?undo:redo,b=back?redo:undo;if(!a.length)return;b.push(copy(doc));doc=a.pop();reset();persist();render();}
 function reset(){invalidateRawContext();clubFilter='';query='';recordPage=0;pi=0;cid='';si=0;selection=null;detached=false;viewKey='';validation=null;armed=null;}
 function showPage(page){section=page;selection=null;viewKey='';armed=null;menuOpen=false;render();}
@@ -69,7 +69,7 @@ function render(){
  if(location.hash!==hash)history.pushState(null,'',hash);
  lastView.set(page.id,section);
  $('rail').className='rail'+(menuOpen?' opened':'');
- $('rail').innerHTML='<div class="kicker">Active project</div><button class="project" data-a="project"><span class="tile green">'+icon('box',21)+'</span><span><b>'+e(doc.calendar.name)+'</b><small>'+e(doc.options.startingSeason)+' SEASON</small></span></button><div class="kicker">Workspace</div><nav aria-label="Studio pages">'+studioPages.map(p=>primaryNav(p,page)).join('')+'</nav><div class="railfoot"><button data-a="help" aria-label="Editor guide" title="Editor guide" class="nav">'+icon('help')+'<span>Editor guide</span></button><div class="version">REBORN STUDIO <span>v1.3</span></div></div>';
+ $('rail').innerHTML='<div class="kicker">Active project</div><button class="project" data-a="project"><span class="tile green">'+icon('box',21)+'</span><span><b>'+e(doc.calendar.name)+'</b><small>'+e(doc.options.startingSeason)+' SEASON</small></span></button><div class="kicker">Workspace</div><nav aria-label="Studio pages">'+studioPages.map(p=>primaryNav(p,page)).join('')+'</nav><div class="railfoot"><button data-a="help" aria-label="Editor guide" title="Editor guide" class="nav">'+icon('help')+'<span>Editor guide</span></button><div class="version">REBORN STUDIO <span>v1.4</span></div></div>';
  const graphView=section==='graph'||section==='calendar';
  let actions='';
  if(graphView)actions=button('validate','Validate','shield')+button('add','Add node','plus','btn primary');
@@ -89,7 +89,7 @@ function projectSettings(){form('Project settings',field('Project name','name',d
 document.addEventListener('submit',ev=>{if(ev.target.id!=='form')return;ev.preventDefault();try{const submitted=submitFn;submitted(new FormData(ev.target));if(submitFn===submitted)closeModal();}catch(err){ev.target.querySelector('.error').textContent=err.message;}});
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v;try{switch(a){
  case 'main-page':{const page=studioPages.find(p=>p.id===v);showPage(lastView.get(v)||Object.keys(page.views)[0]);break;}
- case 'mobilemenu':menuOpen=!menuOpen;render();break;case 'nav':showPage(v);break;case 'import':$('file').click();break;case 'export':openBuildOutput();break;case 'close':closeModal();break;case 'project':projectSettings();break;
+ case 'affiliation':academyDialog(Number(v));break;case 'career-affiliation':academyDialog(Number(v),true);break;case 'mobilemenu':menuOpen=!menuOpen;render();break;case 'nav':showPage(v);break;case 'import':$('file').click();break;case 'export':openBuildOutput();break;case 'close':closeModal();break;case 'project':projectSettings();break;
  case 'undo':restore(true);break;case 'redo':restore(false);break;
  case 'validate':validation=checkWorkspace(doc);expanded=true;if(['calendar','graph'].includes(section)){render();document.querySelector('.console')?.scrollIntoView({block:'nearest'});}else modal('Project validation',validationBody());break;
  case 'console':expanded=!expanded;render();break;

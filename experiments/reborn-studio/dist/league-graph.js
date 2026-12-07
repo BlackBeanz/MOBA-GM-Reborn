@@ -9,7 +9,7 @@ function structureTree(d){
  const divisions=d.divisions.filter(v=>v.tier===t.id);
  return '<div class="tree-tier">'+structureNode('tier',t.id,t.name,'Tier '+t.level)+'<div class="tree-branches">'+divisions.map(v=>{
  const conference=d.conferences.find(c=>c.cid===v.cid);
- return '<div class="tree-division">'+structureNode('division',v.did,v.name,conference.name)+'<div class="tree-clubs">'+d.teams.filter(c=>c.did===v.did).map(c=>structureNode('club',c.tid,doc.database?.teams.find(row=>row.tid===c.tid)?.region||c.name,'Club · '+c.abbrev)).join('')+'</div></div>';
+ return '<div class="tree-division">'+structureNode('division',v.did,v.name,conference.name)+'<div class="tree-clubs">'+d.teams.filter(c=>c.did===v.did).map(c=>structureNode('club',c.tid,doc.database?.teams.find(row=>row.tid===c.tid)?.region||c.name,(doc.database?academyLabel(doc.database.teams,doc.database.teams.find(t=>t.tid===c.tid)||c):'Club')+' · '+c.abbrev)).join('')+'</div></div>';
  }).join('')+'</div></div>';
  }).join('')+'</div></section>';
 }
@@ -49,9 +49,10 @@ function tierForm(id){
 function deleteClubFromProject(w,tid,release,rebuild){
  const next=copy(w),db=next.database;
  requireValue(db?.teams.some(t=>t.tid===tid),'Club no longer exists.');
- db.teams=db.teams.filter(t=>t.tid!==tid);
+ db.teams=db.teams.filter(t=>t.tid!==tid);for(const child of db.teams)if(child.parentTid===tid)delete child.parentTid;
  db.players=release?db.players.map(p=>p.tid===tid?{...p,tid:-1}:p):db.players.filter(p=>p.tid!==tid);
  if(rebuild){
+  requireValue(!db.teams.some(t=>t.parentTid!=null),"Keep the existing calendar or unlink the remaining academies before rebuilding divisions.");
   const ids=new Map(db.teams.map((t,i)=>[t.tid,i]));
   for(const t of db.teams)t.tid=ids.get(t.tid);
   for(const p of db.players)if(p.tid>=0)p.tid=ids.get(p.tid);
@@ -75,7 +76,7 @@ function removalForm(kind,id){
  const team=kind==='club',db=doc.database,row=team?db.teams.find(t=>t.tid===id):db.players.find(p=>p.pid===id);
  requireValue(row,'Record no longer exists.');
  const title=team?row.region:row.userID;
- form('Delete '+title,team?'<p class="intro">'+db.players.filter(p=>p.tid===id).length+' players are assigned to this club.</p>'+dropdown('Players','players',[['release','Move to free agency'],['remove','Delete with club']],'release')+dropdown('Calendar','calendar',[['keep','Keep existing calendar and club IDs'],['replace','Replace calendar and renumber remaining clubs']],'keep')+'<p class="form-note">Replacing the calendar also clears graph layouts and original suite assets. Review qualification quotas after changing club counts.</p>':'<p class="intro">Remove this player from the starting database. Undo restores the record.</p>',f=>{
+ form('Delete '+title,team?'<p class="intro">'+db.players.filter(p=>p.tid===id).length+' players are assigned to this club. Any surviving academies of this parent become independent.</p>'+dropdown('Players','players',[['release','Move to free agency'],['remove','Delete with club']],'release')+dropdown('Calendar','calendar',[['keep','Keep existing calendar and club IDs'],['replace','Replace calendar and renumber remaining clubs']],'keep')+'<p class="form-note">Replacing the calendar also clears graph layouts and original suite assets. Review qualification quotas after changing club counts.</p>':'<p class="intro">Remove this player from the starting database. Undo restores the record.</p>',f=>{
  const next=team?deleteClubFromProject(doc,id,f.get('players')==='release',f.get('calendar')==='replace'):{...doc,database:Roster.validate({...db,players:db.players.filter(p=>p.pid!==id)})};
  edit(()=>{doc=next;reset();},'Deleted '+title,true);
  },team?'Delete club':'Delete player');
@@ -89,7 +90,7 @@ function leagueGraphAction(a,v){
  else if(kind==='division')divisionDialog(id);
  else{
   const d=copy(topology()),club=d.teams.find(t=>t.tid===id),from=d.divisions.find(v=>v.did===club.did);
-  form('Move '+club.abbrev,dropdown('Division','did',d.divisions.filter(v=>v.cid===from.cid).map(v=>[v.did,v.name]),club.did),f=>applyStructure(setStructureLink(d,'club',id,Number(f.get('did'))),false));
+  form('Edit '+club.abbrev,dropdown('Division','did',d.divisions.filter(v=>v.cid===from.cid).map(v=>[v.did,v.name]),club.did)+(doc.database?.teams.some(t=>t.tid===id)?button('affiliation','Edit academy affiliation','','btn',id):''),f=>applyStructure(setStructureLink(d,'club',id,Number(f.get('did'))),false));
  }
  return true;
 }

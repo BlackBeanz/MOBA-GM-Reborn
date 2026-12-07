@@ -12,7 +12,7 @@ function starter(){
  return workspace(calendar,Compiler.fill(Compiler.singleDraft()),'na-modern');
 }
 function loadPreset(id){
- if(id==='starter')return starter();
+ if(id==='starter')return starter();if(id==='na-academy')return academyStart();
  const pt=Presets.presets.find(p=>p.id===id);requireValue(pt,'Unknown preset');
  let db=null;
  if(pt.teams===10)db=Compiler.fill(Compiler.singleDraft(pt.typeid===-1?'EU':'NA'));

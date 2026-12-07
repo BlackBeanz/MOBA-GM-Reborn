@@ -189,6 +189,16 @@ function convertLegacyRoster(file, name, year, regionMap, onlyRegion = '') {
     db.players.push(player);
   }
   Roster.validate(db);
+  if(file.teams.some(t=>t.parentTid!=null)){
+    requireValue(!onlyRegion,'Choose all regions to preserve academy links and their competition calendar.');
+    const calendar=file.studioProject||StudioIdentity.attributes(file).studioProject;
+    requireValue(calendar,'An affiliated roster needs its original competition calendar.');
+    const original=new Map([...mapped].map(([source,dest])=>[dest,source]));
+    for(const player of db.players)if(player.tid>=0)player.tid=original.get(player.tid);
+    for(const t of db.teams){t.tid=original.get(t.tid);const src=file.teams.find(row=>row.tid===t.tid);if(src.parentTid!=null)t.parentTid=src.parentTid;}
+    const project=workspace(copy(calendar),db,null,{startingSeason:year});syncAcademies(project);
+    return {project,changes};
+  }
   return {project:databaseProject(db,year),changes};
 }
 
