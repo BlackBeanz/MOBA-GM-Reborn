@@ -78,6 +78,7 @@ async function autoSign({rosterRepair=false}={}) {
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
+            if(rosterRepair&&Academy.coverage(roster,minimum))break;
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             // Refresh the organization snapshot after each signing or reserved bid.
             if(hasAffiliates){familyRosters.set(tid,roster);settings.family=FamilyAI.snapshot(clubs,familyRosters,tid,g.season,matchReadiness);}
