@@ -33,11 +33,13 @@ function retentionOffer(p,roster,contract,payroll,budget,min,minimum){
  const amount=Math.min(ask,Math.floor(room/50)*50);
  return amount>=Math.max(min,ask*.72)?{...contract,amount}:null;
 }
-function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alternativeSalary,incumbentRep=0,alternativeRep=0,alternativeStarter=false,home=false,alternativeHome=false}){
+function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alternativeSalary,incumbentRep=0,alternativeRep=0,alternativeStarter=false,home=false,alternativeHome=false,incumbentTier=1,alternativeTier=1}){
  const wageGain=finite(incumbentSalary)>0?alternativeSalary/incumbentSalary-1:0;
  const roleGain=!starter&&alternativeStarter,repGain=alternativeRep-incumbentRep;
  let pull=0;
  if(roleGain)pull+=.20;
+ // A credible higher-tier starting job is a sporting opportunity independent of salary.
+ if(alternativeStarter&&alternativeTier<incumbentTier)pull+=ambition==='competition'?.24:ambition==='development'?.18:.12;
  if(wageGain>=.18)pull+=Math.min(.25,wageGain*.35);
  if(ambition==='earnings'&&wageGain>=.12)pull+=.10;
  if(ambition==='competition'&&repGain>=15)pull+=Math.min(.23,repGain/180);
@@ -49,4 +51,10 @@ function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alt
  const loyalty=(starter?.06:0)+clamp(finite(winRate,.5)-.5,0,.5)*.30+(champion?.18:0);
  return clamp(pull-loyalty,0,.40);
 }
-module.exports={active,role,ovr,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+// Prioritize proven natural-role improvements over a random interclub search.
+function tierTargets(buyer,sellers,untradable=()=>false){
+ if(buyer.tier!==1)return [];
+ const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
+ return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
+}
+module.exports={active,role,ovr,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
