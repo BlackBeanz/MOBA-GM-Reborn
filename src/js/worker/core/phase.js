@@ -22,6 +22,7 @@ import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
 import {startCoachSeason,reviewCoachSeason} from './headCoachCareer.mjs';
+import {reviewAcademies} from './academy.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
@@ -221,6 +222,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
