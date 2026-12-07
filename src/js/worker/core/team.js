@@ -382,6 +382,7 @@ function generate(tm: any) {
 
     return {
         tid: tm.tid,
+        ...(tm.parentTid!=null?{parentTid:tm.parentTid}:{}),
         cid: tm.cid,
         did: tm.did,
         region: tm.region,
@@ -869,6 +870,13 @@ async function updateStrategies(reviewPlansOnly=false) {
             t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
             await idb.cache.teams.put(t);
             await rosterAutoSort(t.tid);
+        }
+        // The parent's strategic direction governs its affiliated squads, but
+        // the academy coach retains its own tactical and training settings.
+        const byTid=new Map(teams.map(t=>[t.tid,t]));
+        for(const child of teams.filter(t=>t.parentTid!=null)){
+            const parent=byTid.get(child.parentTid);
+            if(parent&&child.strategy!==parent.strategy){child.strategy=parent.strategy;await idb.cache.teams.put(child);}
         }
         return;
     }
