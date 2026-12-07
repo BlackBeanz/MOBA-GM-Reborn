@@ -41,3 +41,18 @@ Manual acceptance:
 
 ## Next milestones
 Native academy start preset and eligibility rules, direct parent-controlled academy signings/renewals and external transfers, family-wide scouting and recruitment scoring, in-season registration windows and scheduling safeguards, and eventually Studio authoring support. Academy promotion/relegation and cross-affiliate transfers need separate explicit rules. No full build or browser playtest was run in this session.
+
+
+## Milestone 2 — native North America Academy System preset
+
+Create New League > Experimental formats > North America · Academy System. No manual JSON editing is necessary for this preset. The existing ten modern North American brands retain IDs 0–9; their academy squads use IDs 10–19 and parentTid 0–9. All twenty squads share conference 0 and are assigned to separate senior and academy divisions. The academy is not an independent job choice.
+
+- Single annual Summer split; division-scoped double round robin, 90 fixtures in each division (180 total), 18 per squad.
+- Top six in each division enter its own best-of-five single-elimination championship with third-place series. The academy championship runs before the senior championship; neither qualifies clubs for the other.
+- Senior prize pool $80,000 ($44,000 / $20,000 / $9,600 / $6,400). Academy prize pool $20,000 ($12,000 / $5,000 / $2,000 / $1,000). Prize amounts are raw dollars, paid to the competing squad.
+- Generated careers use the existing eight-player-per-team creation loop (160 initial contracted players before subsequent talent/roster processing). Academy age generation uses 17–20, lower initial rating and higher potential inputs. This is an initial balancing choice, not a cap on academy player age. Senior generation retains the ten-team strength scale; academy branding is shared, initial popularity is approximately 45% of the parent's (minimum 1). Finances, tactics, coach and competition results remain separate.
+- Division standings reuse the current standings view. No promotion/relegation. This is a sandbox, not a historical reconstruction. Studio authoring itself was not changed.
+
+Validation: five new preset regression tests and seven existing affiliation tests passed in an isolated JavaScript harness running the committed CommonJS sources, using a stub of the base-team helper with the ten-club population pattern. Verified both qualification pools use only their own top six, the expected schedule and home/away pair counts, the native New Career setup payload, inherited branding, and classic NA regression. Run `node --test tools/academy-preset.test.cjs tools/academy-affiliations.test.cjs` and `npm test` locally. A full worker/browser/IndexedDB test remains outstanding; generated actual player rating/age distributions, financial balance, the entire season lifecycle and save/reload have not been measured.
+
+Build on port 3042 as above; start the new preset, select a senior club, verify the affiliation panel and both divisions, perform a legal swap, simulate a season and offseason, verify separate championship results/payouts, then reload. Export and restore the new career before merging. Direct academy contract negotiation, comprehensive family-wide AI recruitment/retention, and academy promotion/relegation remain next milestones.
