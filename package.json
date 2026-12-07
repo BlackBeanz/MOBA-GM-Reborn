@@ -10,7 +10,7 @@
   "description": "MOBA GM Reborn — single-player esports management simulator",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=26 <27"
   },
   "scripts": {
     "build": "node tools/build-reborn.cjs",
