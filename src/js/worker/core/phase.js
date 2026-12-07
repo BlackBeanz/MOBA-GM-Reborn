@@ -1312,6 +1312,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
+            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Math.max(1,Math.min(3,contract.exp-g.season+1));contract.exp=g.season+Market.marketTerm(p,contract.amount,years,g)-1;}
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
             if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
