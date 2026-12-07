@@ -61,6 +61,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         orig: {amount: playerAmount, years: playerYears},
         resigning,
         marketMood: marketMood ?? null,
+        ...(reference?{reference}:{}),
         ...(ambition?{ambition:Talent.aspirations[ambition]}:{}),
         ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[],...(reference?{reference}: {})}}:{}),
     };
@@ -138,7 +139,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     if(roster.length>=(g.maxRosterSize||10))return 'Your roster is full.';
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const options=contractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract);
-    if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount))return 'That contract is not a current offer. Reopen the negotiation.';
+    if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount&&Market.termAllowed(o.amount,o.years,negotiation.reference)))return 'That contract is not a current offer. Reopen the negotiation.';
     if(!negotiation.resigning&&Number.isFinite(g.salaryCap)&&payroll+amount>g.salaryCap&&amount>g.minContract)return 'This contract would exceed the salary cap.';
     p.tid = tid;
     if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}
@@ -206,7 +207,7 @@ async function reply(n,p,outcome,detail=''){
  const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
  const labels={rival:'Competing offer',accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft,quote:n.weekly?.quote??null,reference:n.weekly?.reference??null,offer:n.weekly?.offer??null,rivals:(n.weekly?.rivals||[]).map(b=>({tid:b.tid,amount:b.amount,years:b.years})),attempt:n.weekly?.attempt??0};
+ const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft,initialQuote:Number.isFinite(n.orig?.amount)?Math.round(n.orig.amount*1000):null,quote:n.weekly?.quote??null,reference:n.weekly?.reference??null,offer:n.weekly?.offer??null,rivals:(n.weekly?.rivals||[]).map(b=>({tid:b.tid,amount:b.amount,years:b.years})),attempt:n.weekly?.attempt??0};
  await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',negotiationResult,from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a></p>'});
  if(local.autoPlaySeasons===0&&n.tid===g.userTid)logEvent({type:'freeAgent',saveToDb:false,showNotification:true,persistent:false,extraClass:['rejected','expired','unavailable'].includes(outcome)?'notification-danger':undefined,text:'<strong>'+escapeHtml(labels[outcome])+': '+name+'</strong><br>'+escapeHtml(detail)+'<br><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a>'});
 }
