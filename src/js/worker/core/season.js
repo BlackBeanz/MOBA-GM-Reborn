@@ -1057,6 +1057,12 @@ async function getSchedule(oneDay?: boolean = false): Promise<ScheduleGame[]> {
 //		console.log(undrafted);
 		//console.log(undrafted);
 //console.log(oneDay);
+    if(oneDay&&schedule.length&&Number.isInteger(schedule[0].studioRound)){
+        const day=schedule.filter(m=>m.studioRound===schedule[0].studioRound);
+        const tids=day.flatMap(m=>[m.homeTid,m.awayTid]);
+        if(new Set(tids).size!==tids.length)throw Error('Modular regular-season round contains conflicting fixtures');
+        return day;
+    }
     if (oneDay) {
         schedule = schedule.slice(0, g.numTeams / 2);  // This is the maximum number of games possible in a day
 
@@ -1107,12 +1113,11 @@ async function getSchedule(oneDay?: boolean = false): Promise<ScheduleGame[]> {
         away teams, respectively, for every game in the season, respectively.
  * @return {Promise}
  */
-async function setSchedule(tids: [number, number][]) {
+async function setSchedule(tids: [number, number][],matchdays) {
+    const rounds=Array.isArray(matchdays)?matchdays.flatMap((day,studioRound)=>day.map(([homeTid,awayTid])=>({homeTid,awayTid,studioRound}))):null;
+    if(rounds&&(rounds.length!==tids.length||rounds.some((m,i)=>m.homeTid!==tids[i][0]||m.awayTid!==tids[i][1])))throw Error('Modular round schedule differs from generated fixtures');
     await idb.cache.schedule.clear();
-    await Promise.all(tids.map(([homeTid, awayTid]) => idb.cache.schedule.add({
-        homeTid,
-        awayTid,
-    })));
+    await Promise.all((rounds||tids.map(([homeTid,awayTid])=>({homeTid,awayTid}))).map(m=>idb.cache.schedule.add(m)));
 	/*Promise.all( const [awayTeam,homeTeam, undrafted] = await Promise.all([
             idb.cache.players.indexGetAll('playersByTid', awayTid),
             idb.cache.players.indexGetAll('playersByTid', homeTid),
