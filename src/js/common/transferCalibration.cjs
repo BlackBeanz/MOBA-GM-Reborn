@@ -33,14 +33,35 @@ function retentionOffer(p,roster,contract,payroll,budget,min,minimum){
  const amount=Math.min(ask,Math.floor(room/50)*50);
  return amount>=Math.max(min,ask*.72)?{...contract,amount}:null;
 }
-function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alternativeSalary,incumbentRep=0,alternativeRep=0,alternativeStarter=false,home=false,alternativeHome=false,incumbentTier=1,alternativeTier=1}){
+// Market size is a legacy abstract population index, not literal fan count.
+const marketSize=pop=>clamp(Math.log1p(Math.max(0,finite(pop,Math.sqrt(11)-1)))/Math.log(11),0,1);
+function clubAppeal(p,club={},ambition='competition'){
+ const h=clamp(finite(club.hype,.5),0,1),pop=marketSize(club.pop),tier=clamp(finite(club.tier,1),1,4);
+ const roleFit=club.starter===true?1:club.starter===false?-1:0;
+ const weights={competition:[.14,.08,.18,.16],development:[.08,.04,.09,.24],earnings:[.06,.12,.07,.07],security:[.08,.08,.06,.14],home:[.10,.06,.07,.12]}[ambition]||[.10,.08,.10,.14];
+ // Center at an ordinary premier club; strong regional clubs can still compete.
+ const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1),opportunity:weights[3]*roleFit,loyalty:club.tid===(p.tid>=0?p.tid:p.studioFormerClub)&&Number.isInteger(club.tid)? .06:0};
+ return {score:clamp(Object.values(components).reduce((a,b)=>a+b,0),-.45,.45),components};
+}
+function projectedStarter(p,roster=[]){
+ const peers=roster.filter(q=>q.pid!==p.pid&&role(q)===role(p));
+ return !peers.length||ovr(p)>=Math.max(...peers.map(ovr))+2;
+}
+function clubAsk(amount,appeal,min,max){
+ if(!Number.isFinite(amount)||!Number.isFinite(appeal))return amount;
+ return clamp(Math.round(amount*clamp(1-.28*appeal,.88,1.12)/50)*50,min,max);
+}
+function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alternativeSalary,incumbentRep=0,alternativeRep=0,alternativeStarter=false,home=false,alternativeHome=false,incumbentTier=1,alternativeTier=1,appealGap=0}){
  const wageGain=finite(incumbentSalary)>0?alternativeSalary/incumbentSalary-1:0;
  const roleGain=!starter&&alternativeStarter,repGain=alternativeRep-incumbentRep;
  let pull=0;
  if(roleGain)pull+=.20;
+ // Compare the candidate destination against the incumbent, not an absolute popularity threshold.
+ pull+=clamp(finite(appealGap),-.20,.24);
  // A credible higher-tier starting job is a sporting opportunity independent of salary.
  if(alternativeStarter&&alternativeTier<incumbentTier)pull+=ambition==='competition'?.24:ambition==='development'?.18:.12;
  if(wageGain>=.18)pull+=Math.min(.25,wageGain*.35);
+ if(wageGain<-.10)pull-=Math.min(.30,-wageGain*(ambition==='earnings'?1:.6));
  if(ambition==='earnings'&&wageGain>=.12)pull+=.10;
  if(ambition==='competition'&&repGain>=15)pull+=Math.min(.23,repGain/180);
  if(ambition==='development'&&roleGain)pull+=.15;
@@ -57,4 +78,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};

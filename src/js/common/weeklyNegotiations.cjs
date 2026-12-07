@@ -16,12 +16,12 @@ function submit(w,offer,daysLeft,seed){
  const attempt=(w.attempt||0)+1;
  return {...w,status:'pending',attempt,waits:0,offer:{...offer},due:Math.max(0,daysLeft-7),seed:String(seed)+':'+attempt,agreedCounter:w.status==='counter'&&offer.years===(w.quoteYears??offer.years)&&offer.amount>=w.quote,expires:undefined};
 }
-function resolve(w,{mood=.5,reputation=0,daysLeft,min,max,rivalGap=0,preference=0,salaryWeight=1}){
+function resolve(w,{mood=.5,reputation=0,daysLeft,min,max,rivalGap=0,preference=0,salaryWeight=1,clubAppeal=0}){
  if(!w||!['pending','undecided'].includes(w.status)||daysLeft>w.due)return null;
- if(w.agreedCounter&&rivalGap<=.05)return {outcome:'accepted'};
+ if(w.agreedCounter&&rivalGap<=.05&&clubAppeal>=-.25)return {outcome:'accepted'};
  const basis=termQuote(w.quote,w.offer.years,w.quoteYears??w.offer.years);
  const ratio=w.offer.amount/Math.max(1,basis);
- const appeal=clamp((ratio-1)*1.8*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100-.04*Math.abs(w.offer.years-(w.preferredYears??w.offer.years))-clamp(finite(rivalGap,0),0,.3),-.5,.5);
+ const appeal=clamp((ratio-1)*1.8*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)+clamp(finite(clubAppeal,0),-.45,.45)-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100-.04*Math.abs(w.offer.years-(w.preferredYears??w.offer.years))-clamp(finite(rivalGap,0),0,.3),-.5,.5);
  const accept=clamp(.59+appeal,.12,.91);
  const counter=clamp(.24-(ratio-1)*.35,.10,.35);
  const undecided=daysLeft>0&&!w.waits ? .14 : 0;
@@ -48,9 +48,9 @@ function commitments(rows,tid,pid,season,daysLeft){
 }
 // Offers are comparable in salary, preferred term, current club mood and reputation.
 // Salary is annual, not total contract value: a long term is not inherently better.
-function attraction(offer,{preferredYears=2,mood=.5,reputation=0,market=1,preference=0,salaryWeight=1}={}){
+function attraction(offer,{preferredYears=2,mood=.5,reputation=0,market=1,preference=0,salaryWeight=1,clubAppeal=0}={}){
  if(!offer||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return -Infinity;
- return Math.log(offer.amount/Math.max(1,market))*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)-.07*Math.abs(offer.years-preferredYears)-.20*clamp(finite(mood,.5),0,2)+.20*clamp(finite(reputation,0),0,100)/100;
+ return Math.log(offer.amount/Math.max(1,market))*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)+clamp(finite(clubAppeal,0),-.45,.45)-.07*Math.abs(offer.years-preferredYears)-.20*clamp(finite(mood,.5),0,2)+.20*clamp(finite(reputation,0),0,100)/100;
 }
 function rankBids(bids,context){return (bids||[]).filter(b=>Number.isInteger(b.tid)&&Number.isFinite(attraction(b,context(b)))).map(b=>({...b,score:attraction(b,context(b))})).sort((a,b)=>b.score-a.score||a.tid-b.tid);}
 function rivalWins(gap,seed){return gap>.06&&roll(seed+':rival')<clamp((gap-.06)*2.5,.10,.95);}

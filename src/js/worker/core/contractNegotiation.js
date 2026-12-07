@@ -1,4 +1,6 @@
 import Academy from '../../common/academyAffiliations.cjs';
+import Market from '../../common/transferCalibration.cjs';
+import {negotiationAppeal} from './transferCalibration.mjs';
 // @flow
 
 import Talent from '../../common/playerEcosystem.cjs';
@@ -40,7 +42,9 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const weekly = !resigning && g.phase === g.PHASE.FREE_AGENCY && local.autoPlaySeasons===0;
     const reputation = reputationScore(g,tid);
     const marketMood = effectiveMood(p.freeAgentMood?.[tid],reputation);
-    const playerAmount = marketQuote(p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
+    let playerAmount = marketQuote(p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
+    // Attractive clubs can command a modest discount, unattractive clubs a premium.
+    if(Talent.active(g))playerAmount=Market.clubAsk(playerAmount*1000,await negotiationAppeal(g,idb,p,tid),g.minContract,g.maxContract)/1000;
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
@@ -235,7 +239,9 @@ async function resolveWeekly(daysLeft){
   // Avoid repeated budget/roster checks on days without a decision.
   if(w.status==='counter'?daysLeft>w.expires:daysLeft>w.due)continue;
   const preferredYears=w.preferredYears??n.player.years;
-  const context=b=>{const reputation=reputationScore(g,b.tid),ambition=Talent.active(g)?Talent.ambition(p):null;return {preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputation),reputation,preference:ambition?Talent.preference(p,{reputation,region:g.teamCountryCache?.[b.tid],age:Talent.age(p,g.season)}):0,salaryWeight:ambition==='earnings'?1.3:1};};
+  const appeals=new Map();
+  if(Talent.active(g))for(const tid of new Set([n.tid,...(w.rivals||[]).map(b=>b.tid)]))appeals.set(tid,await negotiationAppeal(g,idb,p,tid));
+  const context=b=>{const reputation=reputationScore(g,b.tid),ambition=Talent.active(g)?Talent.ambition(p):null;return {clubAppeal:appeals.get(b.tid)||0,preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputation),reputation,preference:ambition?Talent.preference(p,{reputation,region:g.teamCountryCache?.[b.tid],age:Talent.age(p,g.season)}):0,salaryWeight:ambition==='earnings'?1.3:1};};
   const validBids=[];for(const bid of w.rivals||[]){if(await freeAgents.eligibleRival(p.pid,bid))validBids.push(bid);}
   if(validBids.length!==(w.rivals||[]).length){w.rivals=validBids;await idb.cache.negotiations.put(n);}
   const bids=Weekly.rankBids(validBids,context);
