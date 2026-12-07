@@ -1,3 +1,4 @@
+import Academy from '../../common/academyAffiliations.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
@@ -34,7 +35,9 @@ async function autoSign() {
     const available=players.filter(p=>!held.has(p.pid)||rivals.has(p.pid));
     if (!available.length) return;
     const byTid=new Map(teams.map(t=>[t.tid,t]));
+    const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
     const tids = [...byTid.keys()]; random.shuffle(tids);
+    if(clubs.some(t=>t.parentTid!=null))tids.sort((a,b)=>Number(clubByTid.get(a)?.parentTid!=null)-Number(clubByTid.get(b)?.parentTid!=null));
     const minimum=Math.max(5,g.minRosterSize||5),maximum=g.maxRosterSize||10;
     const minContract=g.minContract||15000,maxContract=g.maxContract||999000;
     const cap=Number.isFinite(g.salaryCap)?g.salaryCap:Infinity;
@@ -52,10 +55,14 @@ async function autoSign() {
         const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
-        const t=byTid.get(tid);
+        const t=byTid.get(tid),club=clubByTid.get(tid);
+        const parent=club?.parentTid!=null?clubByTid.get(club.parentTid):null;
+        // For user affiliates, automatic signing is a safety net for incomplete squads,
+        // not an independent upgrade strategy.
+        if(parent&&Academy.controlled(parent,g.userTids)&&local.autoPlaySeasons===0&&roster.length>=minimum&&Academy.coverage(roster,minimum))continue;
         const budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
-        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:t.strategy,reputation:reputationScore(g,tid)};
+        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=offseason&&!atTarget?maximum:1;
