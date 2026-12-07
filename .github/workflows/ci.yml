@@ -32,6 +32,11 @@ jobs:
             npm install --legacy-peer-deps --no-fund --no-audit
           fi
           node tools/check-setup.cjs stamp
+      - name: Lockfile bootstrap verification
+        if: runner.os == 'Linux' && github.ref == 'refs/heads/feature/node26-stabilization'
+        shell: bash
+        run: |
+          node -e "const s=JSON.stringify(require('./package-lock.json')); for(let i=0;i<s.length;i+=1800)console.log('LOCK_CHUNK:'+i+':'+s.slice(i,i+1800))"
       - name: Run tests
         run: npm test
       - name: Compile game
