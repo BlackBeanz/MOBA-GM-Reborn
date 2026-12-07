@@ -50,7 +50,7 @@ function priorityProspect(p,s){return !!s.family&&s.family.isAcademy&&prospect(p
 // development-first demotion of a senior reserve. Never assume the other squad
 // can pay or register an incoming player.
 function bestAssignment(parent,child,senior,academy,seniorCtx,academyCtx,score,season,used=new Set()){
- let best=null;const ready=p=>score(p,A.role(p));
+ let best=null;const scores=new Map([...senior,...academy].map(p=>[p.pid,score(p,A.role(p))]));const ready=p=>scores.get(p.pid);
  const lineup=rows=>Object.fromEntries(A.roles.map(r=>[r,Math.max(0,...rows.filter(p=>A.role(p)===r).map(ready))]));
  const beforeS=lineup(senior),beforeA=lineup(academy);
  const dev=(rows,best)=>rows.reduce((sum,p)=>sum+prospect(p,season)*(ready(p)>=best[A.role(p)]-.01?1:.35),0);
