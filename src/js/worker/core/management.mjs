@@ -79,8 +79,9 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
         const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1)*minContract:0;
         if(payroll+amount+minimumReserve>ceiling)continue;
-        if(atTarget&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
-        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
+        const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
+        if(atTarget&&!developmentSigning&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
         const score=recruitmentScore(p,roster,amount,evaluationSettings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
     }
