@@ -58,7 +58,7 @@ function generate(row,role,rng=Math.random){
  const offsets=keys.map(()=>((rng()+rng())-1)*9),center=offsets.reduce((n,v,i)=>n+v*w[i],0);
  return Object.fromEntries(keys.map((k,i)=>[k,rating(a[k]+offsets[i]-center)]));
 }
-function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true},rng=Math.random){
+function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true,growthRate=1},rng=Math.random){
  const current=overall(a,role),room=Math.max(0,finite(potential,current)-current);
  const exposure=Number.isFinite(trainingRate)?1.2*clamp(trainingRate,0,1):games===null?1:clamp(.72+Math.sqrt(Math.max(0,finite(games,0)))*.055,.72,1.20);
  const staff=clamp(finite(coaching,1),.65,1.45);
@@ -78,9 +78,12 @@ function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,r
   const learning=(young+upside)*(.35+.65*(100-a[k])/100)*exposure*staff;
   const aging=retirement?curve[k]:Math.max(0,curve[k]);
   const variance=(rng()+rng()-1)*(age<=23?2.7:1.8);
-  return [k,rating(a[k]+learning+aging+variance)];
+  const change=learning+aging+variance;
+  return [k,rating(a[k]+(change>0?change*clamp(finite(growthRate,1),0,1):change))];
  }));
 }
+// Amateur entry ability is lower, but latent potential and role profile survive.
+function prospectBaseline(a){return Object.fromEntries(keys.map(k=>[k,rating(a[k]*.60)]));}
 function adjust(a,amount){return Object.fromEntries(keys.map(k=>[k,rating(a[k]+amount)]));}
 // Keep legacy screens and mechanics usable by applying change, not replacing
 // historical individual ratings with lossy reconstructions.
@@ -93,4 +96,4 @@ function apply(row,a,role=row.pos,{mirrorDelta=false}={}){
  return row;
 }
 function displayed(row,fuzz=0){const a=read(row);return Object.fromEntries(keys.map(k=>[k,rating(a[k]+finite(fuzz,0))]));}
-module.exports={version,fields,keys,weights,overall,validate,translate,read,generate,develop,adjust,apply,displayed};
+module.exports={version,fields,keys,weights,overall,validate,translate,read,generate,develop,prospectBaseline,adjust,apply,displayed};
