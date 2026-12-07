@@ -149,7 +149,7 @@ async function signRivalOffer(pid,bid,options={}){
  const p=await eligibleRival(pid,bid,options);if(!p)return false;
  p.tid=bid.tid;if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
- logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+(options.bidders>1?' after comparing '+options.bidders+' organization offers.':'.'),showNotification:false,pids:[p.pid],tids:[bid.tid]});
+ logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+(options.bidders>1?' after receiving '+options.bidders+' organization offers.':'.'),showNotification:false,pids:[p.pid],tids:[bid.tid]});
  return true;
 }
 
