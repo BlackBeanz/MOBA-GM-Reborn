@@ -89,6 +89,7 @@ async function autoSign({rosterRepair=false}={}) {
         }
         const useAuction=auction&&(!emergency||Academy.coverage(roster,minimum))&&identity.nativeIdentity&&(!Academy.controlled(club||t,g.userTids)||local.autoPlaySeasons>0);
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,season:g.season,parent:parentAppeal,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
+        settings.recruitmentReserve=identity.nativeIdentity&&offseason&&g.daysLeft>7?ContractMarket.recruitmentReserve(roster,available,{tid,season:g.season,region:settings.region,restricted:settings.regionalRestrictions,quota:settings.importRestriction??3,budget,min:minContract,maximum}):0;
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
