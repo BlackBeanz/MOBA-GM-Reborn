@@ -752,10 +752,10 @@ function develop(
             const multiplier=developmentMultiplier(age,coachingRank,g.numTeams,experience===null||experience.games>=8);
             if(!nativeAbilities())baseChange *= baseChange>=0?multiplier:1/multiplier;
 			//	console.log(JSON.stringify(p.ratings[r]));
+            const unsigned=nativeAbilities()&&!newPlayer&&(p.tid===PLAYER.FREE_AGENT||p.tid===PLAYER.UNDRAFTED||p.tid===PLAYER.UNDRAFTED_2||p.tid===PLAYER.UNDRAFTED_3);
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
-                const unsigned=!newPlayer&&(p.tid===PLAYER.FREE_AGENT||p.tid===PLAYER.UNDRAFTED||p.tid===PLAYER.UNDRAFTED_2||p.tid===PLAYER.UNDRAFTED_3);
-                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned?.25:1,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned ? .25 : 1,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
                 Object.assign(row,Playstyle.initialize(row,role));
                 row.roleProficiency=Playstyle.advanceRoles(row.roleProficiency,role,experience?.roles,developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1));
@@ -822,7 +822,9 @@ function develop(
 					}
 
 
-					p.champions[j].skill = newPlayer ? p.ratings[r].ovr*.5+(Math.random()*20-10) : masteryAfterSeason(p.champions[j].skill,p.ratings[r].ovr,p.ratings[r].ovr-previousOverall,experience?.champions?.get(p.champions[j].name)||0,random.uniform(-2,2));
+					const previousMastery=p.champions[j].skill;
+                    const nextMastery=newPlayer ? p.ratings[r].ovr*.5+(Math.random()*20-10) : masteryAfterSeason(previousMastery,p.ratings[r].ovr,p.ratings[r].ovr-previousOverall,experience?.champions?.get(p.champions[j].name)||0,random.uniform(-2,2));
+                    p.champions[j].skill=unsigned&&nextMastery>previousMastery?previousMastery+(nextMastery-previousMastery)*.25:nextMastery;
 					p.champions[j].skill = Math.round(p.champions[j].skill,0);
 					if (p.champions[j].skill< 0) {
 					   p.champions[j].skill = 0;
