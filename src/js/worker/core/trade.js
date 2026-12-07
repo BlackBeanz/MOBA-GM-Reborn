@@ -2,8 +2,10 @@
 
 import _ from 'underscore';
 import Market from '../../common/transferCalibration.cjs';
+import Recruitment from '../../common/recruitmentMarket.cjs';
+import {reputationScore} from './management.mjs';
 import {validateTradeAssets} from './tradeValuation.mjs';
-import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,partnerFit} from './transferMarket.mjs';
+import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,negotiatePurchase,partnerFit} from './transferMarket.mjs';
 import {g, helpers} from '../../common';
 import {player, team} from '../core';
 import {idb} from '../db';
@@ -314,6 +316,18 @@ const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=f
     if(transfers.some((rows,i)=>rows.some(p=>!p||p.tid!==tids[i]||isUntradable(p))))throw new Error('Player ownership or eligibility changed.');
     const assessments=feeAdjusted(await Promise.all(tids.map((tid,i)=>team.tradeAssessment(tid,pids[1-i],pids[i],[],[]))),offer);
     if(!force&&(assessments.some(a=>!a.valid)||assessments[1].delta<=0||(!g.userTids.includes(tids[0])&&assessments[0].delta<=0)))throw new Error('Offer is no longer acceptable.');
+    // All V3 external transfers carry the existing contract; a player must
+    // accept the destination before ownership, fees or statistics are changed.
+    if(!force&&Market.active(g)){
+        const clubs=await Promise.all(tids.map(tid=>idb.cache.teams.get(tid)));
+        const rosters=await Promise.all(tids.map(tid=>idb.cache.players.indexGetAll('playersByTid',tid)));
+        const context=(i,roster,p)=>({tid:tids[i],season:g.season,tier:(g.divs||[]).find(d=>d.did===clubs[i]?.did)?.studioTier||1,hype:originals[i]?.hype,pop:originals[i]?.pop??clubs[i]?.pop,starter:Market.projectedStarter(p,roster),reputation:reputationScore(g,tids[i]),region:g.teamCountryCache?.[tids[i]]});
+        const after=rosters.map((r,i)=>r.filter(p=>!pids[i].includes(p.pid)).concat(transfers[1-i]));
+        for(const i of [0,1])for(const p of transfers[i]){
+            const consent=Recruitment.consent(p,context(i,rosters[i],p),context(1-i,after[1-i],p),g.season);
+            if(!consent.accepted){const e=Error((p.userID||p.firstName||'Player')+' declines the transfer on existing personal terms.');e.reason='personal-terms';throw e;}
+        }
+    }
     // Prepare every mutation before writing any ownership or cash changes.
     const staged=[],stats=[];
     for(const j of [0,1])for(const original of transfers[j]){
@@ -556,13 +570,14 @@ async function tierRecruitment(excluded){
   const buyer=await context(target.buyer),seller=await context(target.tid);if(!buyer||!seller){note(target.buyer,'missing-context');continue;}
   // First try a cash acquisition. Fall back to a mutually beneficial exchange
   // with the scouted player fixed in the offer, protecting the seller's lineup.
-  let result=findPurchase(buyer,seller,target.role,isUntradable);
+  let result=negotiatePurchase(buyer,seller,target.pid,isUntradable);
+  if(result.reason)note(target.buyer,'purchase-'+result.reason);
   const acceptable=offer=>offer?.[1]?.pids.includes(target.pid)&&Market.ovr(seller.roster.find(p=>p.pid===target.pid))>=Math.max(0,...buyer.roster.filter(p=>Market.role(p)===target.role).map(Market.ovr))+4;
   if(!acceptable(result.offer))result=findOffer([{tid:buyer.tid,pids:[],dpids:[]},{tid:seller.tid,pids:[target.pid],dpids:[]}],[buyer,seller],{maxEvaluations:48,maxAdded:2,untradable:isUntradable});
   if(!acceptable(result.offer)){note(target.buyer,'no-mutual-offer');continue;}
   const offer=result.offer,s=await summary(offer);if(s.warning){note(target.buyer,'summary-rejected');continue;}
-  try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0));}catch(e){note(target.buyer,'settlement-rejected');continue;}
-  note(target.buyer,'accepted');await saveReports();
+  try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0));}catch(e){note(target.buyer,e.reason==='personal-terms'?'personal-terms':'settlement-rejected');continue;}
+  note(target.buyer,'accepted');if(result.negotiation){note(target.buyer,'fee-agreed');reports.get(target.buyer).lastFee={pid:target.pid,seller:target.tid,...result.negotiation};}await saveReports();
   for(const t of offer)await team.rosterAutoSort(t.tid);
   logEvent({type:'trade',text:'Tier 2 scouting: '+g.teamNamesCache[target.buyer]+' recruited a regional-league player from '+g.teamNamesCache[target.tid]+'.',showNotification:false,pids:[target.pid],tids:[target.buyer,target.tid]});
   return offer.map(t=>t.tid);
