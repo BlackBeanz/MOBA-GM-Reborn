@@ -30,6 +30,14 @@ function inherit(teams){
   return out;
  });
 }
+function inheritColors(presentation,teams){
+ const colors={...presentation.colors};
+ for(const t of teams.filter(t=>t.parentTid!=null)){
+  if(colors[t.parentTid]!==undefined)colors[t.tid]=colors[t.parentTid];
+  else delete colors[t.tid];
+ }
+ return {...presentation,colors};
+}
 function family(teams,tid){
  const byTid=index(teams),selected=byTid.get(tid);
  if(!selected)return [];
@@ -76,4 +84,4 @@ function bestSwap(parent,child,senior,academy,seniorCtx,academyCtx,score,season)
  }
  return best;
 }
-module.exports={roles,identityFields,role,root,index,inherit,family,linked,controlled,coverage,validRoster,planMove,bestSwap};
+module.exports={roles,identityFields,role,root,index,inherit,inheritColors,family,linked,controlled,coverage,validRoster,planMove,bestSwap};
