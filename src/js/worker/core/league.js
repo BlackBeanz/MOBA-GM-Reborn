@@ -1974,7 +1974,8 @@ console.log(randomizeRosters);*/
 
 					}
 					if (g.gameType == 6) {
-						adjustment = (1-(teams[tid2].pop/100))*(-40)+20;
+						const strengthPop=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/100))*(-40)+20;
 					} else {
 			//	console.log(tid2);
 			//	console.log(teams);
@@ -1982,8 +1983,8 @@ console.log(randomizeRosters);*/
 		//		console.log(teams[tid2].pop);
 		//		console.log(teams.length);
 						// Affiliate count must not dilute the original senior league's rating scale.
-                        const isAcademyPreset=studioProject?.profiles?.[0]?.id==='na-academy';
-                        const baseCount=isAcademyPreset?10:teams.length;
+                        const isAcademyPreset=hasAcademies;
+                        const baseCount=isAcademyPreset?teams.filter(t=>t.parentTid==null).length:teams.length;
                         const strengthPop=isAcademyPreset&&teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
                         adjustment = (1-(strengthPop/baseCount))*(-40)+20;
 					}
