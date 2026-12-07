@@ -879,7 +879,7 @@ async function updateStrategies(reviewPlansOnly=false) {
             // Affiliated coaches evaluate their own lineups, but cannot choose a
             // conflicting organization strategy. Parent strategy is resolved first.
             const parent=t.parentTid==null?null:teams.find(q=>q.tid===t.parentTid);
-            if(parent)settings.strategy=parent.strategy;
+            if(parent){settings.strategy=parent.strategy;settings.organizationStrategy=parent.strategy;}
             const d=decideOrganization(roster,settings,reviewPlansOnly?null:record,peerStrength);
             if(parent)d.strategy=parent.strategy;
             if(reviewPlansOnly&&!parent&&!settings.headCoachPolicy?.strategy)d.strategy=t.strategy;
