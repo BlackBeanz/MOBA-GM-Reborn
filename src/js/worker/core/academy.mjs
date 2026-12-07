@@ -1,3 +1,4 @@
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 import {matchReadiness} from './organizationStrategy.mjs';
@@ -68,13 +69,24 @@ export async function reviewAcademies(deps,{autoplay=false}={}){
  const {g,idb,team}=deps;
  if(!assignmentWindow(g)||g.gameOver)return [];
  const clubs=await idb.cache.teams.getAll(),byTid=Academy.index(clubs),results=[];
- for(const child of clubs.filter(t=>t.parentTid!=null)){
-  const parent=byTid.get(child.parentTid);
+ // Parent-level review: choose the highest utility assignment across all children.
+ // Bounded to three moves per organization; no player may move twice in this review.
+ for(const group of FamilyAI.groups(clubs).filter(ids=>ids.length>1)){
+  const parent=byTid.get(group[0]);
   if(!autoplay&&Academy.controlled(parent,g.userTids||[g.userTid]))continue;
-  // At most one same-role swap per academy per split-opening review.
-  const {from,to,ctxA,ctxB}=await pair(g,idb,team,parent,child);
-  const choice=Academy.bestSwap(parent,child,from,to,ctxA,ctxB,matchReadiness,g.season);
-  if(choice)results.push(...await moveAssignment(deps,parent.tid,child.tid,choice.pid,choice.swapPid,{automatic:true}));
+  const used=new Set();
+  for(let round=0;round<3;round++){
+   let best=null;
+   for(const tid of group.slice(1)){
+    const child=byTid.get(tid),{from,to,ctxA,ctxB}=await pair(g,idb,team,parent,child);
+    const choice=FamilyAI.bestAssignment(parent,child,from,to,ctxA,ctxB,matchReadiness,g.season,used);
+    if(choice&&(!best||choice.value>best.value))best=choice;
+   }
+   if(!best)break;
+   const moves=await moveAssignment(deps,best.fromTid,best.toTid,best.pid,best.swapPid,{automatic:true});
+   for(const m of moves)used.add(m.pid);
+   results.push(...moves);
+  }
  }
  return results;
 }
