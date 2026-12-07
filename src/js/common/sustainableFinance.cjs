@@ -23,6 +23,15 @@ function payrollBudget(p,{cash=0,prizes=0,cap=Infinity,minContract=15000,minimum
  const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-2*(p.operating+floor))*.04);
  return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,sustainable+prizeAllowance+reserveAllowance)))};
 }
+// Starting contracts are negotiated from the same sustainable envelope as AI renewals.
+// Preserve the salary floor and relative wage premiums; no extra prize assumptions.
+function openingContracts(demands,budget,minContract){
+ const floor=Math.max(1,Math.ceil(minContract)),base=demands.length*floor;
+ const available=Math.max(0,Math.floor(budget)-base);
+ const extras=demands.map(d=>Math.max(0,Math.floor(finite(d,floor))-floor));
+ const sum=total(extras),scale=sum?Math.min(1,available/sum):0;
+ return extras.map(n=>floor+Math.floor(n*scale));
+}
 const pools={1:0,2:80000,3:350000,4:850000,5:2000000};
 function defaultPrizes(prestige,entrants){
  const pool=pools[prestige];if(!pool||!Number.isInteger(entrants)||entrants<1)return undefined;
@@ -44,4 +53,4 @@ function sample(row,payroll,gids){const f=row.studioFinance;if(f?.version!==1||f
 function close(row,payroll){const f=row.studioFinance;if(f?.version!==1||f.settled)return false;
  const actual=f.samples?Math.round(f.payrollTotal/f.samples):Math.max(0,finite(payroll,f.openingPayroll)),delta=actual-f.openingPayroll;
  add(row,'expenses','salary',delta);row.cash-=delta;row.payrollEndOfSeason=payroll;f.settled=true;f.actualPayroll=actual;return true;}
-module.exports={active,plan,payrollBudget,defaultPrizes,open,sample,close,staffKeys,overheadKeys};
+module.exports={active,plan,payrollBudget,openingContracts,defaultPrizes,open,sample,close,staffKeys,overheadKeys};
