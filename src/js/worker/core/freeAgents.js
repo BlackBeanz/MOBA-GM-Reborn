@@ -1,4 +1,6 @@
 import Academy from '../../common/academyAffiliations.cjs';
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
+import {reviewAcademies} from './academy.mjs';
 import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
@@ -7,7 +9,7 @@ import {marketContexts,affordableAsk} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
-import {organizationSettings,trainingTarget} from './organizationStrategy.mjs';
+import {organizationSettings,trainingTarget,matchReadiness} from './organizationStrategy.mjs';
 import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, league, phase, player, team, trade} from '../core';
@@ -36,8 +38,15 @@ async function autoSign() {
     if (!available.length) return;
     const byTid=new Map(teams.map(t=>[t.tid,t]));
     const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
-    const tids = [...byTid.keys()]; random.shuffle(tids);
-    if(clubs.some(t=>t.parentTid!=null))tids.sort((a,b)=>Number(clubByTid.get(a)?.parentTid!=null)-Number(clubByTid.get(b)?.parentTid!=null));
+    const order=[...byTid.keys()];random.shuffle(order);
+    const hasAffiliates=clubs.some(t=>t.parentTid!=null);
+    const tids=hasAffiliates?FamilyAI.groups(clubs,order).flat():order;
+    const familyRosters=new Map();
+    if(hasAffiliates){
+        const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]);
+        for(const p of rows){const list=familyRosters.get(p.tid)||[];list.push(p);familyRosters.set(p.tid,list);}
+        for(const [tid,rows] of reserved)familyRosters.set(tid,(familyRosters.get(tid)||[]).concat(rows));
+    }
     const minimum=Math.max(5,g.minRosterSize||5),maximum=g.maxRosterSize||10;
     const minContract=g.minContract||15000,maxContract=g.maxContract||999000;
     const cap=Number.isFinite(g.salaryCap)?g.salaryCap:Infinity;
@@ -68,6 +77,8 @@ async function autoSign() {
         const limit=offseason&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
+            // Refresh the organization snapshot after each signing or reserved bid.
+            if(hasAffiliates){familyRosters.set(tid,roster);settings.family=FamilyAI.snapshot(clubs,familyRosters,tid,g.season,matchReadiness);}
             const choice=chooseRecruit(pool,roster,payroll,settings);
             if(!choice)break;
             const p=choice.player;
@@ -96,6 +107,7 @@ async function eligibleRival(pid,bid){
  if(g.phase!==g.PHASE.FREE_AGENCY||!bid||g.userTids.includes(bid.tid)||!Number.isInteger(bid.years)||bid.years<1||bid.years>3||bid.exp!==g.season+bid.years||!Number.isFinite(bid.amount)||bid.amount<g.minContract||bid.amount>g.maxContract)return false;
  const p=await idb.cache.players.get(pid),t=await idb.cache.teams.get(bid.tid);
  if(!p||p.tid!==PLAYER.FREE_AGENT||!t)return false;
+ if(Academy.controlled(t,g.userTids))return false;
  const roster=await idb.cache.players.indexGetAll('playersByTid',bid.tid);
  const minimum=Math.max(5,g.minRosterSize||5),maximum=g.maxRosterSize||10;
  if(roster.length>=maximum)return false;
@@ -201,6 +213,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             await decreaseDemands();
             await league.setGameAttributes({daysLeft: g.daysLeft - 1});
             if(Talent.active(g)&&[21,14,7].includes(g.daysLeft))await refreshTalent(g,idb,player,league,PLAYER,'week'+g.daysLeft);
+            if(Talent.active(g)&&[28,21,14,7,1].includes(g.daysLeft))await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
             if(Talent.active(g)&&g.aiTrades&&[28,21,14,7,1].includes(g.daysLeft))await trade.transitionMarket();
             // Recruit first so eligible AI bids exist before the player's decision.
             await autoSign();
