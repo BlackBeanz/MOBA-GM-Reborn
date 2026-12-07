@@ -1,6 +1,7 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
 import {moveAssignment} from '../core/academy.mjs';
+import Academy from '../../common/academyAffiliations.cjs';
 import {logEvent} from '../util';
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
@@ -1117,6 +1118,9 @@ const startFantasyDraft = async (position: number | 'random', conditions: Condit
 };
 
 const switchTeam = async (tid: number) => {
+    const selected=await idb.cache.teams.get(tid);
+    if(!selected)throw Error('Unknown team');
+    if(selected.parentTid!=null)throw Error('Manage the parent organization instead of accepting an academy job');
     await updateStatus('Idle');
     updatePlayMenu();
 
@@ -1177,11 +1181,13 @@ const updateGameAttributes = async (gameAttributes: GameAttributes) => {
         const max=key==='importRestriction'?5:50;
         if(!Number.isInteger(gameAttributes[key])||gameAttributes[key]<0||gameAttributes[key]>max)throw Error('Use a whole number from 0 to '+max+' for '+key+'.');
     }
-    if (Object.prototype.hasOwnProperty.call(gameAttributes,'clubPresentation')) gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,g.numTeams);
+    if (Object.prototype.hasOwnProperty.call(gameAttributes,'clubPresentation')) gameAttributes.clubPresentation=Academy.inheritColors(ClubPresentation.normalize(gameAttributes.clubPresentation,g.numTeams),await idb.cache.teams.getAll());
     await league.setGameAttributes(gameAttributes);
 };
 
 const updateMultiTeamMode = async (gameAttributes: {userTids: number[], userTid?: number}) => {
+    const clubs=await idb.cache.teams.getAll(),byTid=Academy.index(clubs);
+    if(gameAttributes.userTids.some(tid=>byTid.get(tid)?.parentTid!=null)||byTid.get(gameAttributes.userTid)?.parentTid!=null)throw Error('Select parent organizations, not academy squads.');
     await league.setGameAttributes(gameAttributes);
 
     if (gameAttributes.userTids.length === 1) {
@@ -1213,10 +1219,15 @@ const updatePlayingTime = async (pid: number, ptModifier: number) => {
 const saveOrganizationEdits = async (edits) => {
     const teams=await idb.cache.teams.getAll();
     const changes=OrganizationEdits.validate(edits,teams,g.godMode);
-    const presentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
+    let presentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
     const pending=[];
+    const linked=teams.some(t=>t.parentTid!=null);
+    if(linked&&(lock.get('gameSim')||lock.get('newPhase')))throw Error('Stop simulation before changing organization identity.');
     for(const change of changes){
         const t=teams.find(row=>row.tid===change.tid);
+        const affiliated=t.parentTid!=null||teams.some(q=>q.parentTid===t.tid);
+        if(t.parentTid!=null&&(Object.hasOwn(change,'color')||Academy.identityFields.some(k=>Object.hasOwn(change.identity||{},k))))throw Error('Edit the parent organization to change shared branding or identity.');
+        if(affiliated&&Object.hasOwn(change.identity||{},'country')&&change.identity.country!==t.country)throw Error('Cannot change the competitive region of an affiliated organization.');
         let season=null;
         if(change.identity&&Object.hasOwn(change.identity,'pop')){
             const original=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);
@@ -1226,8 +1237,11 @@ const saveOrganizationEdits = async (edits) => {
         if(Object.hasOwn(change,'color')){if(change.color===null)delete presentation.colors[t.tid];else presentation.colors[t.tid]=change.color;}
         if(change.identity){const {pop,...identity}=change.identity;pending.push({t:{...t,...identity},season});}
     }
-    for(const item of pending){await idb.cache.teams.put(item.t);if(item.season)await idb.cache.teamSeasons.put(item.season);}
-    const updated=teams.map(t=>pending.find(x=>x.t.tid===t.tid)?.t||t).sort((a,b)=>a.tid-b.tid);
+    const proposed=teams.map(t=>pending.find(x=>x.t.tid===t.tid)?.t||t).sort((a,b)=>a.tid-b.tid);
+    const updated=linked?Academy.inherit(proposed):proposed;
+    presentation=Academy.inheritColors(presentation,updated);
+    for(const item of pending){await idb.cache.teams.put(updated.find(t=>t.tid===item.t.tid));if(item.season)await idb.cache.teamSeasons.put(item.season);}
+    for(const t of updated.filter(t=>t.parentTid!=null&&!pending.some(x=>x.t.tid===t.tid))){const original=teams.find(q=>q.tid===t.tid);if(Academy.identityFields.some(k=>t[k]!==original[k])||t.strategy!==original.strategy)await idb.cache.teams.put(t);}
     if(pending.some(x=>x.t.tid===g.userTid)){const t=updated.find(x=>x.tid===g.userTid);await league.updateMetaNameRegion(t.name,t.region);}
     await league.setGameAttributes({clubPresentation:presentation,...(pending.length?{teamCountryCache:updated.map(t=>t.country),teamAbbrevsCache:updated.map(t=>t.abbrev),teamRegionsCache:updated.map(t=>t.region),teamNamesCache:updated.map(t=>t.name),teamImgURLsCache:Logo.cache(updated)}:{})});
 };
@@ -1520,6 +1534,9 @@ const upsertCustomizedTeam = async (
     originalTid: number, season: number,
 ): Promise<number> => {
 
+
+    const existing=await idb.cache.teams.getAll();
+    if(teamCreate.parentTid!=null||existing.some(t=>t.tid===originalTid&&t.parentTid!=null||t.parentTid===originalTid&&originalTid!=null))throw Error('Use the organization editor for linked clubs; structural affiliation edits require a validated imported calendar.');
 
     // Save to database, adding pid if it doesn't already exist
 	//console.log(teamCreate);	
