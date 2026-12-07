@@ -69,7 +69,7 @@ class NewLeague extends React.Component {
         const title=career?'Restore existing career':preset?preset.name:s.format==='custom'?(project?.name||'Custom competition project'):(base?.name||'Legacy format');
         const yearOptions=helpers.getYearType().filter(o=>o.yearid===0||[3,5,6].includes(s.typeid)).map(o=>[o.yearid,o.name]);
         const tierLabel=t=>{const membership=profile?.leagueDesign?.teams.find(x=>x.tid===t.tid),division=profile?.leagueDesign?.divisions.find(x=>x.did===membership?.did);return !career&&division?' · '+division.name:'';};
-        const filtered=s.teams.filter(t=>t.tid===-1||t.tid===s.tid||labelTeam(t).toLowerCase().includes(s.teamQuery.toLowerCase().trim()));
+        const filtered=s.teams.filter(t=>t.parentTid==null).filter(t=>t.tid===-1||t.tid===s.tid||labelTeam(t).toLowerCase().includes(s.teamQuery.toLowerCase().trim()));
         const setNumber=key=>e=>this.update(key,Number(e.target.value));
         return <div className="rb-new-league">
             <header className="rb-setup-header"><div className="reborn-eyebrow">MOBA GM REBORN / NEW CAREER</div><h1>Build your league</h1><p>Choose a competition, pick your club and start managing.</p></header>
