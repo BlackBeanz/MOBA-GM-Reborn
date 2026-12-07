@@ -5,6 +5,12 @@ const active=g=>g.studioProject?.matchEngineVersion===3;
 const windows={seed:1.0,opening:.8,midseason:.6,offseason:.6,week21:.5,week14:.5,week7:.5};
 function key(year,window){return year+':'+window;}
 function intakeCount(teams,supply,window){return Math.max(0,Math.round(clamp(finite(teams),0,2000)*clamp(finite(supply,1),0,5)*(windows[window]||0)));}
+// Mature markets need fewer new entrants when there are already multiple
+// unsigned young players for each annual professional roster opening.
+function supplyScale(teams,minimum,freeAgents,year){
+ const capacity=Math.max(1,teams*Math.max(5,minimum||5)),young=freeAgents.filter(p=>age(p,year)<=23&&(p.ratings?.at(-1)?.pot??0)>=40).length;
+ return clamp(1-(young/capacity-.25)*.8,.25,1);
+}
 function age(p,year){return year-finite(p?.born?.year,year-18);}
 function prospect(p,year){const old=p.studioProspect;if(old?.version===1&&Number.isInteger(old.availableYear))return old;
  return {version:1,source:'Legacy prospect',discoveredYear:year,availableYear:Math.max(year,finite(p.draft?.year,year),finite(p.born?.year,year-17)+17),developedYear:year};
@@ -33,4 +39,4 @@ const aspirations={competition:'Competitive success',security:'Contract security
 function ambition(p){if(Object.hasOwn(aspirations,p.studioAmbition))return p.studioAmbition;const a=String(p.userID||p.firstName||'')+':'+String(p.lastName||'')+':'+String(p.born?.year||0);let h=2166136261;for(let i=0;i<a.length;i++)h=Math.imul(h^a.charCodeAt(i),16777619);return Object.keys(aspirations)[(h>>>0)%5];}
 function preferredTerm(p,years){const a=ambition(p);return a==='security'?3:a==='development'?1:clamp(finite(years,2),1,3);}
 function preference(p,{reputation=0,region,age:years}={}){const a=ambition(p);if(a==='competition')return .12*(clamp(reputation,0,100)/100-.5);if(a==='home')return region&&p.born?.loc===region ? .12 : region ? -.08 : 0;if(a==='development')return Number.isFinite(years)&&years<=23 ? .03 : 0;return 0;}
-module.exports={active,windows,key,intakeCount,age,prospect,ready,generated,career,retirement,aspirations,ambition,preferredTerm,preference};
+module.exports={active,windows,key,intakeCount,supplyScale,age,prospect,ready,generated,career,retirement,aspirations,ambition,preferredTerm,preference};
