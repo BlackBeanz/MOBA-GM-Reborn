@@ -57,6 +57,7 @@ export function recruitmentScore(p,roster,amount,settings={}) {
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
 }
+export function upgradeWindowScore(settings,p,improvement){return settings.nativeIdentity&&settings.upgradeWindow&&finite(rating(p).ovr,0)>=70&&improvement>=7?Math.min(24,improvement*.8):0;}
 export function chooseRecruit(pool,roster,payroll,settings) {
     const {season,tid,region,regionalRestrictions,importRestriction=3,minimum=6,maximum=10,budget,cap,minContract,maxContract,emergency=false,strategy,reputation=0}=settings;
     if(roster.length>=maximum)return null;
@@ -79,13 +80,17 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(imported&&imports>=5-localRequired)continue;
         let amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
-        const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1)*minContract:0;
+        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*Math.max(2,minimum-roster.length,missing.length))):budget;
+        const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1,missing.length-Number(natural))*minContract:0;
         if(payroll+amount+minimumReserve>ceiling)continue;
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
         if(atTarget&&!developmentSigning&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
-        const score=recruitmentScore(p,roster,amount,evaluationSettings);
+        const improvement=finite(rating(p).ovr,0)-Math.max(0,...roster.filter(q=>role(q)===role(p)).map(q=>finite(rating(q).ovr,0)));
+        // On market review days, a genuinely elite starter upgrade should beat
+        // cheap depth, provided it is actually affordable and registrable.
+        const elite=upgradeWindowScore(settings,p,improvement);
+        const score=recruitmentScore(p,roster,amount,evaluationSettings)+elite;
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
     }
     return best;
