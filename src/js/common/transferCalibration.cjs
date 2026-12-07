@@ -3,6 +3,31 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),finite=(n,d=0)=>Number.isFinite(n
 const role=p=>p.ratings?.at?.(-1)?.pos||p.pos;
 const ovr=p=>finite(p.ratings?.at?.(-1)?.ovr,finite(p.ratings?.ovr,0));
 const active=g=>g.studioProject?.matchEngineVersion===3;
+// Reference wage is a fresh estimate, never a player's previous wage or decayed ask.
+function referenceWage(p,{min=15000,max=999000,season}={}){
+ min=Math.max(1,finite(min,15000));max=Math.max(min,finite(max,999000));
+ const r=p.ratings?.at?.(-1)||p.ratings||{},rating=clamp(ovr(p),0,100);
+ const age=finite(p.age,finite(season,0)-finite(p.born?.year,finite(season,0)-23));
+ const upside=clamp(finite(r.pot,rating)-rating,0,15);
+ const quality=clamp((rating-50)/50,0,1);
+ const ageFactor=age<23?1.04:age>29?.92:1;
+ const estimate=min+(max-min)*.42*quality**2.2*ageFactor*(1+upside*.004);
+ return clamp(Math.round(estimate/50)*50,min,max);
+}
+function referenceFor(p,g){return referenceWage(p,{min:g.minContract,max:g.maxContract,season:g.season});}
+function askFloor(p,settings={}){
+ const ref=referenceWage(p,{min:settings.minContract,max:settings.maxContract,season:settings.season});
+ if(ovr(p)<75)return settings.minContract||15000;
+ const wait=Math.max(0,finite(p.studioMarketWait)),idle=Math.max(0,finite(p.yearsFreeAgent));
+ const factor=idle>=1?.18:wait>=35?.22:wait>=21?.35:wait>=14?.48:wait>=7?.62:.78;
+ return Math.max(settings.minContract||15000,Math.round(ref*factor/50)*50);
+}
+function currentAsk(p,settings={}){return Math.max(finite(p.contract?.amount,settings.minContract||15000),askFloor(p,settings));}
+// Short discounted contracts preserve future bargaining power without blocking emergency employment.
+function termAllowed(amount,years,reference,elite=true){return !elite||years===1||!Number.isFinite(reference)||amount>=reference*.65;}
+function marketTerm(p,amount,years,settings={}){
+ return termAllowed(amount,years,referenceWage(p,{min:settings.minContract,max:settings.maxContract,season:settings.season}),ovr(p)>=75)?years:1;
+}
 function tradePasses(numTeams){return Math.max(1,Math.min(8,Math.ceil(finite(numTeams,10)/12)));}
 function demand(amount,min,{wait=0,idle=0,offseason=false,affordable=null}={}){
  amount=Math.max(min,finite(amount,min));
@@ -40,7 +65,7 @@ function clubAppeal(p,club={},ambition='competition'){
  const roleFit=club.starter===true?1:club.starter===false?-1:0;
  const weights={competition:[.14,.08,.18,.16],development:[.08,.04,.09,.24],earnings:[.06,.12,.07,.07],security:[.08,.08,.06,.14],home:[.10,.06,.07,.12]}[ambition]||[.10,.08,.10,.14];
  // Center at an ordinary premier club; strong regional clubs can still compete.
- const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1),opportunity:weights[3]*roleFit,loyalty:club.tid===(p.tid>=0?p.tid:p.studioFormerClub)&&Number.isInteger(club.tid)? .06:0};
+ const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1)*(ovr(p)>=75?1.35:1),opportunity:weights[3]*roleFit,loyalty:club.tid===(p.tid>=0?p.tid:p.studioFormerClub)&&Number.isInteger(club.tid)? .06:0};
  return {score:clamp(Object.values(components).reduce((a,b)=>a+b,0),-.45,.45),components};
 }
 function projectedStarter(p,roster=[]){
@@ -78,4 +103,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
