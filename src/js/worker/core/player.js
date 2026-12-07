@@ -492,7 +492,7 @@ function skills(ratings: PlayerRatings): PlayerSkill[] {
  */
     function genContract(p, randomizeExp=false, randomizeAmount=true, noLimit=false) {
         const contract=contractDemand(p,{season:g.season,minContract:g.minContract,maxContract:g.maxContract,customRosterMode:g.customRosterMode,noise:randomizeAmount?random.realGauss(1,.1):1,unlimited:noLimit});
-        if(Market.active(g)&&!noLimit)contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));
+        if(Market.active(g)&&Market.ovr(p)>=75&&!noLimit)contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));
         if(randomizeExp)contract.exp=g.season+random.randInt(0,contract.exp-g.season);
         return contract;
     }
