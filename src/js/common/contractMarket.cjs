@@ -43,6 +43,15 @@ function repricedAsk(amount,min,forecast,{wait=0,daysLeft=30,offseason=false}={}
  const rate=daysLeft<=3?.80:daysLeft<=7?.55:wait<=2?.45:.30;
  return Math.max(min,Math.min(amount,round(amount-(amount-target)*rate)));
 }
+// Hold a modest portion of discretionary payroll for a plausible star upgrade.
+// Never release an existing contract or reserve funds needed for the minimum roster.
+function recruitmentReserve(roster,candidates,{tid,season,region,restricted=false,quota=3,budget,min=15000,maximum=10}={}){
+ if(!Number.isFinite(budget)||budget<=min*5||roster.length>=maximum)return 0;
+ const roleBest=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...roster.filter(p=>Market.role(p)===r).map(Market.ovr))]));
+ const imports=roster.filter(p=>p.born?.loc!==region).length;
+ const opportunity=candidates.some(p=>p.tid!==tid&&Market.ovr(p)>=70&&Object.hasOwn(roleBest,Market.role(p))&&Market.ovr(p)>=roleBest[Market.role(p)]+7&&(!restricted||!region||p.born?.loc===region||imports<5-clamp(quota,0,5))&&(p.tid<0||p.contract?.exp<=season));
+ return opportunity?Math.max(0,Math.min(60000,Math.round(budget*.15))):0;
+}
 function customOffer(amount,years,start,min,max){
  if(!Number.isSafeInteger(amount)||amount<min||amount>max||!Number.isInteger(years)||years<1||years>3||!Number.isInteger(start))return null;
  return {approach:'custom',amount,years,exp:start+years-1};
@@ -58,4 +67,4 @@ function directDecision(offer,quote,context,min,max){
  const needed=clamp(Math.ceil(reservation(termQuote,context)/50)*50,min,max);
  return {accepted:offer.amount>=needed,counter:needed};
 }
-module.exports={projection,renewalAsk,repricedAsk,customOffer,reservation,directDecision};
+module.exports={projection,renewalAsk,repricedAsk,recruitmentReserve,customOffer,reservation,directDecision};
