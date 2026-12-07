@@ -163,8 +163,8 @@ function academyPreset(){
  p.leagueDesign={version:1,conferences:[{cid:0,name:'North America',code:'NA-LCS'}],tiers:[{id:1,name:'Senior',level:1},{id:2,name:'Academy',level:2}],divisions:[{did:0,cid:0,name:'NA Senior League',tier:1},{did:1,cid:0,name:'NA Academy League',tier:2}],teams:Array.from({length:20},(_,tid)=>({tid,did:tid<10?0:1,name:tid<10?'Senior Club '+(tid+1):'Academy Club '+(tid-9),abbrev:tid<10?'S'+(tid+1):'A'+(tid-9),...(tid>=10?{parentTid:tid-10}:{})})),movement:[]};
  Object.assign(p.nodes.find(n=>n.id==='summer-schedule'),{scope:'division'});
  const championship=(id,name,did,prestige,prizes)=>({...rule(id,name,[knockout(true)],selection(6,[{scope:'conference',conference:0,division:did,take:6}]),prestige),prizes});
- insert(p,'summer-schedule','academy-championship',championship('academy-championship','NA Academy Championship',1,1,[60,30,15,5]));
- replace(p,'summer',championship('senior-championship','NA Senior Championship',0,2,[240,120,60,20]));
+ insert(p,'summer-schedule','academy-championship',championship('academy-championship','NA Academy Championship',1,1,[12000,5000,2000,1000]));
+ replace(p,'summer',championship('senior-championship','NA Senior Championship',0,2,[44000,20000,9600,6400]));
  const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
  return E.assertPlayable(q);
 }
