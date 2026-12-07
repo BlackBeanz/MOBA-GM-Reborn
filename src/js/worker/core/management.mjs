@@ -80,7 +80,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(imported&&imports>=5-localRequired)continue;
         let amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*Math.max(2,minimum-roster.length,missing.length))):budget;
+        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*Math.max(2,minimum-roster.length+1,missing.length+1))):budget;
         const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1,missing.length-Number(natural))*minContract:0;
         if(payroll+amount+minimumReserve>ceiling)continue;
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
