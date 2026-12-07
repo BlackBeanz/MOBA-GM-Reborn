@@ -871,9 +871,11 @@ console.log(randomizeRosters);*/
 
     // Explicit academy affiliations are admitted only in a compatible modular career.
     const hasAcademies=teams.some(t=>t.parentTid!=null);
+    if(leagueFile.teams?.some(t=>t.parentTid!=null)&&(!hasAcademies||differentGameType))throw Error('Cannot remap an affiliated roster into a different base format');
     if(hasAcademies){
         if(differentGameType||!isModularOnly(studioProject)||studioProject.matchEngineVersion!==3)throw Error('Academy affiliations require a matching modular v3 calendar');
-        teams=Academy.inherit(teams);
+        const parentIds=new Set(teams.filter(t=>t.parentTid!=null).map(t=>t.parentTid));
+        teams=Academy.inherit(teams.map(t=>parentIds.has(t.tid)&&!t.imgURL?{...t,imgURL:Crest.crestPath(t.region||t.name,t.tid)}:t));
         const byTid=Academy.index(teams);
         for(const profile of studioProject.profiles||[]){
             const design=profile.leagueDesign;
@@ -1020,6 +1022,7 @@ console.log(randomizeRosters);*/
         gameAttributes.userTids=[...new Set((gameAttributes.userTids||[tid]).filter(id=>byTid.has(id)).map(id=>Academy.root(byTid.get(id))))];
         if(!gameAttributes.userTids.includes(tid))gameAttributes.userTids=[tid];
         gameAttributes.teamCountryCache=teams.map(t=>t.country);
+        gameAttributes.clubPresentation=Academy.inheritColors(gameAttributes.clubPresentation,teams);
     }
     gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
