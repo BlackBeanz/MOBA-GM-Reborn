@@ -7,6 +7,13 @@ function defaultTeams(helpers,id,year){return R.modernTeams(legacyTeams(helpers,
 // Era-specific starting club pools are independent of the inherited roster switches.
 const Presets=require('../../editor/presets.js');
 defaultTeams.forProject=function(helpers,id,year,project){
+ const variant=Presets.presets.find(p=>p.id===project?.profiles?.[0]?.id&&p.academyBaseId);
+ if(variant){
+  const senior=defaultTeams.forProject(helpers,id,year,Presets.make(variant.academyBaseId));
+  const teams=Presets.historicalAcademyTeams(senior,variant);
+  if(teams.length!==variant.teams)throw Error('Historical academy roster count differs from calendar');
+  return helpers.addPopRank(teams);
+ }
  if(project?.profiles?.[0]?.id==='na-academy'){
   const senior=defaultTeams(helpers,0,year).map((t,tid)=>({...t,tid,cid:0,did:0}));
   if(senior.length!==10)throw Error('Academy preset requires ten senior clubs');
