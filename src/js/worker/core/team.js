@@ -226,7 +226,7 @@ function genSeasonRow(tid: number, cid: number, imgURLCountry: string, countrySp
         newSeason.pop = prevSeason.pop * random.uniform(0.98, 1.02);  // Mean population should stay constant, otherwise the economics change too much
         newSeason.hype = prevSeason.hype;
         newSeason.cash = prevSeason.cash;
-        if(g.studioProject?.matchEngineVersion===3)newSeason.studioPreviousPrizeMoney=prevSeason.studioPrizeMoney||0;
+        if(g.studioProject?.matchEngineVersion===3){newSeason.studioPreviousPrizeMoney=prevSeason.studioPrizeMoney||0;newSeason.studioPreviousRevenueShare=prevSeason.studioRevenueShare||0;}
         newSeason.cidStart = prevSeason.cidNext;
         newSeason.cidMid = prevSeason.cidNext;
         newSeason.cidNext = prevSeason.cidNext;
