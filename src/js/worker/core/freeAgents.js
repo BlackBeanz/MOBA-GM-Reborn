@@ -108,7 +108,7 @@ async function autoSign({rosterRepair=false}={}) {
                 continue;
             }
             if(useAuction){
-                const bid=Recruitment.bid(p,choice,{...settings,rosterSize:roster.length},payroll,g.season);
+                const bid=Recruitment.bid(p,choice,{...settings,rosterSize:roster.length,rosterRoles:roster.map(Market.role)},payroll,g.season);
                 if(!bid)break;
                 const context=Recruitment.context(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},g.season,bid.years,settings.reputation,settings.region);
                 const bids=bidsByPid.get(p.pid)||[];bids.push({...bid,organizationTid:Academy.root(club||t),context});bidsByPid.set(p.pid,bids);
