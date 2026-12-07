@@ -51,6 +51,11 @@ async function updateNegotiation(
     const payroll = (await team.getPayroll(g.userTid))[0];
     return {
         contractOptions,
+        openMarket:negotiation.openMarket===true,
+        marketForecast:negotiation.marketForecast??null,
+        previousSalary:negotiation.previousSalary??null,
+        annualQuote:Math.round((negotiation.weekly?.quote??negotiation.player.amount*1000)),
+        contractStart:start,maxContract:g.maxContract,
         weekly:negotiation.weekly??null,
         result,errorMessage:'',
         preferredYears:negotiation.weekly?.preferredYears??negotiation.player.years,
