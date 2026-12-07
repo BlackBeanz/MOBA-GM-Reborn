@@ -425,6 +425,7 @@ function generate(tm: any) {
         studioCoachEnabled: tm.studioCoachEnabled===true,
         studioTeamTactics: Tactics.normalize(tm.studioTeamTactics),
         ...(tm.studioOrganizationStrategy?{studioOrganizationStrategy:tm.studioOrganizationStrategy}:{}),
+        ...(tm.studioAcademyReview?.version===1&&tm.studioAcademyReview?.season<=g.season?{studioAcademyReview:{...tm.studioAcademyReview,accepted:(Array.isArray(tm.studioAcademyReview.accepted)?tm.studioAcademyReview.accepted:[]).slice(-20)}}:{}),
     };
 }
 
