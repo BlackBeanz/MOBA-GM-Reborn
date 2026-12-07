@@ -80,7 +80,9 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(imported&&imports>=5-localRequired)continue;
         let amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*Math.max(2,minimum-roster.length+1,missing.length+1))):budget;
+        const eliteUpgrade=settings.nativeIdentity&&finite(rating(p).ovr,0)>=70&&finite(rating(p).ovr,0)>=Math.max(0,...roster.filter(q=>role(q)===role(p)).map(q=>finite(rating(q).ovr,0)))+7;
+        const discretionaryBudget=short||natural||eliteUpgrade?budget:Math.max(payroll,budget-(settings.recruitmentReserve||0));
+        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*Math.max(2,minimum-roster.length+1,missing.length+1))):discretionaryBudget;
         const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1,missing.length-Number(natural))*minContract:0;
         if(payroll+amount+minimumReserve>ceiling)continue;
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
