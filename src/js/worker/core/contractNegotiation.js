@@ -21,7 +21,7 @@ import {local, lock, logEvent, updatePlayMenu, updateStatus} from '../util';
  * @param {number=} tid Team ID the contract negotiation is with. This only matters for Multi Team Mode. If undefined, defaults to g.userTid.
  * @return {Promise.<string=>)} If an error occurs, resolve to a string error message.
  */
-async function create(pid: number, resigning: boolean, tid: number = g.userTid): Promise<string | void> {
+async function create(pid: number, resigning: boolean, tid: number = g.userTid, previousContract = null): Promise<string | void> {
     if ((g.phase >= g.PHASE.AFTER_TRADE_DEADLINE && g.phase <= g.PHASE.RESIGN_PLAYERS) && !resigning) {
         return "You're not allowed to sign free agents now.";
     }
@@ -48,7 +48,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     if(Talent.active(g))playerAmount=Market.clubAsk(playerAmount*1000,await negotiationAppeal(g,idb,p,tid),g.minContract,g.maxContract)/1000;
     const openMarket=Talent.active(g);
     const forecast=openMarket?contractProjection(p,await marketContexts(g,idb,{renewal:resigning}),g,{excludeTid:tid}):null;
-    if(openMarket&&resigning)playerAmount=ContractMarket.renewalAsk(p,playerAmount*1000,forecast,g.season,g.minContract,g.maxContract)/1000;
+    if(openMarket&&resigning)playerAmount=ContractMarket.renewalAsk({...p,contract:previousContract||p.contract},playerAmount*1000,forecast,g.season,g.minContract,g.maxContract)/1000;
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
@@ -62,7 +62,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         player: {amount: playerAmount, years: playerYears},
         orig: {amount: playerAmount, years: playerYears},
         resigning,
-        ...(openMarket?{openMarket:true,marketForecast:forecast}:{}),
+        ...(openMarket?{openMarket:true,marketForecast:forecast,previousSalary:previousContract?.amount??null}:{}),
         marketMood: marketMood ?? null,
         ...(ambition?{ambition:Talent.aspirations[ambition]}:{}),
         ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[]}}:{}),
@@ -201,8 +201,9 @@ async function submitOffer(pid,approach,years,amount){
  try{
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
-  const offer=approach==='custom'&&n.openMarket&&Talent.active(g)?ContractMarket.customOffer(amount,years,g.season+1,g.minContract,g.maxContract):weeklyOptions(n,years).find(o=>o.approach===approach);
+  let offer=approach==='custom'&&n.openMarket&&Talent.active(g)?ContractMarket.customOffer(amount,years,g.season+1,g.minContract,g.maxContract):weeklyOptions(n,years).find(o=>o.approach===approach);
   if(!offer)return 'Invalid annual salary or contract term.';
+  if(n.openMarket&&Talent.active(g))offer={...offer,approach:'custom'};
   const next=Weekly.submit({...n.weekly,preferredYears:n.weekly.preferredYears??n.player.years,quoteYears:n.weekly.quoteYears??n.player.years},offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);
@@ -266,7 +267,8 @@ async function resolveWeekly(daysLeft){
    continue;
   }
   if(daysLeft<=w.due&&bids.length&&Weekly.rivalWins(bids[0].score-userScore,w.seed+':'+(w.waits||0))&&await settle(bids.filter(b=>b.score-userScore>.06)))continue;
-  const result=Weekly.resolve(w,{rivalGap:bids.length?Math.max(0,bids[0].score-userScore):0,...context({tid:n.tid}),daysLeft,min:g.minContract,max:g.maxContract});
+  const updatedQuote=n.openMarket&&w.offer?.approach==='custom'&&!w.agreedCounter?Math.min(w.quote,Market.clubAsk(marketQuote(p.contract.amount,p.freeAgentMood?.[n.tid],p.born?.loc,g.teamCountryCache?.[n.tid],{minContract:g.minContract,maxContract:g.maxContract,reputation:reputationScore(g,n.tid)}),appeals.get(n.tid)||0,g.minContract,g.maxContract)):w.quote;
+  const result=Weekly.resolve({...w,quote:updatedQuote},{rivalGap:bids.length?Math.max(0,bids[0].score-userScore):0,...context({tid:n.tid}),daysLeft,min:g.minContract,max:g.maxContract});
   if(!result)continue;
   if(result.outcome==='rejected'&&await settle(bids))continue;
   if(result.outcome==='accepted'){
