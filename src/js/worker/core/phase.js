@@ -1305,12 +1305,16 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
+        const recruitmentReserve=identity.nativeIdentity&&!g.alwaysKeep?ContractMarket.recruitmentReserve(retained,players.concat(players2),{tid,season:g.season,region:settings.region,restricted:g.regionalRestrictions,quota:g.importRestriction??3,budget,min:g.minContract||15000,maximum:g.maxRosterSize||10}):0;
         const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);if(identity.nativeIdentity&&!g.alwaysKeep){const forecast=contractProjection(p,market,g,{base:contract.amount,excludeTid:club?.parentTid??tid});contract.amount=ContractMarket.renewalAsk(p,contract.amount,forecast,g.season,g.minContract,g.maxContract);}return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         while(candidates.length){
             if(identity.nativeIdentity)candidates.sort((a,b)=>Number(!retained.some(q=>q.ratings.at(-1).pos===b.p.ratings.at(-1).pos))-Number(!retained.some(q=>q.ratings.at(-1).pos===a.p.ratings.at(-1).pos))||b.score-a.score||a.p.pid-b.p.pid);
             const {p,contract:ask}=candidates.shift();
-            const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
+            const complete=retained.length>=Math.max(5,g.minRosterSize||5)&&new Set(retained.map(Market.role)).size>=5;
+            const premiumUpgrade=Market.ovr(p)>=70&&Market.ovr(p)>=Math.max(0,...retained.filter(q=>Market.role(q)===Market.role(p)).map(Market.ovr))+7;
+            const renewalBudget=complete&&!premiumUpgrade&&!FamilyAI.priorityProspect(p,settings)?Math.max(payroll,budget-recruitmentReserve):budget;
+            const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,renewalBudget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const priority=identity.nativeIdentity&&FamilyAI.priorityProspect(p,settings);
