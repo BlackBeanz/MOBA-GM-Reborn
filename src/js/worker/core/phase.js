@@ -1331,7 +1331,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
                 retained.push(p);payroll+=contract.amount;
                 logEvent({type:'reSigned',text:`The <a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(contract.amount/1000,'K')}/year through ${contract.exp}.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                 await idb.cache.players.put(p);
-            }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
+            }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(identity.nativeIdentity&&!g.alwaysKeep){p.contract.amount=Math.max(g.minContract,Math.min(g.maxContract,ask.amount));await idb.cache.players.put(p);}if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
         byTeam.set(tid,retained);
     }
