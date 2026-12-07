@@ -1,5 +1,7 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import {moveAssignment} from '../core/academy.mjs';
+import {logEvent} from '../util';
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Logo from '../../common/clubLogoUrl.cjs';
@@ -22,6 +24,14 @@ const acceptContractNegotiation = async (pid: number, amount: number, exp: numbe
 };
 
 const submitContractOffer = async (pid, approach, years) => contractNegotiation.submitOffer(pid,approach,years);
+
+let academyBusy=false;
+const assignAcademyPlayer = async (fromTid,toTid,pid,swapPid) => {
+    if(academyBusy)throw Error('An academy assignment is already in progress');
+    academyBusy=true;
+    try{return await moveAssignment({g,idb,team,player,helpers,lock,logEvent},fromTid,toTid,pid,swapPid);}
+    finally{academyBusy=false;}
+};
 
 const autoSortRoster = async () => {
     await team.rosterAutoSort(g.userTid);
@@ -1955,6 +1965,7 @@ export default {
     actions,
     acceptContractNegotiation,
     submitContractOffer,
+    assignAcademyPlayer,
     autoSortRoster,
     beforeViewLeague,
     beforeViewNonLeague,
