@@ -556,7 +556,8 @@ console.log(randomizeRosters);*/
 
     // Handle random team
     if (!Number.isInteger(tid) || tid < 0 || tid >= teams.length) {
-        tid = random.randInt(0, teams.length - 1);
+        const independent=teams.filter(t=>t.parentTid==null);
+        tid=independent[random.randInt(0,independent.length-1)].tid;
     }
 
 	let ownerType;
@@ -1984,7 +1985,8 @@ console.log(randomizeRosters);*/
 		//		console.log(teams.length);
 						// Affiliate count must not dilute the original senior league's rating scale.
                         const isAcademyPreset=hasAcademies;
-                        const baseCount=isAcademyPreset?teams.filter(t=>t.parentTid==null).length:teams.length;
+                        const seniorDivision=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].did:teams[tid2].did;
+                        const baseCount=isAcademyPreset?teams.filter(t=>t.did===seniorDivision).length:teams.length;
                         const strengthPop=isAcademyPreset&&teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
                         adjustment = (1-(strengthPop/baseCount))*(-40)+20;
 					}
