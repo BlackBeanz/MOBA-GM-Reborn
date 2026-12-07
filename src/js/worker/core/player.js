@@ -511,7 +511,14 @@ function setContract(
     p: Player | PlayerWithoutPid,
     contract: PlayerContract,
     signed: boolean,
+    preserveInitial: boolean = false,
 ) {
+    const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
+    if(signed&&!preserveInitial&&Market.active(g)){
+        contract=Market.finalizeContract(p,contract,start,g);
+        if(Market.ovr(p)>=75)p.studioLastSigning={season:start,tid:p.tid,amount:contract.amount,exp:contract.exp,reference:Market.referenceFor(p,g),ovr:Market.ovr(p)};
+        p.studioMarketWait=0;p.yearsFreeAgent=0;
+    }
     p.contract = contract;
 
     // Only write to salary log if the player is actually signed. Otherwise, we're just generating a value for a negotiation.
@@ -3588,7 +3595,7 @@ function moodColorText(p: Player) {
                 p.contract.exp = g.startingSeason;
             }
             if (p.tid >= 0) {
-                setContract(p, p.contract, true);
+                setContract(p, p.contract, true, true);
             }
         }
 
