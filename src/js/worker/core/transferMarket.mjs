@@ -82,3 +82,27 @@ export function findPurchase(buyer,seller,role,untradable=()=>false){
     }
     return {offer:best?.offer,score:best?.score??null,evaluations};
 }
+
+
+// Negotiate a cash-only purchase for the exact scouted player. The seller's
+// minimum ask and buyer's ceiling come from actual roster utility, not OVR alone.
+export function negotiatePurchase(buyer,seller,pid,untradable=()=>false){
+ const p=seller.roster.find(q=>q.pid===pid);
+ if(!p||untradable(p))return {reason:'unavailable'};
+ const offer=[{tid:buyer.tid,pids:[],dpids:[],cash:0},{tid:seller.tid,pids:[pid],dpids:[],cash:0}];
+ const raw=assessPair(offer,[buyer,seller]);
+ if(!raw[0].valid)return {reason:'buyer-roster',detail:raw[0].reason};
+ if(!raw[1].valid)return {reason:'seller-roster',detail:raw[1].reason};
+ const ceiling=Math.min(feeBudget(buyer.cash),Math.ceil(raw[0].delta*FEE_PER_UTILITY)-1);
+ const floor=Math.max(0,Math.floor(-raw[1].delta*FEE_PER_UTILITY)+1);
+ if(ceiling<floor)return {reason:'fee-gap',floor,ceiling};
+ // Seller opens toward the top of the feasible interval; buyer counters once,
+ // and both retain positive utility. No money is reserved before settlement.
+ const ask=Math.round(floor+(ceiling-floor)*.8);
+ const opening=Math.round(floor+(ceiling-floor)*.25);
+ const fee=Math.round((ask+opening)/2);
+ const teams=offer.map((t,i)=>({...t,cash:i===0?fee:0}));
+ const scores=feeAdjusted(raw,teams);
+ if(feeWarning(teams,[buyer.cash,seller.cash])||scores.some(a=>a.delta<=0))return {reason:'fee-gap',floor,ceiling};
+ return {offer:teams,score:Math.min(...scores.map(a=>a.delta)),negotiation:{ask,opening,fee,floor,ceiling}};
+}
