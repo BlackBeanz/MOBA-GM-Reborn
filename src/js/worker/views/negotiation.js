@@ -1,5 +1,6 @@
 // @flow
 
+import {budgetProjection} from '../core/sustainableFinance.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {contractOptions as getContractOptions} from '../core/management.mjs';
 import {PHASE, g} from '../../common';
@@ -49,8 +50,10 @@ async function updateNegotiation(
     const contractOptions=(negotiation.weekly?[1,2,3].flatMap(years=>contractNegotiation.weeklyOptions(negotiation,years)):getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract)).map(o=>({...o,amount:o.amount/1000}));
 
     const payroll = (await team.getPayroll(g.userTid))[0];
+    const budget=negotiation.openMarket?budgetProjection(g,await idb.cache.teams.get(g.userTid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',g.userTid+','+g.season)):null;
     return {
         contractOptions,
+        sustainableBudget:budget?.budget==null?null:budget.budget/1000,
         openMarket:negotiation.openMarket===true,
         marketForecast:negotiation.marketForecast??null,
         previousSalary:negotiation.previousSalary??null,
