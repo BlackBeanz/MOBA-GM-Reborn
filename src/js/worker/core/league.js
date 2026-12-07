@@ -2125,7 +2125,7 @@ console.log(randomizeRosters);*/
 					// Update contract based on development. Only write contract to player log if not a free agent.
 					const contract=player.genContract(p,randomizeExp);
                     if(budgetAware){generated.push({p,contract});continue;}
-                    player.setContract(p,contract,p.tid>=0);
+                    player.setContract(p,contract,p.tid>=0,true);
 
 						//			console.log(JSON.stringify(p.ratings));
 					// Save to database, adding pid
@@ -2145,7 +2145,7 @@ console.log(randomizeRosters);*/
                     const amounts=Economy.openingContracts(generated.map(x=>x.contract.amount),initialBudget,g.minContract);
                     for(let i=0;i<generated.length;i++){
                         const {p,contract}=generated[i];
-                        player.setContract(p,{...contract,amount:amounts[i]},true);
+                        player.setContract(p,{...contract,amount:amounts[i]},true,true);
                         await idb.cache.players.add(p);
                         await player.addStatsRow(p,(g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI));
                     }
