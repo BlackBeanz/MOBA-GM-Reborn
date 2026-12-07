@@ -28,7 +28,8 @@ export async function marketContexts(g,idb,{renewal=false}={}){
 }
 export function affordableAsk(p,contexts,g){
  let best=null;for(const c of contexts){const open=Market.opening(p,c.roster,c.room,c);if(!open)continue;
- const quote=marketQuote(p.contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation});
+ const appeal=Market.clubAppeal(p,{tid:c.tid,tier:c.tier,hype:c.record?.hype,pop:c.record?.pop,starter:open.starter&&Market.projectedStarter(p,c.fullRoster)},Talent.ambition(p)).score;
+ const quote=Market.clubAsk(marketQuote(p.contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation}),appeal,c.min,g.maxContract);
  // Convert the actual available wage to a comparable base ask; the negotiation path still enforces salary floors.
  const ask=Math.min(p.contract.amount,open.room*p.contract.amount/Math.max(c.min,quote));
  if(ask>=c.min)best=Math.max(best??0,ask);
@@ -42,11 +43,11 @@ export function wantsMarket(p,contract,own,contexts,g){
  const champion=(g.studioCareerLedger||[]).some(e=>e.year===g.season&&e.prestige>=3&&e.champion?.tid===own.tid)||own.record?.playoffRoundsWon>=g.numPlayoffRounds&&g.numPlayoffRounds>0;
  let chance=0;
  for(const c of contexts){if((c.organizationTid??c.tid)===(own.organizationTid??own.tid)||g.userTids.includes(c.organizationTid??c.tid))continue;const open=Market.opening(p,c.roster,c.room,c);if(!open)continue;
- const quote=marketQuote(contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation});
- if(open.room<quote*.9)continue;
  const ambition=Talent.ambition(p);
  const currentAppeal=Market.clubAppeal(p,{tid:own.tid,tier:own.tier,hype:own.record?.hype,pop:own.record?.pop,starter},ambition).score;
  const otherAppeal=Market.clubAppeal(p,{tid:c.tid,tier:c.tier,hype:c.record?.hype,pop:c.record?.pop,starter:open.starter&&Market.projectedStarter(p,c.fullRoster)},ambition).score;
+ const quote=Market.clubAsk(marketQuote(contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation}),otherAppeal,c.min,g.maxContract);
+ if(open.room<quote*.9)continue;
  const salary=Math.min(open.room,quote);
  chance=Math.max(chance,Market.exitChance({ambition:Talent.ambition(p),starter,winRate,champion,incumbentSalary:contract.amount,alternativeSalary:salary,incumbentRep:own.reputation,alternativeRep:c.reputation,incumbentTier:own.tier,alternativeTier:c.tier,appealGap:otherAppeal-currentAppeal,alternativeStarter:open.starter&&!c.fullRoster.some(q=>Market.role(q)===role&&Market.ovr(q)>=Market.ovr(p)+3),home:p.born?.loc===own.region,alternativeHome:p.born?.loc===c.region}));
  }
