@@ -5,12 +5,16 @@ function structureNode(kind,id,title,caption) {
 }
 function structureTree(d){
  const tierRows=d.tiers.slice().sort((a,b)=>a.level-b.level);
- return '<section class="structure-tree"><header><div><h2>Structure graph</h2><p>Select a node to edit it. Drag a club onto a division, or a division onto a tier.</p></div><div class="bar">'+button('tier-new','Add tier','plus')+button('add-division','Add division','plus')+'</div></header><div class="tree-scroll">'+tierRows.map(t=>{
- const divisions=d.divisions.filter(v=>v.tier===t.id);
- return '<div class="tree-tier">'+structureNode('tier',t.id,t.name,'Tier '+t.level)+'<div class="tree-branches">'+divisions.map(v=>{
- const conference=d.conferences.find(c=>c.cid===v.cid);
- return '<div class="tree-division">'+structureNode('division',v.did,v.name,conference.name)+'<div class="tree-clubs">'+d.teams.filter(c=>c.did===v.did).map(c=>structureNode('club',c.tid,doc.database?.teams.find(row=>row.tid===c.tid)?.region||c.name,(doc.database?academyLabel(doc.database.teams,doc.database.teams.find(t=>t.tid===c.tid)||c):'Club')+' · '+c.abbrev)).join('')+'</div></div>';
- }).join('')+'</div></div>';
+ const records=new Map((doc.database?.teams||[]).map(t=>[t.tid,t]));
+ return '<section class="structure-tree"><header><div><h2>League pyramid</h2><p>Select a tier, division or club to edit. Drag a club to change its division.</p></div><div class="bar">'+button('tier-new','Add tier','plus')+button('add-division','Add division','plus')+'</div></header><div class="tree-scroll">'+tierRows.map(t=>{
+  const divisions=d.divisions.filter(v=>v.tier===t.id);
+  return '<section class="tree-tier">'+structureNode('tier',t.id,t.name,'Tier '+t.level)+'<div class="tree-branches">'+(divisions.map(v=>{
+   const conference=d.conferences.find(c=>c.cid===v.cid),clubs=d.teams.filter(c=>c.did===v.did);
+   return '<section class="tree-division"><div class="division-strip">'+structureNode('division',v.did,v.name,conference.name)+'<span>'+clubs.length+' '+(clubs.length===1?'club':'clubs')+'</span></div><div class="tree-clubs">'+(clubs.map(c=>{
+    const team=records.get(c.tid),link=team&&academyLabel(doc.database.teams,team);
+    return structureNode('club',c.tid,team?.region||c.name,c.abbrev+(link&&link!=='Independent'?' · '+link:''));
+   }).join('')||'<p>Drop a club here.</p>')+'</div></section>';
+  }).join('')||'<p>Drag a division onto this tier to assign it.</p>')+'</div></section>';
  }).join('')+'</div></section>';
 }
 function setStructureLink(d,kind,id,target){
