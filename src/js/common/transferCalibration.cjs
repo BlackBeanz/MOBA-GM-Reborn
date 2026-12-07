@@ -27,7 +27,7 @@ function opening(p,roster,room,{min=15000,maximum=10,minimum=5,region,restricted
 }
 function retentionOffer(p,roster,contract,payroll,budget,min,minimum){
  const missing=['TOP','JGL','MID','ADC','SUP'].filter(r=>!roster.some(q=>role(q)===r));
- const reserved=Math.max(0,minimum-roster.length-1,missing.length-Number(missing.includes(role(p))))*min,room=budget-payroll-reserved;
+ const reserved=Math.max(0,minimum-roster.length-1,['TOP','JGL','MID','ADC','SUP'].includes(role(p))?missing.length-Number(missing.includes(role(p))):0)*min,room=budget-payroll-reserved;
  if(room<min)return null;
  const ask=finite(contract.amount,min);
  // Incumbent discounts are bounded. A club cannot expect a star to take a minimum contract automatically.
