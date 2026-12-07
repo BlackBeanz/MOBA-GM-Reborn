@@ -1314,7 +1314,11 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const priority=identity.nativeIdentity&&FamilyAI.priorityProspect(p,settings);
             const prospect=identity.nativeIdentity&&(retained.length<target||priority&&retained.length<(g.maxRosterSize||10))&&(priority||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
-            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
+            // Do not automatically fill every spare roster slot with an expiring
+            // veteran simply because his value is above the old threshold.
+            // Preserve guaranteed contracts and genuinely superior starters.
+            const starterUpgrade=Market.ovr(p)>=Math.max(0,...retained.filter(q=>Market.role(q)===pos).map(Market.ovr))+7;
+            const worthKeeping=needsRole||p.value>=45&&(!identity.nativeIdentity||retained.length<target||starterUpgrade)||retained.length<(g.minRosterSize||5)||prospect;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
             if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
