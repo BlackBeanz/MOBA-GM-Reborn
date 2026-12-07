@@ -4,7 +4,8 @@ import {matchReadiness} from './organizationStrategy.mjs';
 import {regionalStarterOverride} from './management.mjs';
 
 export function assignmentWindow(g){
- return g.phase===g.PHASE.PRESEASON || g.phase===g.PHASE.FREE_AGENCY;
+ return g.phase===g.PHASE.PRESEASON || g.phase===g.PHASE.FREE_AGENCY ||
+  (g.studioProject?.modularOnly===true&&g.phase===g.PHASE.MIDSEASON&&['Spring','Summer'].includes(g.seasonSplit));
 }
 
 async function context(g,idb,team,club,roster){
@@ -29,7 +30,7 @@ async function pair(g,idb,team,a,b){
 // The existing atomic roster batch is also used for internal assignments;
 // this does not call the trade market or change contract terms.
 export async function moveAssignment({g,idb,team,player,helpers,lock,logEvent},fromTid,toTid,pid,swapPid,{automatic=false}={}){
- if(!assignmentWindow(g)||g.gameOver)throw Error('Academy assignments are available in preseason and free agency');
+ if(!assignmentWindow(g)||g.gameOver)throw Error('Academy assignments are available in preseason, between splits and free agency');
  if(!automatic&&(lock.get('gameSim')||lock.get('newPhase')))throw Error('Stop simulation before changing academy assignments');
  if(![fromTid,toTid,pid].every(Number.isSafeInteger)||(swapPid!=null&&!Number.isSafeInteger(swapPid)))throw Error('Invalid academy assignment IDs');
  const stamp=[g.lid,g.season,g.phase,g.seasonSplit,g.userTid];
@@ -44,7 +45,12 @@ export async function moveAssignment({g,idb,team,player,helpers,lock,logEvent},f
   const p=helpers.deepCopy(originals[i]);
   p.tid=moves[i].tid;p.ptModifier=1;
   p.rosterOrder=(p.tid===fromTid?from:to).length;
-  if(g.phase===g.PHASE.PRESEASON)stats.push(await player.addStatsRow(p,false,true));
+  if(g.phase!==g.PHASE.FREE_AGENCY){
+   // A new split already has a stats row for the old squad. Stage a row for
+   // the new squad only if there is no matching current-split row (e.g. a reversed move).
+   const previous=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
+   if(!previous.some(r=>r.tid===p.tid&&r.season===g.season&&r.seasonSplit===g.seasonSplit&&!r.playoffs))stats.push(await player.addStatsRow(p,false,true));
+  }
   staged.push(p);
  }
  // Check that neither the rosters nor phase changed while rows were staged.
@@ -66,7 +72,7 @@ export async function reviewAcademies(deps,{autoplay=false}={}){
  for(const child of clubs.filter(t=>t.parentTid!=null)){
   const parent=byTid.get(child.parentTid);
   if(!autoplay&&Academy.controlled(parent,g.userTids||[g.userTid]))continue;
-  // At most one same-role swap per academy per preseason review.
+  // At most one same-role swap per academy per split-opening review.
   const {from,to,ctxA,ctxB}=await pair(g,idb,team,parent,child);
   const choice=Academy.bestSwap(parent,child,from,to,ctxA,ctxB,matchReadiness,g.season);
   if(choice)results.push(...await moveAssignment(deps,parent.tid,child.tid,choice.pid,choice.swapPid,{automatic:true}));
