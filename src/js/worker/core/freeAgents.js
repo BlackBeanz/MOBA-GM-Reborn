@@ -104,7 +104,8 @@ async function autoSign({rosterRepair=false}={}) {
             const p=choice.player;
             if(held.has(p.pid)){
                 const n=rivals.get(p.pid),start=g.season+1,years=n.weekly.preferredYears??n.player.years;
-                const bid=Weekly.rivalBid(choice,settings,payroll,years,start);
+                const gain=Market.ovr(p)-Math.max(0,...roster.filter(q=>Market.role(q)===Market.role(p)).map(Market.ovr));
+                const bid=Weekly.rivalBid(choice,{...settings,rosterSize:roster.length,roleUpgrade:gain,eliteUpgrade:Market.ovr(p)>=70&&gain>=7},payroll,years,start);
                 hasBid=true;
                 if(bid&&await contractNegotiation.addRival(n,bid)){roster.push({...p,contract:{amount:bid.amount,exp:bid.exp}});payroll+=bid.amount;}
                 continue;
