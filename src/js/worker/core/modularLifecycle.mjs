@@ -33,7 +33,7 @@ export function regularSchedule(project,year,gameType,split,teams){
  if(!isModularOnly(project))return E.schedule(project,year,gameType,split,teams);
  const event=compileModularSeason(project,year,gameType,teams).events.find(e=>e.kind==='regular-season'&&e.split===split);
  if(!event)fail('No modular regular-season event for '+split);
- return {fixtures:event.fixtures,counts:event.counts};
+ return {fixtures:event.fixtures,counts:event.counts,matchdays:event.matchdays};
 }
 export function nextRegularPhase(g){
  if(!isModularOnly(g.studioProject)||![g.PHASE.REGULAR_SEASON,g.PHASE.AFTER_TRADE_DEADLINE,g.PHASE.SECOND_HALF].includes(g.phase))return null;
@@ -51,10 +51,10 @@ export function compileModularSeason(project,year,gameType,teams){
  const splits=profile.winterDraft?['Winter','Spring','Summer']:profile.mode==='double'?['Spring','Summer']:['Summer'];
  const events=[{id:'preseason',kind:'annual-preseason'}];
  for(const split of splits){
-  const schedule=E.schedule(project,year,gameType,split,teams);
+  const schedule=E.schedule(project,year,gameType,split,teams,true);
   const competition=E.competitionSchedule(project,year,gameType,split);
   if(!schedule||!competition.replaceNative)fail('Unexpected native fallback for '+split);
-  events.push({id:split.toLowerCase()+'-regular',kind:'regular-season',split,fixtures:schedule.fixtures,counts:schedule.counts});
+  events.push({id:split.toLowerCase()+'-regular',kind:'regular-season',split,fixtures:schedule.fixtures,counts:schedule.counts,matchdays:schedule.matchdays});
   for(const [order,rule] of [...competition.pre,...competition.post].entries())events.push({id:split.toLowerCase()+'-competition-'+order,kind:'competition',split,order,position:order<competition.pre.length?'pre':order===competition.pre.length?'replacement':'post',rule:copy(rule)});
   if(split==='Winter')events.push({id:'winter-break',kind:'management-break',split:'Winter',days:profile.winterDraft.breakDays});
   if(split==='Spring')events.push({id:'midseason',kind:'management-break',split:'Spring'});
