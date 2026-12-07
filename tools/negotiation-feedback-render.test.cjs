@@ -20,7 +20,7 @@ test('contract duration buttons and three approaches are actually rendered; wait
 test('successful offer calls exact player and selected years, confirms submission and keeps same route',async()=>{
  const calls=[],C=screen({toWorker:async(...a)=>calls.push(['worker',...a])&&undefined,notify:(...a)=>calls.push(['notify',...a]),realtimeUpdate:(...a)=>calls.push(['refresh',...a])}),c=new C(props);
  c.setState=x=>{c.state={...c.state,...x};};await c.finish({approach:'aggressive',years:3,amount:115,exp:2032});
- A.deepEqual(calls[0],['worker','submitContractOffer',12,'aggressive',3]);A.equal(calls[1][2],'Offer sent');A.equal(calls[2][2],'/l/1/negotiation/12');A.equal(c.state.busy,false);
+ A.deepEqual(calls[0],['worker','submitContractOffer',12,'aggressive',3,115000]);A.equal(calls[1][2],'Offer sent');A.equal(calls[2][2],'/l/1/negotiation/12');A.equal(c.state.busy,false);
 });
 test('actual worker view resolves exact player result when another negotiation is still active',async()=>{
  const filename=path.resolve(__dirname,'../src/js/worker/views/negotiation.js'),source=fs.readFileSync(filename,'utf8').replace(/^import .*;$/gm,'').replace('export default {','return {'),code=babel.transformSync(source,{configFile:false,babelrc:false,parserOpts:{allowReturnOutsideFunction:true},plugins:['@babel/plugin-transform-flow-strip-types']}).code;
@@ -29,4 +29,13 @@ test('actual worker view resolves exact player result when another negotiation i
  const update=new Function('Weekly','g','idb',code)(W,g,idb).runBefore[0],data=await update({pid:12});
  A.equal(data.player,null);A.equal(data.result.pid,12);A.equal(data.result.outcome,'rejected');A.equal(data.errorMessage,'');
  const absent=await update({pid:77});A.equal(absent.player,null);A.equal(absent.result,null);A.match(absent.errorMessage,/No negotiation/);
+});
+
+test('open market renders custom dollar input in both free agency and renewal without requiring weekly state',async()=>{
+ const calls=[],C=screen({toWorker:async(...a)=>{calls.push(a);},notify:()=>{},realtimeUpdate:()=>{}});
+ const p={...props,openMarket:true,annualQuote:80000,contractStart:2030,maxContract:999000,marketForecast:{expected:120000,clubs:3},previousSalary:50000,sustainableBudget:250};
+ const html=renderToStaticMarkup(element(C,p));A.match(html,/Annual salary \(USD\)/);A.match(html,/Send custom offer/);A.doesNotMatch(html,/CONSERVATIVE/);
+ const renewal=renderToStaticMarkup(element(C,{...p,resigning:true,weekly:null}));A.match(renewal,/Propose extension/);
+ const view=new C(p);view.setState=x=>{view.state={...view.state,...x};};await view.finish({approach:'custom',years:3,amount:220,exp:2032});
+ A.deepEqual(calls[0],['submitContractOffer',12,'custom',3,220000]);
 });
