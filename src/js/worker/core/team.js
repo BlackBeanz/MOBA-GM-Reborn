@@ -18,7 +18,9 @@ import type {Conditions, ContractInfo, TeamSeason, TeamStats} from '../../common
 function genSeasonRow(tid: number, cid: number, imgURLCountry: string, countrySpecific: string, prevSeason?: TeamSeason): TeamSeason {
 
 	var numTeams;
-	if (g.gameType == 0 && g.gameType == 2) {
+	if (g.studioProject?.matchEngineVersion===3&&Number.isInteger(g.numTeams)) {
+	   numTeams = g.numTeams;
+	} else if (g.gameType == 0 || g.gameType == 2) {
 	   numTeams = 10;
 	} else if (g.gameType == 1) {
 	   numTeams = 30;
