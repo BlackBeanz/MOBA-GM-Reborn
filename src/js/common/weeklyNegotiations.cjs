@@ -1,4 +1,5 @@
 'use strict';
+const ContractMarket=require('./contractMarket.cjs');
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(n,f)=>Number.isFinite(n)?n:f;
 const tiers=Object.freeze({conservative:.90,standard:1,aggressive:1.15});
@@ -11,7 +12,7 @@ function options(quote,years,start,min,max,referenceYears=years){
 }
 function roll(seed){let n=2166136261;for(const c of String(seed)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296;}
 function submit(w,offer,daysLeft,seed){
- if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!Object.hasOwn(tiers,offer.approach)||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp)||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return null;
+ if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!(Object.hasOwn(tiers,offer.approach)||offer.approach==='custom')||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp)||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return null;
  if(w.status==='counter'&&daysLeft<=w.expires)return null;
  const attempt=(w.attempt||0)+1;
  return {...w,status:'pending',attempt,waits:0,offer:{...offer},due:Math.max(0,daysLeft-7),seed:String(seed)+':'+attempt,agreedCounter:w.status==='counter'&&offer.years===(w.quoteYears??offer.years)&&offer.amount>=w.quote,expires:undefined};
@@ -20,6 +21,20 @@ function resolve(w,{mood=.5,reputation=0,daysLeft,min,max,rivalGap=0,preference=
  if(!w||!['pending','undecided'].includes(w.status)||daysLeft>w.due)return null;
  if(w.agreedCounter&&rivalGap<=.05&&clubAppeal>=-.25)return {outcome:'accepted'};
  const basis=termQuote(w.quote,w.offer.years,w.quoteYears??w.offer.years);
+ // Custom offers are not constrained by the old 90–115% shortcuts.
+ if(w.offer.approach==='custom'){
+  const target=ContractMarket.reservation(basis,{mood,reputation,preference,salaryWeight,clubAppeal})*Math.exp(clamp(finite(rivalGap,0),0,1.5));
+  const ratio=w.offer.amount/Math.max(1,target);
+  const chance=ratio>=1.35?.995:ratio>=1?.86+.13*clamp((ratio-1)/.35,0,1):ratio<.55?0:.70*clamp((ratio-.55)/.45,0,1);
+  if(roll(w.seed+':'+(w.waits||0))<chance)return {outcome:'accepted'};
+  if(daysLeft>0&&w.attempt<3&&ratio>=.55){
+   const quote=clamp(Math.ceil(Math.max(target,w.offer.amount*1.025)/50)*50,min,max);
+   if(quote>w.offer.amount)return {outcome:'counter',next:{...w,status:'counter',quote,quoteYears:w.offer.years,expires:Math.max(0,daysLeft-7)}};
+   if(!w.waits)return {outcome:'undecided',next:{...w,status:'undecided',waits:1,due:Math.max(0,daysLeft-7)}};
+  }
+  return {outcome:'rejected',next:{...w,status:'rejected'}};
+ }
+
  const ratio=w.offer.amount/Math.max(1,basis);
  const appeal=clamp((ratio-1)*1.8*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)+clamp(finite(clubAppeal,0),-.45,.45)-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100-.04*Math.abs(w.offer.years-(w.preferredYears??w.offer.years))-clamp(finite(rivalGap,0),0,.3),-.5,.5);
  const accept=clamp(.59+appeal,.12,.91);
@@ -61,7 +76,7 @@ function rivalBid(choice,settings,payroll,years,start){
  return {tid:settings.tid,amount,years,exp:start+years-1};
 }
 const feedback={
- draft:{label:'Prepare offer',icon:'✎',tone:'info',instruction:'Choose a contract length, then send one of the three salary offers.'},
+ draft:{label:'Prepare offer',icon:'✎',tone:'info',instruction:'Choose a contract length and salary. Suggested offers are optional starting points.'},
  pending:{label:'Offer sent — awaiting reply',icon:'◷',tone:'info',instruction:'Advance the in-game calendar. Waiting in real time will not produce a reply.'},
  undecided:{label:'Player is considering your offer',icon:'◷',tone:'warning',instruction:'Advance the in-game calendar for another response.'},
  counter:{label:'Counteroffer received',icon:'↔',tone:'warning',instruction:'Review the requested salary and term, then send a revised offer.'},
