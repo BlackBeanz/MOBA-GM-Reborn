@@ -1305,7 +1305,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
-        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);if(identity.nativeIdentity&&!g.alwaysKeep){const forecast=contractProjection(p,market,g,{base:contract.amount,excludeTid:Academy.root(club)??tid});contract.amount=ContractMarket.renewalAsk(p,contract.amount,forecast,g.season,g.minContract,g.maxContract);}return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
+        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);if(identity.nativeIdentity&&!g.alwaysKeep){const forecast=contractProjection(p,market,g,{base:contract.amount,excludeTid:club?.parentTid??tid});contract.amount=ContractMarket.renewalAsk(p,contract.amount,forecast,g.season,g.minContract,g.maxContract);}return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         while(candidates.length){
             if(identity.nativeIdentity)candidates.sort((a,b)=>Number(!retained.some(q=>q.ratings.at(-1).pos===b.p.ratings.at(-1).pos))-Number(!retained.some(q=>q.ratings.at(-1).pos===a.p.ratings.at(-1).pos))||b.score-a.score||a.p.pid-b.p.pid);
