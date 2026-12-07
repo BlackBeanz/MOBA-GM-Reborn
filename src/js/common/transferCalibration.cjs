@@ -41,6 +41,12 @@ function clubAppeal(p,club={},ambition='competition'){
  const weights={competition:[.14,.08,.18,.16],development:[.08,.04,.09,.24],earnings:[.06,.12,.07,.07],security:[.08,.08,.06,.14],home:[.10,.06,.07,.12]}[ambition]||[.10,.08,.10,.14];
  // Center at an ordinary premier club; strong regional clubs can still compete.
  const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1),opportunity:weights[3]*roleFit,loyalty:club.tid===(p.tid>=0?p.tid:p.studioFormerClub)&&Number.isInteger(club.tid)? .06:0};
+ const age=club.season-(p.born?.year??-Infinity),potential=p.ratings?.at?.(-1)?.pot??ovr(p);
+ // An academy offers a plausible pathway, not its parent's guaranteed starting job.
+ if(club.parent&&club.parent.tier<tier&&age<=24&&(age<=21||potential-ovr(p)>=8)){
+  const quality=.4*clamp(finite(club.parent.hype,.5),0,1)+.35*clamp(finite(club.parent.reputation,0)/100,0,1)+.25*marketSize(club.parent.pop);
+  components.pathway=(ambition==='development'?.20:ambition==='competition'?.13:.065)*(.5+.5*quality)*(roleFit===-1?.5:1);
+ }
  return {score:clamp(Object.values(components).reduce((a,b)=>a+b,0),-.45,.45),components};
 }
 function projectedStarter(p,roster=[]){
