@@ -14,7 +14,7 @@ export async function marketContexts(g,idb,{renewal=false}={}){
  const renewalReserve=expectedRenewals.reduce((n,p)=>n+Math.max(0,p.contract?.amount||0)*.6,0);
  const region=g.teamCountryCache?.[tid],min=g.minContract||15000,minimum=Math.max(5,g.minRosterSize||5);
  const budget=Market.active(g)?clubBudget(g,club,record):teamBudget(record?.hype,g.salaryCap,min,minimum);
- return {tid,organizationTid:Academy.root(club),roster:committed,fullRoster:roster,record,room:budget-payroll-renewalReserve,region,min,minimum,maximum:g.maxRosterSize||10,restricted:g.regionalRestrictions,quota:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3,reputation:reputationScore(g,tid)};
+ return {tid,tier:(g.divs||[]).find(d=>d.did===club.did)?.studioTier||1,organizationTid:Academy.root(club),roster:committed,fullRoster:roster,record,room:budget-payroll-renewalReserve,region,min,minimum,maximum:g.maxRosterSize||10,restricted:g.regionalRestrictions,quota:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3,reputation:reputationScore(g,tid)};
  }));
 }
 export function affordableAsk(p,contexts,g){
@@ -36,7 +36,7 @@ export function wantsMarket(p,contract,own,contexts,g){
  const quote=marketQuote(contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation});
  if(open.room<quote*.9)continue;
  const salary=Math.min(open.room,quote);
- chance=Math.max(chance,Market.exitChance({ambition:Talent.ambition(p),starter,winRate,champion,incumbentSalary:contract.amount,alternativeSalary:salary,incumbentRep:own.reputation,alternativeRep:c.reputation,alternativeStarter:open.starter&&!c.fullRoster.some(q=>Market.role(q)===role&&Market.ovr(q)>=Market.ovr(p)+3),home:p.born?.loc===own.region,alternativeHome:p.born?.loc===c.region}));
+ chance=Math.max(chance,Market.exitChance({ambition:Talent.ambition(p),starter,winRate,champion,incumbentSalary:contract.amount,alternativeSalary:salary,incumbentRep:own.reputation,alternativeRep:c.reputation,incumbentTier:own.tier,alternativeTier:c.tier,alternativeStarter:open.starter&&!c.fullRoster.some(q=>Market.role(q)===role&&Market.ovr(q)>=Market.ovr(p)+3),home:p.born?.loc===own.region,alternativeHome:p.born?.loc===c.region}));
  }
  // Stable within a single season; no repeated rolls if the transition is retried.
  let h=2166136261;for(const c of [g.season,p.pid,own.tid,'market'].join(':'))h=Math.imul(h^c.charCodeAt(0),16777619);
