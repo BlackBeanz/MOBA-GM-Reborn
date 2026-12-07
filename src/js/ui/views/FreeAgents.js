@@ -20,7 +20,7 @@ class FreeAgents extends React.Component {
  if(this.state.detail)cols.splice(6,0,...getCols('MMR','KDA','Languages'));
  const rows=filtered.map(p=>{
  const f=Weekly.status(p.weekly,daysLeft);
- const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=phase!==g.PHASE.FREE_AGENCY&&g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
+ const mood=p.negotiationMood??p.freeAgentMood?.[g.userTid],refuses=g.studioProject?.matchEngineVersion!==3&&phase!==g.PHASE.FREE_AGENCY&&g.refuseToSign&&helpers.refuseToNegotiate(p.contract.amount,mood);
  const data=[playerIdentityCell({p,region,subtitle:p.studioProspect?.releasedYear!=null?(p.studioProspect.source||'Amateur')+' prospect':undefined}),p.ratings.pos,p.age,p.born?.loc||'—',p.ratings.ovr,p.ratings.pot,<span>{helpers.formatCurrency(p.contract.amount,'K')}/yr <small className="text-muted">· {p.contract.exp}</small></span>,moodCell(mood),p.fitScore,f?<a className={'btn btn-sm btn-'+(f.tone==='danger'?'danger':f.tone==='warning'?'warning':'default')} href={helpers.leagueUrl(['negotiation',p.pid])}>{f.icon} {f.label}{f.days!==null?' · '+f.days+'d':''}</a>:refuses?<span className="text-warning">Declines talks</span>:<button type="button" className="btn btn-default btn-sm" disabled={closed||gamesInProgress||numRosterSpots<=0||this.state.busy!==null} onClick={()=>this.negotiate(p.pid)}>{this.state.busy===p.pid?'Opening…':'Negotiate'}</button>];
  if(this.state.detail)data.splice(6,0,p.ratings.MMR,Number.isFinite(p.stats?.kda)?p.stats.kda.toFixed(1):'—',p.ratings.languagesGrouped||'—');
  return {key:p.pid,data};
