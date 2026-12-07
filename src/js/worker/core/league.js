@@ -1981,7 +1981,11 @@ console.log(randomizeRosters);*/
 		//		console.log(teams[tid2]);
 		//		console.log(teams[tid2].pop);
 		//		console.log(teams.length);
-						adjustment = (1-(teams[tid2].pop/teams.length))*(-40)+20;
+						// Affiliate count must not dilute the original senior league's rating scale.
+                        const isAcademyPreset=studioProject?.profiles?.[0]?.id==='na-academy';
+                        const baseCount=isAcademyPreset?10:teams.length;
+                        const strengthPop=isAcademyPreset&&teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/baseCount))*(-40)+20;
 					}
 
 					if (tid2 == g.userTid) {
