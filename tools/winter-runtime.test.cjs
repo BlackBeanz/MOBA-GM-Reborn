@@ -56,7 +56,7 @@ test('worker adapter persists only valid batches and carries the expected revisi
 });
 test('Winter accepts actual aggregate simulator output and retains observed starter statistics',async()=>{
  const W=await runtime,{createFastPool,simulateFast}=await import('../src/js/worker/core/fastSim.mjs');
- const fs=require('node:fs'),source=fs.readFileSync('src/js/worker/core/draft.js','utf8');
+ const fs=require('node:fs'),source=fs.readFileSync('src/js/worker/core/draft.js','utf8').replace(/\r\n/g,'\n');
  const order=new Function(source.slice(source.indexOf('async function setDraftOrder('),source.indexOf('/**\n * Simulate draft picks until')).replace('conditions: Conditions','conditions')+'\nreturn setDraftOrder;')();
  const roles=['TOP','JGL','MID','ADC','SUP'],stats=()=>Object.fromEntries('gs min fg fga fgp tp trb pf pts oppTw drb tov riftKills firstBlood stl ft fta courtTime'.split(' ').map(k=>[k,0]));
  const champions=Array.from({length:140},(_,i)=>({name:'C'+i,nameReal:'Champion '+i,hid:i,ratings:{early:.5,synergy:{},counter:{}}}));
