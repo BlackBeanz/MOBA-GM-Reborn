@@ -12,17 +12,22 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Install dependencies
+        shell: bash
         run: |
           if [ -f package-lock.json ]; then
-            npm ci --no-fund --no-audit
+            npm ci --legacy-peer-deps --no-fund --no-audit
           else
             npm install --legacy-peer-deps --no-fund --no-audit
           fi
@@ -32,14 +37,17 @@ jobs:
       - name: Compile game
         run: npm run build
       - name: Verify packaged Studio
+        shell: bash
         run: |
           test -f build/studio/index.html
-          REBORN_STUDIO_RUNTIME="$PWD/build/studio/runtime" node experiments/reborn-studio/tests/compatibility.cjs .
+          REBORN_STUDIO_RUNTIME=build/studio/runtime node experiments/reborn-studio/tests/compatibility.cjs .
       - name: Verify build
         run: node tools/check-setup.cjs build
       - name: Package browser build
+        if: runner.os == 'Linux'
         run: tar -czf moba-gm-browser.tar.gz -C build .
       - name: Upload browser build
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
         with:
           name: moba-gm-browser
@@ -47,10 +55,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Package public test archives
-        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/')
+        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/'))
         run: python3 tools/package-public-test.py
       - name: Upload public test archives
-        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/')
+        if: runner.os == 'Linux' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.head_ref, 'release/'))
         uses: actions/upload-artifact@v4
         with:
           name: public-test-1
@@ -60,7 +68,7 @@ jobs:
       - name: Upload dependency lockfile
         uses: actions/upload-artifact@v4
         with:
-          name: npm-lockfile
+          name: npm-lockfile-${{ matrix.os }}
           path: package-lock.json
           if-no-files-found: error
           retention-days: 7
