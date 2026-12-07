@@ -1,3 +1,4 @@
+import ContractMarket from '../../common/contractMarket.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import Recruitment from '../../common/recruitmentMarket.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
@@ -6,7 +7,7 @@ import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
 import Market from '../../common/transferCalibration.cjs';
-import {marketContexts,affordableAsk} from './transferCalibration.mjs';
+import {marketContexts,affordableAsk,contractProjection} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
@@ -164,10 +165,19 @@ async function signRivalOffer(pid,bid,options={}){
 async function decreaseDemands() {
     const players = await idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT);
     const v3=Market.active(g),offseason=g.phase===g.PHASE.FREE_AGENCY;
-    const reprice=v3&&players.some(p=>((p.studioMarketWait||0)+1)%7===0);
+    const reprice=v3&&(offseason?g.daysLeft<=4||g.daysLeft%3===0:players.some(p=>((p.studioMarketWait||0)+1)%7===0));
     const contexts=reprice?await marketContexts(g,idb):null;
     for (const p of players) {
-        if(v3){p.studioMarketWait=(p.studioMarketWait||0)+1;p.contract.amount=Market.demand(p.contract.amount,g.minContract||15000,{wait:p.studioMarketWait,idle:p.yearsFreeAgent,offseason,affordable:contexts&&p.studioMarketWait%7===0?affordableAsk(p,contexts,g):null});}
+        if(v3){
+            p.studioMarketWait=(p.studioMarketWait||0)+1;
+            const min=g.minContract||15000,review=contexts&&(offseason||p.studioMarketWait%7===0)&&p.contract.amount>min;
+            const affordable=review?affordableAsk(p,contexts,g):null;
+            p.contract.amount=Market.demand(p.contract.amount,min,{wait:p.studioMarketWait,idle:p.yearsFreeAgent,offseason,affordable});
+            if(review&&offseason&&Number.isFinite(affordable)){
+                const forecast=contractProjection(p,contexts,g);
+                if(Number.isFinite(forecast.expected))p.contract.amount=ContractMarket.repricedAsk(p.contract.amount,min,{expected:Math.min(forecast.expected,affordable*.95)},{wait:p.studioMarketWait,daysLeft:g.daysLeft,offseason});
+            }
+        }
         else p.contract.amount=Math.max(g.minContract||15000,Math.round(p.contract.amount*.985));
 
         if (g.phase !== g.PHASE.FREE_AGENCY) {
