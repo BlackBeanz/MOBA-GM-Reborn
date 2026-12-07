@@ -41,12 +41,10 @@ async function autoSign({rosterRepair=false}={}) {
     const order=[...byTid.keys()];random.shuffle(order);
     // During the early offseason, allow premier clubs to scout first, rather than
     // consuming the best talent in an arbitrary lower-tier signing order.
-    if(Talent.active(g)&&g.phase===g.PHASE.FREE_AGENCY&&g.daysLeft>7&&(g.divs||[]).some(d=>d.studioTier>1)){
-        const tier=tid=>(g.divs||[]).find(d=>d.did===clubByTid.get(tid)?.did)?.studioTier||1;
-        order.sort((a,b)=>tier(a)-tier(b));
-    }
+    const premierPriority=g.studioProject?.matchEngineVersion===3&&g.phase===g.PHASE.FREE_AGENCY&&g.daysLeft>7&&(g.divs||[]).some(d=>d.studioTier>1);
     const hasAffiliates=clubs.some(t=>t.parentTid!=null);
     const tids=hasAffiliates?FamilyAI.groups(clubs,order).flat():order;
+    if(premierPriority){const tier=tid=>(g.divs||[]).find(d=>d.did===clubByTid.get(tid)?.did)?.studioTier||1;tids.sort((a,b)=>tier(a)-tier(b));}
     const familyRosters=new Map();
     if(hasAffiliates){
         const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]);
