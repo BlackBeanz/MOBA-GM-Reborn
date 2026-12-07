@@ -1,6 +1,8 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
+import Economy from '../../common/sustainableFinance.cjs';
+import {financePlan} from './sustainableFinance.mjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
@@ -2012,9 +2014,16 @@ console.log(randomizeRosters);*/
                 random.shuffle(pots);
 
 				let agingYears;
-			//	console.log(baseRatings);
-			//	console.log(pots);
-				for (let n = 0; n < 8; n++) {
+                const generated=[];
+                // Do not reprice imported careers or hand-authored player contracts.
+                const budgetAware=Talent.active(g)&&tid2>=0&&!differentGameType&&!skipNewPhase;
+                let initialBudget=Infinity,initialCount=8;
+                if(budgetAware){
+                    const club=await idb.cache.teams.get(tid2),row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid2+','+g.season);
+                    initialBudget=Economy.payrollBudget(financePlan(g,club,row),{cash:0,prizes:0,cap:g.salaryCap,minContract:g.minContract,minimum:g.minRosterSize}).budget;
+                    initialCount=Math.min(8,g.maxRosterSize||10,Math.max(Math.min(8,g.minRosterSize||6),Math.floor(initialBudget/g.minContract)));
+                }
+                for (let n = 0; n < initialCount; n++) {
 				//	console.log(n);
 					let profile;
 					if (n < 5) {
@@ -2114,7 +2123,9 @@ console.log(randomizeRosters);*/
 					const randomizeExp = (p.tid !== PLAYER.FREE_AGENT);
 
 					// Update contract based on development. Only write contract to player log if not a free agent.
-					player.setContract(p, player.genContract(p, randomizeExp), p.tid >= 0);
+					const contract=player.genContract(p,randomizeExp);
+                    if(budgetAware){generated.push({p,contract});continue;}
+                    player.setContract(p,contract,p.tid>=0);
 
 						//			console.log(JSON.stringify(p.ratings));
 					// Save to database, adding pid
@@ -2130,6 +2141,15 @@ console.log(randomizeRosters);*/
 					//console.log(JSON.stringify(p.ratings));
 				}
 
+                if(budgetAware){
+                    const amounts=Economy.openingContracts(generated.map(x=>x.contract.amount),initialBudget,g.minContract);
+                    for(let i=0;i<generated.length;i++){
+                        const {p,contract}=generated[i];
+                        player.setContract(p,{...contract,amount:amounts[i]},true);
+                        await idb.cache.players.add(p);
+                        await player.addStatsRow(p,(g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI));
+                    }
+                }
 				// Initialize rebuilding/contending, when possible
 				if (tid2 >= 0) {
 					const t = await idb.cache.teams.get(tid2);
