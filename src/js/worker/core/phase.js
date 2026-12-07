@@ -1231,11 +1231,11 @@ async function newPhaseResignPlayers(conditions: Conditions) {
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
     for (const p of players) {
         if (p.contract.exp <= g.season && g.userTids.includes(p.tid) && local.autoPlaySeasons === 0) {
-            const tid = p.tid;
+            const tid = p.tid,previousContract={...p.contract};
 
             // Add to free agents first, to generate a contract demand, then open negotiations with player
             await player.addToFreeAgents(p, g.PHASE.RESIGN_PLAYERS, baseMoods);
-            const error = await contractNegotiation.create(p.pid, true, tid);
+            const error = await contractNegotiation.create(p.pid, true, tid,previousContract);
             if (error !== undefined && error) {
                 logEvent({
                     type: "refuseToSign",
