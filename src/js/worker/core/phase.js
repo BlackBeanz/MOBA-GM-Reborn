@@ -1318,7 +1318,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
                 await idb.cache.players.put(p);
             }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
-    byTeam.set(tid,retained);
+        byTeam.set(tid,retained);
     }
 
     if(Talent.active(g)){
