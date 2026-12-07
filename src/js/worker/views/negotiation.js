@@ -1,5 +1,6 @@
 // @flow
 
+import Market from '../../common/transferCalibration.cjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import {contractOptions as getContractOptions} from '../core/management.mjs';
 import {PHASE, g} from '../../common';
@@ -46,7 +47,7 @@ async function updateNegotiation(
     }
 
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
-    const contractOptions=(negotiation.weekly?[1,2,3].flatMap(years=>contractNegotiation.weeklyOptions(negotiation,years)):getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract)).map(o=>({...o,amount:o.amount/1000}));
+    const contractOptions=(negotiation.weekly?[1,2,3].flatMap(years=>contractNegotiation.weeklyOptions(negotiation,years)):getContractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract).filter(o=>Market.termAllowed(o.amount,o.years,negotiation.reference))).map(o=>({...o,amount:o.amount/1000}));
 
     const payroll = (await team.getPayroll(g.userTid))[0];
     return {
