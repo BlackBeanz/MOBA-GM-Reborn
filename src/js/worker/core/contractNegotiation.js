@@ -42,13 +42,15 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const weekly = !resigning && g.phase === g.PHASE.FREE_AGENCY && local.autoPlaySeasons===0;
     const reputation = reputationScore(g,tid);
     const marketMood = effectiveMood(p.freeAgentMood?.[tid],reputation);
-    let playerAmount = marketQuote(p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
+    const reference=Market.active(g)&&Market.ovr(p)>=75?Market.referenceFor(p,g):null;
+    let playerAmount = marketQuote(Market.active(g)?Market.currentAsk(p,g):p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
     // Attractive clubs can command a modest discount, unattractive clubs a premium.
     if(Talent.active(g))playerAmount=Market.clubAsk(playerAmount*1000,await negotiationAppeal(g,idb,p,tid),g.minContract,g.maxContract)/1000;
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
-    const playerYears=ambition?Talent.preferredTerm(p,baseYears):baseYears;
+    const preferredYears=ambition?Talent.preferredTerm(p,baseYears):baseYears;
+    const playerYears=reference?Market.marketTerm(p,playerAmount*1000,preferredYears,g):preferredYears;
     if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
 
     const negotiation = {
@@ -60,7 +62,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         resigning,
         marketMood: marketMood ?? null,
         ...(ambition?{ambition:Talent.aspirations[ambition]}:{}),
-        ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[]}}:{}),
+        ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[],...(reference?{reference}: {})}}:{}),
     };
 
     await idb.cache.negotiations.add(negotiation);
@@ -179,7 +181,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
 
 function weeklyOptions(n,years=n.weekly?.quoteYears??n.player.years){
  const start=g.season+1;
- return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years);
+ return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years).filter(o=>Market.termAllowed(o.amount,o.years,n.weekly?.reference));
 }
 async function submitOffer(pid,approach,years){
  if(g.phase!==g.PHASE.FREE_AGENCY||lock.get('gameSim')||lock.get('newPhase'))return 'Offers can only be sent while free agency is paused.';
@@ -204,7 +206,7 @@ async function reply(n,p,outcome,detail=''){
  const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
  const labels={rival:'Competing offer',accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft};
+ const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft,quote:n.weekly?.quote??null,reference:n.weekly?.reference??null,offer:n.weekly?.offer??null,rivals:(n.weekly?.rivals||[]).map(b=>({tid:b.tid,amount:b.amount,years:b.years})),attempt:n.weekly?.attempt??0};
  await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',negotiationResult,from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a></p>'});
  if(local.autoPlaySeasons===0&&n.tid===g.userTid)logEvent({type:'freeAgent',saveToDb:false,showNotification:true,persistent:false,extraClass:['rejected','expired','unavailable'].includes(outcome)?'notification-danger':undefined,text:'<strong>'+escapeHtml(labels[outcome])+': '+name+'</strong><br>'+escapeHtml(detail)+'<br><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a>'});
 }
@@ -241,7 +243,7 @@ async function resolveWeekly(daysLeft){
   const preferredYears=w.preferredYears??n.player.years;
   const appeals=new Map();
   if(Talent.active(g))for(const tid of new Set([n.tid,...(w.rivals||[]).map(b=>b.tid)]))appeals.set(tid,await negotiationAppeal(g,idb,p,tid));
-  const context=b=>{const reputation=reputationScore(g,b.tid),ambition=Talent.active(g)?Talent.ambition(p):null;return {clubAppeal:appeals.get(b.tid)||0,preferredYears,market:Math.max(1,p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputation),reputation,preference:ambition?Talent.preference(p,{reputation,region:g.teamCountryCache?.[b.tid],age:Talent.age(p,g.season)}):0,salaryWeight:ambition==='earnings'?1.3:1};};
+  const context=b=>{const reputation=reputationScore(g,b.tid),ambition=Talent.active(g)?Talent.ambition(p):null;return {clubAppeal:appeals.get(b.tid)||0,preferredYears,market:Math.max(1,w.reference??p.contract.amount),mood:effectiveMood(p.freeAgentMood?.[b.tid],reputation),reputation,preference:ambition?Talent.preference(p,{reputation,region:g.teamCountryCache?.[b.tid],age:Talent.age(p,g.season)}):0,salaryWeight:ambition==='earnings'?1.3:1};};
   const validBids=[];for(const bid of w.rivals||[]){if(await freeAgents.eligibleRival(p.pid,bid))validBids.push(bid);}
   if(validBids.length!==(w.rivals||[]).length){w.rivals=validBids;await idb.cache.negotiations.put(n);}
   const bids=Weekly.rankBids(validBids,context);
