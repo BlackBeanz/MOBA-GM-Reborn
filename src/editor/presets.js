@@ -229,8 +229,7 @@ function europeanTeams(baseTeams){
 }
 function europeanPreset(){
  const q=make('eu-classic'),p=q.profiles[0],preset=presets.find(x=>x.id==='eu-regional-ecosystem');
- // Use the same parent IDs as the real generated roster. The caller uses
- // the established EU identity data for deterministic affiliate allocation.
+ // Preview and career generation share a fixed parent-slot allocation.
  const senior=europeanBase();
  const teams=europeanTeams(senior);
  q.version=13;q.name=preset.name;p.id=preset.id;p.name=preset.name;
