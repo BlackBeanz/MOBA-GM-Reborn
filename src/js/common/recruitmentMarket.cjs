@@ -12,7 +12,9 @@ function bid(p,choice,settings,payroll,season){
  const missing=Array.isArray(settings.rosterRoles)?['TOP','JGL','MID','ADC','SUP'].filter(r=>!settings.rosterRoles.includes(r)&&r!==Market.role(p)).length:0;
  const reserve=Math.max(0,settings.minimum-(settings.rosterSize||0)-1,missing)*min;
  const room=Math.min(settings.budget,settings.cap)-payroll-reserve;
- const amount=Math.min(max,Math.floor(room),Math.round(choice.amount*(choice.natural?1.08:1.03)));
+ const gain=Math.max(0,Number.isFinite(settings.roleUpgrade)?settings.roleUpgrade:0);
+ const premium=Market.ovr(p)>=70&&gain>=7?Math.min(.35,.08+gain*.009):(choice.natural?.08:.03);
+ const amount=Math.min(max,Math.floor(room),Math.round(choice.amount*(1+premium)));
  if(!Number.isFinite(amount)||amount<choice.amount||amount<min)return null;
  const base=clamp((p.contract?.exp||season+1)-season,1,3),years=Talent.preferredTerm(p,base);
  return {tid:settings.tid,amount,years,exp:season+years};
