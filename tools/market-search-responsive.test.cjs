@@ -12,7 +12,7 @@ test('116-club market pages visit every eligible club and preserve globally rank
  const M=await import('../src/js/worker/core/transferMarket.mjs'),source=fs.readFileSync('src/js/worker/core/trade.js','utf8'),g={lid:1,season:2026,phase:0,userTid:0,userTids:[0],numTeams:116},contexts=Array.from({length:116},(_,tid)=>club(tid)),visited=[];
  const team={tradeContext:async tid=>{if(tid)visited.push(tid);return contexts[tid];}};
  const core=source.slice(source.indexOf('async function marketOffers('),source.indexOf('// One bounded targeted search'));
- const market=new Function('g','team','findOffer','findPurchase','tradeWindowClosed','isUntradable',core+'\nreturn marketOffers;')(g,team,M.findOffer,M.findPurchase,()=>false,()=>false);
+ const market=new Function('g','team','idb','findOffer','findPurchase','tradeWindowClosed','isUntradable',core+'\nreturn marketOffers;')(g,team,{cache:{teams:{get:async tid=>({tid})}}},M.findOffer,M.findPurchase,()=>false,()=>false);
  let start=0,scope=null,offers=[],pages=0;const t=performance.now();
  do{const result=await market([5],[],null,{start,scope});A.ok(result.next-start<=8);A.equal(result.total,116);scope=result.scope;start=result.next;offers=offers.concat(result.offers);pages++;}while(start<116);
  A.equal(pages,15);A.deepEqual(visited,Array.from({length:115},(_,i)=>i+1));
