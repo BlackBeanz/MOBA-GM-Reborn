@@ -53,7 +53,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid, 
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
     const playerYears=ambition?Talent.preferredTerm(p,baseYears):baseYears;
-    if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
+    if(!openMarket&&!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
 
     const negotiation = {
         pid,
@@ -202,7 +202,7 @@ async function submitOffer(pid,approach,years,amount){
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
   let offer=approach==='custom'&&n.openMarket&&Talent.active(g)?ContractMarket.customOffer(amount,years,g.season+1,g.minContract,g.maxContract):weeklyOptions(n,years).find(o=>o.approach===approach);
-  if(!offer)return 'Invalid annual salary or contract term.';
+  if(!offer)return approach==='custom'?'Invalid annual salary or contract term.':'An offer is already pending or these talks are closed.';
   if(n.openMarket&&Talent.active(g))offer={...offer,approach:'custom'};
   const next=Weekly.submit({...n.weekly,preferredYears:n.weekly.preferredYears??n.player.years,quoteYears:n.weekly.quoteYears??n.player.years},offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
