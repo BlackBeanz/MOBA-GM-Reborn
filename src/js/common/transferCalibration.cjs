@@ -40,7 +40,7 @@ function clubAppeal(p,club={},ambition='competition'){
  const roleFit=club.starter===true?1:club.starter===false?-1:0;
  const weights={competition:[.14,.08,.18,.16],development:[.08,.04,.09,.24],earnings:[.06,.12,.07,.07],security:[.08,.08,.06,.14],home:[.10,.06,.07,.12]}[ambition]||[.10,.08,.10,.14];
  // Center at an ordinary premier club; strong regional clubs can still compete.
- const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1),opportunity:weights[3]*roleFit,loyalty:club.tid===p.studioFormerClub&&Number.isInteger(club.tid)? .06:0};
+ const components={hype:weights[0]*(h-.5)*2,pop:weights[1]*(pop-.5)*2,tier:-weights[2]*(tier-1),opportunity:weights[3]*roleFit,loyalty:club.tid===(p.tid>=0?p.tid:p.studioFormerClub)&&Number.isInteger(club.tid)? .06:0};
  return {score:clamp(Object.values(components).reduce((a,b)=>a+b,0),-.45,.45),components};
 }
 function projectedStarter(p,roster=[]){
