@@ -39,6 +39,12 @@ async function autoSign({rosterRepair=false}={}) {
     const byTid=new Map(teams.map(t=>[t.tid,t]));
     const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
     const order=[...byTid.keys()];random.shuffle(order);
+    // During the early offseason, allow premier clubs to scout first, rather than
+    // consuming the best talent in an arbitrary lower-tier signing order.
+    if(Talent.active(g)&&g.phase===g.PHASE.FREE_AGENCY&&g.daysLeft>7&&(g.divs||[]).some(d=>d.studioTier>1)){
+        const tier=tid=>(g.divs||[]).find(d=>d.did===clubByTid.get(tid)?.did)?.studioTier||1;
+        order.sort((a,b)=>tier(a)-tier(b));
+    }
     const hasAffiliates=clubs.some(t=>t.parentTid!=null);
     const tids=hasAffiliates?FamilyAI.groups(clubs,order).flat():order;
     const familyRosters=new Map();
@@ -73,7 +79,8 @@ async function autoSign({rosterRepair=false}={}) {
         if(parent&&Academy.controlled(parent,g.userTids)&&local.autoPlaySeasons===0&&roster.length>=minimum&&Academy.coverage(roster,minimum))continue;
         const budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
-        const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
+        const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
+        const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
