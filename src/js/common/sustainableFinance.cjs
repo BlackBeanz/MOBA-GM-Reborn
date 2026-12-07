@@ -1,5 +1,6 @@
 'use strict';
 // All amounts are raw dollars. Recurring income is not tied to number of maps played.
+const Sharing=require('./revenueSharing.cjs');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,d=0)=>Number.isFinite(v)?v:d;
 const active=g=>g.studioProject?.matchEngineVersion===3;
 const staffKeys=['scouting','coaching','health','facilities'];
@@ -23,11 +24,12 @@ function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6
  for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
  return {revenues,expenses,income:total(revenues),operating:total(expenses)};
 }
-function payrollBudget(p,{cash=0,prizes=0,cap=Infinity,minContract=15000,minimum=6}={}){
+function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=15000,minimum=6}={}){
  const floor=Math.max(5,minimum)*minContract;
  const sustainable=Math.max(floor,(p.income-p.operating)*.97);
  // Prize income is volatile: commit only part to recurring wages. Reserve draw is deliberately bounded.
- const prizeAllowance=.60*Math.max(0,finite(prizes));
+ const shareIncome=clamp(finite(shared),0,Math.max(0,finite(prizes)));
+ const prizeAllowance=.60*Math.max(0,finite(prizes)-shareIncome)+.85*shareIncome;
  const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-2*(p.operating+floor))*.04);
  return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,sustainable+prizeAllowance+reserveAllowance)))};
 }
@@ -41,8 +43,9 @@ function openingContracts(demands,budget,minContract){
  return extras.map(n=>floor+Math.floor(n*scale));
 }
 const pools={1:0,2:80000,3:350000,4:850000,5:2000000};
-function defaultPrizes(prestige,entrants){
- const pool=pools[prestige];if(!pool||!Number.isInteger(entrants)||entrants<1)return undefined;
+function defaultPrizes(prestige,entrants,policy){
+ const base=pools[prestige];if(!base||!Number.isInteger(entrants)||entrants<1)return undefined;
+ const pool=Sharing.domesticDefaultPool(base,policy);
  const shares=entrants>=4?[.55,.25,.12,.08]:entrants>=2?[.70,.30]:[1];
  const values=shares.map(x=>Math.floor(pool*x));values[0]+=pool-total(values);return values;
 }
