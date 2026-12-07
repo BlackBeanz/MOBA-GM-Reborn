@@ -5,7 +5,7 @@ const Talent=require('./playerEcosystem.cjs');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function context(p,club,year,years,reputation=0,region){
  const ambition=Talent.ambition(p);
- return {preferredYears:Talent.preferredTerm(p,years),market:Math.max(1,p.contract?.amount||1),mood:p.freeAgentMood?.[club.tid],reputation,preference:Talent.preference(p,{reputation,region,age:Talent.age(p,year)}),salaryWeight:ambition==='earnings'?1.3:1,clubAppeal:Market.clubAppeal(p,club,ambition).score};
+ return {preferredYears:Talent.preferredTerm(p,years),market:Math.max(1,p.contract?.amount||1),mood:Math.max(0,(Number.isFinite(p.freeAgentMood?.[club.tid])?p.freeAgentMood[club.tid]:.5)-.35*clamp(reputation/100,0,1)),reputation,preference:Talent.preference(p,{reputation,region,age:Talent.age(p,year)}),salaryWeight:ambition==='earnings'?1.3:1,clubAppeal:Market.clubAppeal(p,club,ambition).score};
 }
 function bid(p,choice,settings,payroll,season){
  const min=settings.minContract,max=settings.maxContract;
