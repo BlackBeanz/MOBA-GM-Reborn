@@ -1306,11 +1306,14 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const reputation=reputationScore(g,tid);
         const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
-        for(const {p,contract:ask} of candidates){
+        while(candidates.length){
+            if(identity.nativeIdentity)candidates.sort((a,b)=>Number(!retained.some(q=>q.ratings.at(-1).pos===b.p.ratings.at(-1).pos))-Number(!retained.some(q=>q.ratings.at(-1).pos===a.p.ratings.at(-1).pos))||b.score-a.score||a.p.pid-b.p.pid);
+            const {p,contract:ask}=candidates.shift();
             const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
-            const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
+            const priority=identity.nativeIdentity&&FamilyAI.priorityProspect(p,settings);
+            const prospect=identity.nativeIdentity&&(retained.length<target||priority&&retained.length<(g.maxRosterSize||10))&&(priority||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
             if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
