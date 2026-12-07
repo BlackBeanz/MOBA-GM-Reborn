@@ -17,7 +17,7 @@ async function context(g,idb,team,club,roster){
  const region=g.teamCountryCache?.[club.tid]??club.country;
  const override=regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season);
  return {minimum:Math.max(5,g.minRosterSize||5),maximum:g.maxRosterSize||10,
-  budget:clubBudget(g,club,record),cap:Number.isFinite(g.salaryCap)?g.salaryCap:Infinity,
+  budget:clubBudget(g,club,record),minContract:g.minContract||15000,cap:Number.isFinite(g.salaryCap)?g.salaryCap:Infinity,
   deadPayroll:Math.max(0,payroll[0]-roster.reduce((s,p)=>s+(p.contract?.amount||0),0)),
   region,birthRegion:override!=null,localMinimum:g.regionalRestrictions?Math.max(0,Math.min(5,override??g.importRestriction??3)):0};
 }
@@ -39,7 +39,7 @@ export async function moveAssignment({g,idb,team,player,helpers,lock,logEvent},f
  if(!Academy.linked(a,b))throw Error('Teams do not share a parent–academy relationship');
  if(!automatic&&!Academy.controlled(a,g.userTids||[g.userTid]))throw Error('Only the parent organization can assign these players');
  const {from,to,ctxA,ctxB}=await pair(g,idb,team,a,b);
- const moves=Academy.planMove(a,b,from,to,pid,swapPid,ctxA,ctxB);
+ const moves=Academy.planMove(a,b,from,to,pid,swapPid,ctxA,ctxB,{repair:true});
  const originals=moves.map(m=>from.concat(to).find(p=>p.pid===m.pid));
  const staged=[],stats=[];
  for(let i=0;i<moves.length;i++){
@@ -57,7 +57,7 @@ export async function moveAssignment({g,idb,team,player,helpers,lock,logEvent},f
  const latest=await pair(g,idb,team,a,b);
  const same=(x,y)=>x.length===y.length&&x.every(p=>y.includes(p));
  if(!same(from,latest.from)||!same(to,latest.to))throw Error('Roster changed while preparing assignment');
- Academy.planMove(a,b,latest.from,latest.to,pid,swapPid,latest.ctxA,latest.ctxB);
+ Academy.planMove(a,b,latest.from,latest.to,pid,swapPid,latest.ctxA,latest.ctxB,{repair:true});
  const guard=()=>stamp.every((v,i)=>v===[g.lid,g.season,g.phase,g.seasonSplit,g.userTid][i])&&assignmentWindow(g)&&!g.gameOver&&(automatic||(!lock.get('gameSim')&&!lock.get('newPhase')&&Academy.controlled(a,g.userTids||[g.userTid])));
  await idb.cache.commitTradeBatch(staged,stats,[],originals,[],guard);
  await team.rosterAutoSort(fromTid);await team.rosterAutoSort(toTid);
@@ -70,23 +70,28 @@ export async function reviewAcademies(deps,{autoplay=false}={}){
  if(!assignmentWindow(g)||g.gameOver)return [];
  const clubs=await idb.cache.teams.getAll(),byTid=Academy.index(clubs),results=[];
  // Parent-level review: choose the highest utility assignment across all children.
- // Bounded to three moves per organization; no player may move twice in this review.
+ // Bounded to five moves per organization; no player may move twice in this review.
  for(const group of FamilyAI.groups(clubs).filter(ids=>ids.length>1)){
   const parent=byTid.get(group[0]);
   if(!autoplay&&Academy.controlled(parent,g.userTids||[g.userTid]))continue;
-  const used=new Set();
-  for(let round=0;round<3;round++){
+  const used=new Set(),diagnostics={},accepted=[];
+  for(let round=0;round<5;round++){
    let best=null;
    for(const tid of group.slice(1)){
     const child=byTid.get(tid),{from,to,ctxA,ctxB}=await pair(g,idb,team,parent,child);
-    const choice=FamilyAI.bestAssignment(parent,child,from,to,ctxA,ctxB,matchReadiness,g.season,used);
+    const choice=FamilyAI.bestAssignment(parent,child,from,to,ctxA,ctxB,matchReadiness,g.season,used,{repair:true,diagnostics});
     if(choice&&(!best||choice.value>best.value))best=choice;
    }
    if(!best)break;
    const moves=await moveAssignment(deps,best.fromTid,best.toTid,best.pid,best.swapPid,{automatic:true});
    for(const m of moves)used.add(m.pid);
-   results.push(...moves);
+   results.push(...moves);accepted.push({fromTid:best.fromTid,toTid:best.toTid,pid:best.pid,swapPid:best.swapPid,value:Math.round(best.value*10)/10});
   }
+  // Keep only the latest review and bounded cumulative counters; no rejected-candidate event spam.
+  const fresh=await idb.cache.teams.get(parent.tid),previous=fresh.studioAcademyReview?.season===g.season?fresh.studioAcademyReview:null;
+  const totals={...previous?.totals};for(const [key,n] of Object.entries(diagnostics))totals[key]=(totals[key]||0)+n;
+  fresh.studioAcademyReview={version:1,season:g.season,split:g.seasonSplit,phase:g.phase,daysLeft:g.daysLeft,reviews:(previous?.reviews||0)+1,assignments:(previous?.assignments||0)+accepted.length,accepted:((previous?.accepted||[]).concat(accepted)).slice(-20),last:diagnostics,totals};
+  await idb.cache.teams.put(fresh);
  }
  return results;
 }
