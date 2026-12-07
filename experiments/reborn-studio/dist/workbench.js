@@ -44,7 +44,7 @@ return block('Season eras',table(['Profile','Years','Splits',''],doc.calendar.pr
 function leaguePage(){
  let d;try{d=topology();}catch{}
  const picker=doc.calendar.profiles.length>1?'<div class="era-picker">'+selectMenu('league-era','Season era',doc.calendar.profiles.map((p,i)=>[i,p.name]),pi)+'</div>':'';
- return picker+ block('Conferences & divisions',d?table(['Conference','Division','Tier','Clubs',''],d.divisions.map(x=>[e(d.conferences.find(v=>v.cid===x.cid)?.name),e(x.name),e(d.tiers.find(v=>v.id===x.tier)?.name),d.teams.filter(t=>t.did===x.did).length,button('edit-division','Edit','','plain',x.did)]))+'<div class="bar">'+button('add-division','Add division','plus')+button('structure-data','Structure JSON','code')+'</div>':'<p>Attach a matching starting database to configure league membership.</p>')+
+ return picker+(d?structureTree(d):'')+ block('Conferences & divisions',d?table(['Conference','Division','Tier','Clubs',''],d.divisions.map(x=>[e(d.conferences.find(v=>v.cid===x.cid)?.name),e(x.name),e(d.tiers.find(v=>v.id===x.tier)?.name),d.teams.filter(t=>t.did===x.did).length,button('edit-division','Edit','','plain',x.did)]))+'<div class="bar">'+button('add-division','Add division','plus')+button('structure-data','Structure JSON','code')+'</div>':'<p>Attach a matching starting database to configure league membership.</p>')+
  (d?block('Promotion & relegation',(d.movement.length?table(['Upper division','Lower division','Slots','Decided by'],d.movement.map(x=>[e(d.divisions.find(v=>v.did===x.upper)?.name),e(d.divisions.find(v=>v.did===x.lower)?.name),e(x.slots),e(x.competitionId||'League standings')])):'<p>No division exchanges are configured in this era.</p>')+'<div class="bar">'+button('movement','Edit movement rules','settings')+'</div>'):'')+
  (doc.legacy?block('Imported suite assets','<div class="bar">'+button('suite-bracket','Open bracket draft','bracket')+button('suite-eras','Structure snapshots','layers')+button('suite-assets','Template library','grid')+'</div>'):'');
 }
@@ -68,7 +68,19 @@ function addRecord() {
    requireValue(!d.teams.some(t=>t.abbrev.toLowerCase()===abbrev.toLowerCase()),'This club code is already in use.');
    const added=Roster.addTeam(d,f.get('region'));const t=added.teams.at(-1);
    const next=Roster.edit(added,'teams',t.tid,{region:name,name,abbrev});
-   edit(()=>{doc.database=next;query=name;recordPage=0;},'Club added');
+   edit(()=>{
+    doc.database=next;
+    for(const p of doc.calendar.profiles){
+     const design=p.leagueDesign;if(!design)continue;
+     const base=projectTeams(doc,{});
+     const cid=base.find(row=>row.tid===t.tid).cid;
+     const division=design.divisions.find(v=>v.cid===cid);
+     requireValue(division,'The selected region needs a matching conference in '+p.name+'.');
+     design.teams.push({tid:t.tid,did:division.did,name,abbrev});
+     projectTeams(doc,p);
+    }
+    query=name;recordPage=0;
+   },'Club added');
   },'Add club');return;
  }
  const team=clubFilter!==''?d.teams.find(t=>t.tid===Number(clubFilter)):null;
@@ -83,7 +95,7 @@ function addRecord() {
  },'Add player');
 }
 function templatesPage(){const list=[{id:'starter',name:'North American Circuit',tag:'Studio starter',teams:10,splits:1,description:'Four playoff seeds, two semifinals and a third-place series.'},...Presets.presets];return '<div class="cards">'+list.map(t=>'<button class="card" data-a="template" data-v="'+e(t.id)+'"><span class="tile green">'+icon(t.splits===1?'bracket':'graph',22)+'</span><small>'+e(t.tag)+'</small><h3>'+e(t.name)+'</h3><p>'+e(t.description)+'</p><span class="pill">'+t.teams+' clubs · '+t.splits+' split'+(t.splits===1?'':'s')+'</span></button>').join('')+'</div>';}
-function drawContent(){const html=section==='structure'?leaguePage():section==='eras'?eraPage():section==='roster'?rosterPage():section==='rules'?rulePage():section==='archive'?careerPage():section==='builder'?builderPage():section==='source'?engineSourcePage():templatesPage();$('workspace').innerHTML='<div class="content">'+html+'</div>';if(section==='builder'||section==='source')bindBuilder();if($('search'))$('search').oninput=ev=>{query=ev.target.value;recordPage=0;$('records').innerHTML=rosterTable();};}
+function drawContent(){const html=section==='structure'?leaguePage():section==='eras'?eraPage():section==='roster'?rosterPage():section==='rules'?rulePage():section==='archive'?careerPage():section==='builder'?builderPage():section==='source'?engineSourcePage():templatesPage();$('workspace').innerHTML='<div class="content">'+html+'</div>';if(section==='structure')bindStructureTree();if(section==='builder'||section==='source')bindBuilder();if($('search'))$('search').oninput=ev=>{query=ev.target.value;recordPage=0;$('records').innerHTML=rosterTable();};}
 function contentAction(a,v){switch(a){
  case 'cup-tools':tournamentMenu();break;case 'simulate':simulate();break;case 'qualification':qualification();break;case 'cup-settings':cupSettings();break;case 'add-stage':stageEditor();break;case 'apply-template':applyBracket();break;case 'fixtures':fixtures();break;
  case 'bracket-settings':{const b=graph();form('Bracket settings',field('Name','name',b.name,'text','required maxlength="100"')+field('Entrants','entrants',b.entrants,'number','min="2" max="256" required')+dropdown('Championship final','final',b.matches.map(m=>[m.id,m.name]),b.final),f=>edit(()=>{b.name=f.get('name').trim();b.entrants=Number(f.get('entrants'));b.final=f.get('final');syncBracket();},'Bracket settings updated'));break;}
@@ -111,7 +123,8 @@ function divisionDialog(did) {
  const conf=design.conferences.find(row=>row.cid===division.cid);
  form('Edit division','<div class="fields">'+field('Conference name','confName',conf.name,'text','required maxlength="100"')+
    field('Conference code','code',conf.code,'text','required maxlength="32"')+field('Division name','name',division.name,'text','required maxlength="100"')+
-   dropdown('Tier','tier',design.tiers.map(t=>[t.id,t.name]),division.tier)+'</div>',f=>{
+   dropdown('Tier','tier',design.tiers.map(t=>[t.id,t.name]),division.tier)+'</div>'+dropdown('Division membership','merge',[['','Keep this division'],...design.divisions.filter(v=>v.cid===division.cid&&v.did!==did).map(v=>[v.did,'Merge clubs into '+v.name+' and delete this division'])],'')+'<p class="form-note">Merging removes movement links for this division. Review division-specific competition rules afterward.</p>',f=>{
+   if(f.get('merge')!==''){const merged=copy(design);for(const t of merged.teams)if(t.did===did)t.did=Number(f.get('merge'));merged.divisions=merged.divisions.filter(v=>v.did!==did);merged.movement=merged.movement.filter(m=>m.upper!==did&&m.lower!==did);applyStructure(merged,false);return;}
    division.name=f.get('name').trim();division.tier=Number(f.get('tier'));
    conf.name=f.get('confName').trim();conf.code=f.get('code').trim();
    applyStructure(design,false);
