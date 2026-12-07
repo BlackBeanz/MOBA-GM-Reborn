@@ -7,6 +7,30 @@ function defaultTeams(helpers,id,year){return R.modernTeams(legacyTeams(helpers,
 // Era-specific starting club pools are independent of the inherited roster switches.
 const Presets=require('../../editor/presets.js');
 defaultTeams.forProject=function(helpers,id,year,project){
+ const variant=Presets.presets.find(p=>p.id===project?.profiles?.[0]?.id&&p.academyBaseId);
+ if(variant){
+  const senior=defaultTeams.forProject(helpers,id,year,Presets.make(variant.academyBaseId));
+  const teams=Presets.historicalAcademyTeams(senior,variant);
+  if(teams.length!==variant.teams)throw Error('Historical academy roster count differs from calendar');
+  return helpers.addPopRank(teams);
+ }
+ if(['na-academy','na-mixed-tier2'].includes(project?.profiles?.[0]?.id)){
+  const mixed=project.profiles[0].id==='na-mixed-tier2';
+  const senior=defaultTeams(helpers,0,year).map((t,tid)=>({...t,tid,cid:0,did:0}));
+  if(senior.length!==10)throw Error('Academy preset requires ten senior clubs');
+  const academy=senior.map(t=>({...t,tid:t.tid+10,parentTid:t.tid,did:1,
+   region:t.region+' Academy',name:t.name+' Academy',abbrev:t.abbrev+'A',
+   pop:Math.max(1,(Number.isFinite(t.pop)?t.pop:1)*.45)}));
+  if(mixed){
+   const independents=[['Cascade Rivals','Cascade','CSR'],['Harbor Five','Harbor','HBF'],['Prairie Circuit','Prairie','PRC'],['Summit Collective','Summit','SMC']];
+   for(let i=0;i<4;i++){
+    const tid=16+i,[region,name,abbrev]=independents[i],base=academy[6+i];
+    // Use ordinary independent identity with a fresh crest, not a parent clone.
+    academy[6+i]={tid,cid:0,did:1,region,name,abbrev,country:'NA',countrySpecific:'USA',studioHomeCountry:'United States',studioLanguage:'English',imgURLCountry:senior[0].imgURLCountry,imgURL:crestPath(region,tid),pop:base.pop};
+   }
+  }
+  return helpers.addPopRank([...senior,...academy]);
+ }
  const preset=Presets.presets.find(p=>p.id===project?.profiles?.[0]?.id&&p.rosterRegions);
  if(!preset)return defaultTeams(helpers,id,year);
  const base=defaultTeams(helpers,6,2019),used=new Set();let tid=0;

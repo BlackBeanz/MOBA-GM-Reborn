@@ -91,7 +91,7 @@ export function decideOrganization(roster,s,record,peerStrength){
  const youth=mean(p.starters.map(q=>clamp((25-ageOf(q,s.season))/8,-1,1))),upside=mean(roster.map(q=>profile(q).potential-profile(q).ovr));
  const edge=clamp((strength-finite(peerStrength,strength))/15,-1,1);
  const score=(winp-.5)*1.6+edge*.65+youth*.15+clamp(upside/30,0,1)*.12;
- const strategy=s.headCoachPolicy?.strategy||(games?(score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending'):s.strategy||'contending');
+ const strategy=s.organizationStrategy||s.headCoachPolicy?.strategy||(games?(score>.18?'contending':score<-.18?'rebuilding':s.strategy||'contending'):s.strategy||'contending');
  const presets=[['balanced','balanced','balanced'],['pressure','pressure','pressure'],['control','cautious','control'],['scaling','bot','scaling'],['skirmish','pressure','skirmish'],['top','top','pressure']];
  const candidates=presets.map(([id,coach,tactics])=>({id,enabled:true,coach:Coaching.presets[coach].coach,tactics:Tactics.presets[tactics].tactics}));
  const current=s.coachPlan;

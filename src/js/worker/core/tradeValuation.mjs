@@ -39,6 +39,8 @@ export function rosterUtility(roster,s){
     const projection=s.nativeIdentity?projectRoster(roster,s):null;
     const scores={},starters=projection?.starters||projectedStarters(roster,s),startIds=new Set(starters.map(p=>p.pid)),devIds=new Set((projection?.development||[]).map(p=>p.pid));
     const quality=v=>Math.max(0,v-25)*1.1+Math.max(0,v-50)**2/80;
+    // Academy players are succession options, not eligible current starters.
+    const pipeline=s.family&&!s.family.isAcademy?s.family.roles:null;
     const ability=(p,r=role(p))=>s.nativeIdentity?matchReadiness(p,r,s):Math.max(0,strength(p)-Math.min(12,Math.max(0,finite(p.injury?.gamesRemaining))*.35));
     const perf=(p,r=role(p))=>s.performance?.get(p.pid+':'+r)?.bonus||0;
     for(const r of roles){
@@ -49,7 +51,7 @@ export function rosterUtility(roster,s){
         else components.coverage-=25;
         if(s.nativeIdentity&&natural&&!roster.some(p=>role(p)===r))components.coverage-=25;
         const bench=roster.filter(p=>role(p)===r&&!startIds.has(p.pid)).sort((a,b)=>ability(b)-ability(a)||a.pid-b.pid);
-        bench.slice(0,2).forEach((p,i)=>{const factor=i===0?.22:.07;components.depth+=factor*quality(ability(p));if(s.nativeIdentity)components.tacticalFit+=factor*tacticalFit(p,r,s.coachPlan,s);components.performance+=factor*perf(p);});
+        bench.slice(0,2).forEach((p,i)=>{const alternative=pipeline?.[r],factor=(i===0?.22:.07)*(alternative?.academyCount&&alternative.academyBest>=ability(p)-4?.65:1);components.depth+=factor*quality(ability(p));if(s.nativeIdentity)components.tacticalFit+=factor*tacticalFit(p,r,s.coachPlan,s);components.performance+=factor*perf(p);});
     }
     for(const p of roster){
         const age=s.season-finite(p.born?.year,s.season-24),ovr=strength(p),potential=clamp(finite(rating(p).pot,ovr),ovr,100);

@@ -1,3 +1,4 @@
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 // @flow
 
@@ -18,7 +19,9 @@ import type {Conditions, ContractInfo, TeamSeason, TeamStats} from '../../common
 function genSeasonRow(tid: number, cid: number, imgURLCountry: string, countrySpecific: string, prevSeason?: TeamSeason): TeamSeason {
 
 	var numTeams;
-	if (g.gameType == 0 && g.gameType == 2) {
+	if (g.studioProject?.matchEngineVersion===3&&Number.isInteger(g.numTeams)) {
+	   numTeams = g.numTeams;
+	} else if (g.gameType == 0 || g.gameType == 2) {
 	   numTeams = 10;
 	} else if (g.gameType == 1) {
 	   numTeams = 30;
@@ -382,6 +385,7 @@ function generate(tm: any) {
 
     return {
         tid: tm.tid,
+        ...(tm.parentTid!=null?{parentTid:tm.parentTid}:{}),
         cid: tm.cid,
         did: tm.did,
         region: tm.region,
@@ -832,8 +836,16 @@ async function tradeContext(tid) {
         idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${tid},${g.season}`),
     ]);
     if(!t)return null;
-    const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
-    return {tid,roster,cash:finance?.cash,settings:{...identity,season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
+    const club=await idb.cache.teams.get(tid),identity=g.studioProject?.matchEngineVersion===3?organizationSettings(club,g):{};
+    let family=null;
+    if(identity.nativeIdentity){
+        const clubs=await idb.cache.teams.getAll(),children=clubs.filter(t=>t.parentTid===tid);
+        if(children.length){
+            const rows=await Promise.all(children.map(async t=>[t.tid,await idb.cache.players.indexGetAll('playersByTid',t.tid)]));
+            family=FamilyAI.snapshot(clubs,new Map([[tid,roster],...rows]),tid,g.season,matchReadiness);
+        }
+    }
+    return {tid,roster,cash:finance?.cash,settings:{...identity,family,season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
         economicBudget:g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),finance):undefined,minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
         importRestriction:g.importRestriction,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season),minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
         releasedPayroll:released.reduce((n,p)=>n+(p.contract?.amount||0),0),performance:performanceIndex(g.studioCareerLedger,g.season)}};
@@ -862,13 +874,25 @@ async function updateStrategies(reviewPlansOnly=false) {
     const teams = await idb.cache.teams.getAll();
     if(g.studioProject?.matchEngineVersion===3){
         const records=await Promise.all(teams.map(async t=>{const roster=await idb.cache.players.indexGetAll('playersByTid',t.tid),region=g.teamCountryCache?.[t.tid],settings={...organizationSettings(t,g),strategy:t.strategy,currentPlanId:t.studioOrganizationStrategy?.planId,region,regionalRestrictions:g.regionalRestrictions,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)};const starters=projectRoster(roster,settings).starters;return {t,roster,settings,strength:starters.reduce((n,p,i)=>n+matchReadiness(p,['TOP','JGL','MID','ADC','SUP'][i]),0)/5,record:await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`)};}));
-        for(const r of records){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
+        for(const r of records.slice().sort((a,b)=>Number(a.t.parentTid!=null)-Number(b.t.parentTid!=null))){const {t,roster,settings,record}=r;if(g.userTids.includes(t.tid)||!roster.length)continue;
             const peers=records.filter(q=>q.t.did===t.did&&q.t.tid!==t.tid),peerStrength=peers.length?peers.reduce((n,q)=>n+q.strength,0)/peers.length:r.strength;
+            // Affiliated coaches evaluate their own lineups, but cannot choose a
+            // conflicting organization strategy. Parent strategy is resolved first.
+            const parent=t.parentTid==null?null:teams.find(q=>q.tid===t.parentTid);
+            if(parent){settings.strategy=parent.strategy;settings.organizationStrategy=parent.strategy;}
             const d=decideOrganization(roster,settings,reviewPlansOnly?null:record,peerStrength);
-            if(reviewPlansOnly&&!settings.headCoachPolicy?.strategy)d.strategy=t.strategy;
+            if(parent)d.strategy=parent.strategy;
+            if(reviewPlansOnly&&!parent&&!settings.headCoachPolicy?.strategy)d.strategy=t.strategy;
             t.strategy=d.strategy;t.studioCoachEnabled=d.plan.enabled;t.coach={...t.coach,...d.plan.coach};t.studioTeamTactics={...d.plan.tactics};t.studioOrganizationStrategy={version:1,season:g.season,planId:d.plan.id,score:d.score,strength:d.strength,winp:d.winp,developmentSlots:d.developmentSlots,planFit:d.planFit};
             await idb.cache.teams.put(t);
             await rosterAutoSort(t.tid);
+        }
+        // The parent's strategic direction governs its affiliated squads, but
+        // the academy coach retains its own tactical and training settings.
+        const byTid=new Map(teams.map(t=>[t.tid,t]));
+        for(const child of teams.filter(t=>t.parentTid!=null)){
+            const parent=byTid.get(child.parentTid);
+            if(parent&&child.strategy!==parent.strategy){child.strategy=parent.strategy;await idb.cache.teams.put(child);}
         }
         return;
     }

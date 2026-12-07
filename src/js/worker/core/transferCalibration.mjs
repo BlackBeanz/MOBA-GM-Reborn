@@ -1,3 +1,4 @@
+import Academy from '../../common/academyAffiliations.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
@@ -13,7 +14,7 @@ export async function marketContexts(g,idb,{renewal=false}={}){
  const renewalReserve=expectedRenewals.reduce((n,p)=>n+Math.max(0,p.contract?.amount||0)*.6,0);
  const region=g.teamCountryCache?.[tid],min=g.minContract||15000,minimum=Math.max(5,g.minRosterSize||5);
  const budget=Market.active(g)?clubBudget(g,club,record):teamBudget(record?.hype,g.salaryCap,min,minimum);
- return {tid,roster:committed,fullRoster:roster,record,room:budget-payroll-renewalReserve,region,min,minimum,maximum:g.maxRosterSize||10,restricted:g.regionalRestrictions,quota:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3,reputation:reputationScore(g,tid)};
+ return {tid,organizationTid:Academy.root(club),roster:committed,fullRoster:roster,record,room:budget-payroll-renewalReserve,region,min,minimum,maximum:g.maxRosterSize||10,restricted:g.regionalRestrictions,quota:regionalStarterOverride(g.studioRegionalPolicyEras,region,g.season)??g.importRestriction??3,reputation:reputationScore(g,tid)};
  }));
 }
 export function affordableAsk(p,contexts,g){
@@ -31,7 +32,7 @@ export function wantsMarket(p,contract,own,contexts,g){
  const winRate=Board.record(own.record).winRate??.5;
  const champion=(g.studioCareerLedger||[]).some(e=>e.year===g.season&&e.prestige>=3&&e.champion?.tid===own.tid)||own.record?.playoffRoundsWon>=g.numPlayoffRounds&&g.numPlayoffRounds>0;
  let chance=0;
- for(const c of contexts){if(c.tid===own.tid||g.userTids.includes(c.tid))continue;const open=Market.opening(p,c.roster,c.room,c);if(!open)continue;
+ for(const c of contexts){if((c.organizationTid??c.tid)===(own.organizationTid??own.tid)||g.userTids.includes(c.organizationTid??c.tid))continue;const open=Market.opening(p,c.roster,c.room,c);if(!open)continue;
  const quote=marketQuote(contract.amount,p.freeAgentMood?.[c.tid],p.born?.loc,c.region,{minContract:c.min,maxContract:g.maxContract,reputation:c.reputation});
  if(open.room<quote*.9)continue;
  const salary=Math.min(open.room,quote);

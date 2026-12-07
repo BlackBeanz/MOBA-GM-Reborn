@@ -1,5 +1,6 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import Academy from '../../common/academyAffiliations.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
@@ -555,7 +556,8 @@ console.log(randomizeRosters);*/
 
     // Handle random team
     if (!Number.isInteger(tid) || tid < 0 || tid >= teams.length) {
-        tid = random.randInt(0, teams.length - 1);
+        const independent=teams.filter(t=>t.parentTid==null);
+        tid=independent[random.randInt(0,independent.length-1)].tid;
     }
 
 	let ownerType;
@@ -868,6 +870,26 @@ console.log(randomizeRosters);*/
         compileModularSeason(studioProject,importedYear?importedYear.value:startingSeason,typeid,teams);
     }
 
+    // Explicit academy affiliations are admitted only in a compatible modular career.
+    const hasAcademies=teams.some(t=>t.parentTid!=null);
+    if(leagueFile.teams?.some(t=>t.parentTid!=null)&&(!hasAcademies||differentGameType))throw Error('Cannot remap an affiliated roster into a different base format');
+    if(hasAcademies){
+        if(differentGameType||!isModularOnly(studioProject)||studioProject.matchEngineVersion!==3)throw Error('Academy affiliations require a matching modular v3 calendar');
+        const parentIds=new Set(teams.filter(t=>t.parentTid!=null).map(t=>t.parentTid));
+        teams=Academy.inherit(teams.map(t=>parentIds.has(t.tid)&&!t.imgURL?{...t,imgURL:Crest.crestPath(t.region||t.name,t.tid)}:t));
+        const byTid=Academy.index(teams);
+        for(const profile of studioProject.profiles||[]){
+            const design=profile.leagueDesign;
+            if(!design)continue;
+            const projected=Ecosystem.projectTeams(design,teams);
+            Academy.index(projected);
+            const linkedDivisions=new Set(projected.filter(t=>t.parentTid!=null||projected.some(q=>q.parentTid===t.tid)).map(t=>t.did));
+            if((design.movement||[]).some(r=>linkedDivisions.has(r.upper)||linkedDivisions.has(r.lower)))throw Error('Academy divisions must be exempt from promotion/relegation in this experimental build');
+        }
+        // Selecting an academy means managing the parent organization.
+        tid=Academy.root(byTid.get(tid));
+    }
+
     g.lid = await idb.meta.leagues.add({
         name,
         tid,
@@ -996,6 +1018,13 @@ console.log(randomizeRosters);*/
     if (!Array.isArray(leagueFile.teams)) gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);
     if(compiledStart){gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);gameAttributes.studioRegionalPolicyEras=leagueFile.regionalPolicyEras??[];}
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
+    if(hasAcademies){
+        const byTid=Academy.index(teams);
+        gameAttributes.userTids=[...new Set((gameAttributes.userTids||[tid]).filter(id=>byTid.has(id)).map(id=>Academy.root(byTid.get(id))))];
+        if(!gameAttributes.userTids.includes(tid))gameAttributes.userTids=[tid];
+        gameAttributes.teamCountryCache=teams.map(t=>t.country);
+        gameAttributes.clubPresentation=Academy.inheritColors(gameAttributes.clubPresentation,teams);
+    }
     gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
     requestedEngineVersion(studioProject);
@@ -1946,14 +1975,20 @@ console.log(randomizeRosters);*/
 
 					}
 					if (g.gameType == 6) {
-						adjustment = (1-(teams[tid2].pop/100))*(-40)+20;
+						const strengthPop=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/100))*(-40)+20;
 					} else {
 			//	console.log(tid2);
 			//	console.log(teams);
 		//		console.log(teams[tid2]);
 		//		console.log(teams[tid2].pop);
 		//		console.log(teams.length);
-						adjustment = (1-(teams[tid2].pop/teams.length))*(-40)+20;
+						// Affiliate count must not dilute the original senior league's rating scale.
+                        const isAcademyPreset=hasAcademies;
+                        const seniorDivision=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].did:teams[tid2].did;
+                        const baseCount=isAcademyPreset?teams.filter(t=>t.did===seniorDivision).length:teams.length;
+                        const strengthPop=isAcademyPreset&&teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/baseCount))*(-40)+20;
 					}
 
 					if (tid2 == g.userTid) {
@@ -1964,7 +1999,8 @@ console.log(randomizeRosters);*/
 //					console.log(teams[tid2]);
 	//				console.log(teams[tid2].pop);
 					//console.log(adjustment);
-				const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
+				const academyTeam=tid2>=0&&teams[tid2].parentTid!=null;
+                const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
 				const pots = [65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 50+adjustment, 70+adjustment, 40+adjustment, 55+adjustment, 50+adjustment, 60+adjustment, 45+adjustment, 55+adjustment];
 
 				//console.log(tidTemp+" "+tid2+" "+adjustment);
@@ -1972,7 +2008,8 @@ console.log(randomizeRosters);*/
 				//console.log(pots);
 
 				const goodNeutralBad = random.randInt(-1, 1);  // determines if this will be a good team or not
-				random.shuffle(pots);
+				if(academyTeam){for(let i=0;i<baseRatings.length;i++){baseRatings[i]=Math.max(20,baseRatings[i]-4);pots[i]=Math.max(baseRatings[i]+12,Math.min(95,pots[i]+8));}}
+                random.shuffle(pots);
 
 				let agingYears;
 			//	console.log(baseRatings);
@@ -2008,7 +2045,8 @@ console.log(randomizeRosters);*/
 					//console.log(agingYears);
 
 
-					let draftYear;
+					if(academyTeam)agingYears=random.randInt(0,3);
+                    let draftYear;
 					if (g.season > g.startingSeason) {
 						 draftYear = g.season - 1 - agingYears;
 
@@ -2095,7 +2133,7 @@ console.log(randomizeRosters);*/
 				// Initialize rebuilding/contending, when possible
 				if (tid2 >= 0) {
 					const t = await idb.cache.teams.get(tid2);
-					t.strategy = goodNeutralBad === 1 ? "contending" : "rebuilding";
+					t.strategy = t.parentTid!=null?(await idb.cache.teams.get(t.parentTid)).strategy:goodNeutralBad === 1 ? "contending" : "rebuilding";
 					await idb.cache.teams.put(t);
 				}
 			}

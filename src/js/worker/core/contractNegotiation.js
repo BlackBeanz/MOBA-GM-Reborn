@@ -1,3 +1,4 @@
+import Academy from '../../common/academyAffiliations.cjs';
 // @flow
 
 import Talent from '../../common/playerEcosystem.cjs';
@@ -212,9 +213,12 @@ async function rivalMarket(){
 async function addRival(n,bid){
  const fresh=await idb.cache.negotiations.get(n.pid);
  if(!fresh?.weekly||!Weekly.protectedOffer(fresh.weekly,g.daysLeft)||g.userTids.includes(bid.tid))return false;
+ const clubs=await idb.cache.teams.getAll(),byTid=new Map(clubs.map(t=>[t.tid,t]));
+ const root=tid=>Academy.root(byTid.get(tid))??tid,owner=root(bid.tid);
+ if(g.userTids.includes(owner)||owner===root(fresh.tid))return false;
  const rivals=fresh.weekly.rivals||[];
- if(rivals.length>=3||rivals.some(b=>b.tid===bid.tid))return false;
- const active=await rivalMarket();if([...active.values()].some(row=>(row.weekly.rivals||[]).some(b=>b.tid===bid.tid)))return false;
+ if(rivals.length>=3||rivals.some(b=>root(b.tid)===owner))return false;
+ const active=await rivalMarket();if([...active.values()].some(row=>(row.weekly.rivals||[]).some(b=>root(b.tid)===owner)))return false;
  fresh.weekly={...fresh.weekly,rivals:[...rivals,bid]};await idb.cache.negotiations.put(fresh);
  n.weekly=fresh.weekly;
  const p=await idb.cache.players.get(n.pid);

@@ -1,3 +1,5 @@
+import Academy from '../../common/academyAffiliations.cjs';
+import {assignmentWindow} from '../core/academy.mjs';
 import {clubCoach} from '../core/headCoachCareer.mjs';
 // @flow
 
@@ -91,6 +93,16 @@ async function updateRoster(
             ]);
             const payroll = (await team.getPayroll(inputs.tid))[0];
             const club=await idb.cache.teams.get(inputs.tid);
+            const clubs=await idb.cache.teams.getAll();
+            const family=Academy.family(clubs,inputs.tid);
+            vars.academy=null;
+            if(family.length>1){
+                const managed=Academy.controlled(club,g.userTids||[g.userTid]);
+                const rows=await Promise.all(family.map(async t=>({tid:t.tid,abbrev:t.abbrev,name:t.name||t.region,
+                    parent:t.parentTid==null,players:(await idb.cache.players.indexGetAll('playersByTid',t.tid)).map(p=>({pid:p.pid,name:p.userID||[p.firstName,p.lastName].filter(Boolean).join(' '),role:Academy.role(p),amount:p.contract?.amount}))})));
+                vars.academy={parentTid:family[0].tid,managed,window:assignmentWindow(g)&&!g.gameOver,clubs:rows};
+                vars.showTradeFor=club.parentTid==null&&vars.showTradeFor;
+            }
             vars.developmentEnabled=g.studioProject?.matchEngineVersion===3;
             vars.trainingPlan=Health.choosePlan(club,players,(g.userTids||[g.userTid]).includes(inputs.tid));
             vars.gamesInProgress=lock.get('gameSim')||lock.get('newPhase');
@@ -162,7 +174,7 @@ async function updateRoster(
             }
 
             vars.players = players;
-            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;
+            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;vars.academy=null;
             vars.payroll = undefined;
         }
 console.log(vars);

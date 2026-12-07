@@ -163,6 +163,8 @@ function tradeWindowClosed() {
 }
 async function assetWarning(teams) {
     if (!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t||!Number.isInteger(t.tid)||t.tid<0||t.tid>=g.numTeams))return 'Invalid trading organizations.';
+    const clubs=await Promise.all(teams.map(t=>idb.cache.teams.get(t.tid)));
+    if(clubs.some(t=>t?.parentTid!=null))return 'Academy player moves use parent-controlled assignments. External academy transfers are not enabled yet.';
     const rosters=await Promise.all(teams.map(t=>idb.cache.players.indexGetAll('playersByTid',t.tid)));
     const error=validateTradeAssets(teams,rosters,{numTeams:g.numTeams,untradable:isUntradable});
     if(error&&error!=='Select at least one player.')return error;
@@ -493,7 +495,7 @@ async function marketOffers(pids,dpids,role,options) {
     const base=await team.tradeContext(g.userTid);if(!base||pids.some(id=>!base.roster.some(p=>p.pid===id&&!isUntradable(p))))return output([]);
     const offers=[];
     for(let tid=start;tid<end;tid++){
-        if(g.userTids.includes(tid))continue;
+        if(g.userTids.includes(tid)||(await idb.cache.teams.get(tid))?.parentTid!=null)continue;
         if(scope!==JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]))throw Error('The league or transfer window changed. Search again.');
         const other=await team.tradeContext(tid);if(!other)continue;
         const initial=[{tid:base.tid,pids,dpids:[]},{tid,pids:[],dpids:[]}];
@@ -509,7 +511,8 @@ async function marketOffers(pids,dpids,role,options) {
 // One bounded targeted search per existing simulation trade pass. Never execute a user-club transaction.
 const betweenAiTeams = async (excluded=new Set(),transition=false) => {
     if(!g.aiTrades||tradeWindowClosed()||g.gameOver)return;
-    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t)&&!excluded.has(t));if(tids.length<2)return;
+    const academies=new Set((await idb.cache.teams.getAll()).filter(t=>t.parentTid!=null).map(t=>t.tid));
+    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t)&&!excluded.has(t)&&!academies.has(t));if(tids.length<2)return;
     const tid=random.choice(tids),base=await team.tradeContext(tid);if(!base)return;
     const candidates=tids.filter(t=>t!==tid);random.shuffle(candidates);
     const partners=(await Promise.all(candidates.slice(0,8).map(t=>team.tradeContext(t)))).filter(Boolean).sort((a,b)=>partnerFit(base,b)-partnerFit(base,a)||a.tid-b.tid).slice(0,4);

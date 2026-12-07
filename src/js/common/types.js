@@ -692,6 +692,7 @@ export type SortType = 'currency' | 'draftPick' | 'lastTen' | 'name' | 'number';
 
 export type Team = {
     tid: number,
+    parentTid?: ?number,
     cid: number,
     did: number,
     region: string,

@@ -1,3 +1,4 @@
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {starterScore,forecastDevelopment,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import {effectiveMood} from '../../common/competitiveEconomy.mjs';
 import Identity from '../../../editor/identity.js';
@@ -49,7 +50,7 @@ export function recruitmentScore(p,roster,amount,settings={}) {
         const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
         const f=forecastDevelopment(p,settings,rate);
         const coach=settings.headCoachPolicy,developmentWeight=coach?1+Math.max(0,coach.development-45)/100:1,costWeight=coach?8+Math.max(0,coach.financial-45)/8:8;
-        return ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-costWeight*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
+        return FamilyAI.recruitAdjustment(p,roster,settings,ready)+ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-costWeight*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
     }
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
@@ -78,8 +79,9 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
         const minimumReserve=settings.nativeIdentity?Math.max(0,minimum-roster.length-1)*minContract:0;
         if(payroll+amount+minimumReserve>ceiling)continue;
-        if(atTarget&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
-        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&developmentPriority(p,settings)<12)continue;}
+        const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
+        if(atTarget&&!developmentSigning&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
         const score=recruitmentScore(p,roster,amount,evaluationSettings);
         if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
     }
@@ -97,7 +99,7 @@ export function masteryAfterSeason(previous,ovr,change,games,noise=0){
 }
 export function retainScore(p,roster,amount,settings){
     // Evaluate the player against teammates other than himself, so scarce starters are retained first.
-    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,settings);
+    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,{...settings,family:undefined})+FamilyAI.retainAdjustment(p,settings);
 }
 // Highest-ranked patch choices, indexed once per offseason; support both legacy role spellings.
 export function trainingChampionIds(champions,patch){

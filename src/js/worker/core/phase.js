@@ -1,10 +1,11 @@
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
 // @flow
 
 import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
-import {organizationSettings,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
+import {organizationSettings,developmentPriority,trainingTarget,matchReadiness} from './organizationStrategy.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
@@ -22,6 +23,7 @@ import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
 import {startCoachSeason,reviewCoachSeason} from './headCoachCareer.mjs';
+import {reviewAcademies} from './academy.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
@@ -221,6 +223,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
@@ -793,6 +796,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
@@ -1280,7 +1284,11 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     const market=Talent.active(g)&&!g.alwaysKeep?await marketContexts(g,idb,{renewal:true}):[];
     const byTeam=new Map();
     for(const p of players2){if(!byTeam.has(p.tid))byTeam.set(p.tid,[]);byTeam.get(p.tid).push(p);}
-    for(const [tid,roster] of byTeam){
+    const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
+    const hasAffiliates=clubs.some(t=>t.parentTid!=null);
+    const renewalOrder=hasAffiliates?FamilyAI.groups(clubs,[...byTeam.keys()]).flat():[...byTeam.keys()];
+    for(const tid of renewalOrder){
+        const roster=byTeam.get(tid)||[];
         if(g.userTids.includes(tid)&&local.autoPlaySeasons===0)continue;
         const expiring=roster.filter(p=>p.contract.exp<=g.season);
         if(!expiring.length)continue;
@@ -1288,16 +1296,18 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         let payroll=(await team.getPayroll(tid))[0]-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
         const budget=Talent.active(g)?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
-        const settings={...identity,season:g.season,strategy:strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract};
+        const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
+        const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
+            family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
-        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract};});
-        candidates.sort((a,b)=>retainScore(b.p,roster,b.contract.amount,settings)-retainScore(a.p,roster,a.contract.amount,settings));
+        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
+        candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         for(const {p,contract:ask} of candidates){
             const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
-            const prospect=identity.nativeIdentity&&retained.length<target&&identity.developmentSlots>0&&developmentPriority(p,settings)>=12;
+            const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
             if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
@@ -1308,6 +1318,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
                 await idb.cache.players.put(p);
             }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
+        byTeam.set(tid,retained);
     }
 
     if(Talent.active(g)){

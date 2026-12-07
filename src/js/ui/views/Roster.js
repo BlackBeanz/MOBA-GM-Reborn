@@ -232,6 +232,35 @@ const onSortStart = ({clonedNode, node}) => {
     }
 };
 
+class AcademyPanel extends React.Component {
+    constructor(props){super(props);this.state={source:'',destination:'',pid:'',swap:'',busy:false,error:''};}
+    render(){
+        const {academy,gamesInProgress,season}=this.props;
+        const s=this.state,clubs=academy.clubs;
+        const source=clubs.find(t=>String(t.tid)===s.source);
+        const destinations=source?clubs.filter(t=>t.tid!==source.tid&&(t.parent||source.parent)):[];
+        const destination=destinations.find(t=>String(t.tid)===s.destination);
+        const disabled=!academy.managed||!academy.window||gamesInProgress||s.busy;
+        const selectPlayer=(rows,value,onChange,placeholder)=><select className="form-control" disabled={disabled||!rows.length} value={value} onChange={onChange}><option value="">{placeholder}</option>{rows.map(p=><option key={p.pid} value={p.pid}>{p.role} · {p.name}</option>)}</select>;
+        return <section className="rb-panel">
+            <div className="rb-section-head"><h2>Academy &amp; senior squads</h2><small>{academy.managed?'Parent-controlled':'Affiliated organization'}</small></div>
+            <div className="rb-form-strip">{clubs.map(t=><a className="rb-role" key={t.tid} href={helpers.leagueUrl(['roster',t.abbrev,season])}>{t.parent?'Senior':'Academy'} · {t.name} · {t.players.length} players</a>)}</div>
+            {academy.managed?<div style={{marginTop:12}}>
+                <p>Assign contracted players between squads without a transfer fee. Select an optional player to exchange when a direct move would leave either roster incomplete. Contracts follow the player.</p>
+                {!academy.window?<p className="text-muted">Assignments open in preseason, between splits and free agency.</p>:null}
+                <div className="row">
+                    <div className="col-sm-6 form-group"><label>From squad</label><select className="form-control" value={s.source} disabled={disabled} onChange={e=>this.setState({source:e.target.value,destination:'',pid:'',swap:'',error:''})}><option value="">Select squad</option>{clubs.map(t=><option key={t.tid} value={t.tid}>{t.name}</option>)}</select></div>
+                    <div className="col-sm-6 form-group"><label>To squad</label><select className="form-control" value={s.destination} disabled={disabled||!source} onChange={e=>this.setState({destination:e.target.value,swap:'',error:''})}><option value="">Select squad</option>{destinations.map(t=><option key={t.tid} value={t.tid}>{t.name}</option>)}</select></div>
+                    <div className="col-sm-6 form-group"><label>Player to move</label>{selectPlayer(source?.players||[],s.pid,e=>this.setState({pid:e.target.value,error:''}),'Select player')}</div>
+                    <div className="col-sm-6 form-group"><label>Exchange player (optional)</label>{selectPlayer(destination?.players||[],s.swap,e=>this.setState({swap:e.target.value,error:''}),'No exchange')}</div>
+                </div>
+                <button type="button" className="btn btn-primary" disabled={disabled||!source||!destination||s.pid===''} onClick={async()=>{this.setState({busy:true,error:''});try{await toWorker('assignAcademyPlayer',source.tid,destination.tid,Number(s.pid),s.swap===''?null:Number(s.swap));this.setState({pid:'',swap:''});realtimeUpdate(['playerMovement']);}catch(e){this.setState({error:e.message||String(e)});}finally{this.setState({busy:false});}}}>{s.busy?'Assigning…':'Confirm assignment'}</button>
+                {s.error?<p className="text-danger" role="alert">{s.error}</p>:null}
+            </div>:null}
+        </section>;
+    }
+}
+
 class Roster extends React.Component {
     constructor(props) {
         super(props);
@@ -299,6 +328,7 @@ class Roster extends React.Component {
                 {current&&(headCoach||organizationPlan)?<div className="rb-section-head" style={{marginTop:8}}><span><strong>{headCoach?.user?'Manager-led':headCoach?.current?.name||(headCoach?'Coach vacancy':'Coaching')}</strong>{organizationPlan?' · '+(organizationPlan.strategy==='rebuilding'?'Rebuilding':'Competing now'):''}{organizationPlan?.enabled&&organizationPlan.planId?' · '+organizationPlan.planId:''}</span>{t.tid===g.userTid?<a href={helpers.leagueUrl(['god_mode2'])}>Coaching &amp; tactics ↗</a>:null}</div>:null}
                 {current&&(headCoach||organizationPlan)?<details><summary>Coach &amp; strategy details</summary>            {current&&headCoach?<section className="rb-panel"><div className="rb-section-head"><h2>Head coach</h2><small>Coaching staff</small></div>{headCoach.user?<p>You oversee this organization directly.</p>:headCoach.current?<div><a href={helpers.leagueUrl(['coaching_market'])}>{headCoach.current.name}</a> <small className="text-muted">{headCoach.current.origin} · Appointed {headCoach.current.appointments.at(-1)?.start}</small><div className="rb-metrics"><Metric label="Board confidence" value={(headCoach.current.board?.confidence??65)+'/100'}/><Metric label="Tactics" value={headCoach.current.tactical}/><Metric label="Development" value={headCoach.current.development}/><Metric label="Finance" value={headCoach.current.financial}/>{headCoach.current.contract?<Metric label="Annual salary" value={helpers.formatCurrency(headCoach.current.contract.salary/1000,'K')} detail={'Through '+headCoach.current.contract.end}/>:null}</div>{headCoach.current.board?.objective?<p>Mandate: {headCoach.current.board.objective.mandate} · Win target {Math.round(headCoach.current.board.objective.winTarget*100)}% · Margin {Math.round(headCoach.current.board.objective.marginTarget*100)}% · Youth target {headCoach.current.board.objective.youthTarget}</p>:null}{headCoach.current.reviews.length?<p>Last review: {headCoach.current.reviews.at(-1).score??'Not recorded'}/100</p>:null}</div>:<p>Head coach vacancy — the board will appoint a replacement at the next hiring window.</p>}{headCoach.history.map((a,i)=><div className="rb-stat-line" key={a.id+':'+i}><span>{a.name} ({a.start}–{a.end})</span><span>{a.reason}</span></div>)}</section>:null}            {current&&organizationPlan?<section className="rb-panel"><div className="rb-section-head"><h2>Organization strategy</h2><small>{organizationPlan.strategy==="rebuilding"?"Building for the future":"Competing now"}</small></div><div className="rb-form-strip"><span className="rb-role">{organizationPlan.enabled?"Active coaching plan":"Neutral match plan"}</span>{organizationPlan.enabled&&organizationPlan.planId?<span className="rb-role">{({balanced:"Balanced",pressure:"Mid-jungle pressure",control:"Objective control",scaling:"Scaling carries",skirmish:"Skirmishing",top:"Top-side pressure",retained:"Custom plan"})[organizationPlan.planId]||"Custom plan"}</span>:null}{organizationPlan.enabled&&organizationPlan.tactics?Object.entries(organizationPlan.tactics).map(([k,v])=><span key={k} className="rb-role">{k} {v}/10</span>):null}</div></section>:null}</details>:null}
             </section>
+            {current&&this.props.academy?<AcademyPanel key={this.props.academy.parentTid+':'+t.tid} academy={this.props.academy} gamesInProgress={gamesInProgress} season={season}/>:null}
             <section className="rb-panel"><div className="rb-section-head"><h2>{current?'Full roster & lineup order':'Historical roster'}</h2>{editable?<button className="btn btn-default" onClick={handleAutoSort}>Auto sort roster</button>:null}</div>
             {editable?<p className="small text-muted">Tip: Drag rows to assign the starting five{developmentEnabled?', gold development rows, and reserves':', followed by reserves'}.</p>:null}
             <div className="table-responsive">
