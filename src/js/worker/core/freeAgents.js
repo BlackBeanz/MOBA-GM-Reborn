@@ -70,9 +70,9 @@ async function autoSign({rosterRepair=false}={}) {
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
-        const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
+        const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1,0].includes(g.daysLeft);
         if(atTarget&&!upgradeWindow)continue;
-        if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
+        if(offseason&&!emergency&&!upgradeWindow&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
         const parent=club?.parentTid!=null?clubByTid.get(club.parentTid):null;
         // For user affiliates, automatic signing is a safety net for incomplete squads,
@@ -105,7 +105,7 @@ async function autoSign({rosterRepair=false}={}) {
             }
             if(auction&&Market.ovr(p)>=75&&!g.userTids.includes(tid)&&!Academy.controlled(club||t,g.userTids)){
                 const start=g.season+1,preferred=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
-                const reserve=Math.max(0,minimum-roster.length-1)*minContract;
+                const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
                 const raw=Weekly.rivalBid(choice,{...settings,budget:budget-reserve,cap:cap-reserve},payroll,preferred,start);
                 const amount=raw?.amount??choice.amount,years=Market.marketTerm(p,amount,preferred,g);
                 const bid={tid,amount,years,exp:start+years-1,reference:Market.referenceFor(p,g)};
@@ -147,7 +147,9 @@ async function eligibleRival(pid,bid){
  if(g.regionalRestrictions&&region&&p.born?.loc!==region&&roster.filter(q=>q.born?.loc!==region).length>=5-Math.max(0,Math.min(5,quota)))return false;
  const record=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',bid.tid+','+g.season);
  const payroll=(await team.getPayroll(bid.tid))[0],budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,t,record):teamBudget(record?.hype,g.salaryCap,g.minContract,minimum);
- if(payroll+bid.amount>budget||Number.isFinite(g.salaryCap)&&payroll+bid.amount>g.salaryCap)return false;
+ const reserve=Market.active(g)?Market.vacancyReserve(p,roster,minimum,g.minContract):0;
+ if(payroll+bid.amount+reserve>budget||Number.isFinite(g.salaryCap)&&payroll+bid.amount+reserve>g.salaryCap)return false;
+ if(Market.active(g)&&Market.finalizeContract(p,{amount:bid.amount,exp:bid.exp},g.season+1,g).exp!==bid.exp)return false;
  if(!Market.termAllowed(bid.amount,bid.years,bid.reference))return false;
  return p;
 }
