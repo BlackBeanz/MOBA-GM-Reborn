@@ -1992,7 +1992,8 @@ console.log(randomizeRosters);*/
 //					console.log(teams[tid2]);
 	//				console.log(teams[tid2].pop);
 					//console.log(adjustment);
-				const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
+				const academyTeam=tid2>=0&&teams[tid2].parentTid!=null;
+                const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
 				const pots = [65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 50+adjustment, 70+adjustment, 40+adjustment, 55+adjustment, 50+adjustment, 60+adjustment, 45+adjustment, 55+adjustment];
 
 				//console.log(tidTemp+" "+tid2+" "+adjustment);
@@ -2000,7 +2001,8 @@ console.log(randomizeRosters);*/
 				//console.log(pots);
 
 				const goodNeutralBad = random.randInt(-1, 1);  // determines if this will be a good team or not
-				random.shuffle(pots);
+				if(academyTeam){for(let i=0;i<baseRatings.length;i++){baseRatings[i]=Math.max(20,baseRatings[i]-4);pots[i]=Math.max(baseRatings[i]+12,Math.min(95,pots[i]+8));}}
+                random.shuffle(pots);
 
 				let agingYears;
 			//	console.log(baseRatings);
@@ -2036,7 +2038,8 @@ console.log(randomizeRosters);*/
 					//console.log(agingYears);
 
 
-					let draftYear;
+					if(academyTeam)agingYears=random.randInt(0,3);
+                    let draftYear;
 					if (g.season > g.startingSeason) {
 						 draftYear = g.season - 1 - agingYears;
 
@@ -2123,7 +2126,7 @@ console.log(randomizeRosters);*/
 				// Initialize rebuilding/contending, when possible
 				if (tid2 >= 0) {
 					const t = await idb.cache.teams.get(tid2);
-					t.strategy = goodNeutralBad === 1 ? "contending" : "rebuilding";
+					t.strategy = t.parentTid!=null?(await idb.cache.teams.get(t.parentTid)).strategy:goodNeutralBad === 1 ? "contending" : "rebuilding";
 					await idb.cache.teams.put(t);
 				}
 			}
