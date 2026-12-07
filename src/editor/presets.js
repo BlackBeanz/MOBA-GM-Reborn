@@ -48,6 +48,14 @@ presets.push({id:'worlds-2025-rebuilt',regionCode:'GLOBAL',name:'2025 · Five-Re
 for(const p of presets){if(p.id==='winter-circuit')p.category='experimental';else if(!p.startYear)p.category='sandbox';else if(!p.category){p.category='alternate';p.tag='Era-inspired · '+p.startYear;}}
 presets.push({id:'na-academy',regionCode:'NA-LCS',name:'North America · Academy System',tag:'Experimental · affiliated squads',category:'experimental',typeid:0,teams:20,organizations:10,academy:true,splits:1,description:'Ten senior organizations and ten linked academy squads, separate standings, championships and budgets, with parent-controlled player assignments.',calendar:['Senior and academy · separate double round robins','Academy Championship · top six','Senior Championship · top six','Offseason · contracts and roster assignments']});
 presets.push({id:'na-mixed-tier2',regionCode:'NA-LCS',name:'North America · Mixed Development League',tag:'Experimental · independent & affiliated',category:'experimental',typeid:0,teams:20,organizations:14,academy:true,splits:1,description:'Ten senior clubs, six affiliated academy squads and four independent Tier 2 organizations. Independent clubs are playable and recruit for their own goals.',calendar:['Separate senior and Tier 2 double round robins','Tier 2 Championship · top six','Senior Championship · top six','Offseason · independent and parent-controlled recruitment']});
+// Fictional regional pilot: one European conference, separate domestic divisions.
+const europeanRegions=[
+ {did:1,id:'france',name:'French Regional League',country:'France',language:'French',clubs:[['Seine Horizon','SEH','#365d9a'],['Lyon Meridian','LYM','#b54b55'],['Brittany Pulse','BRP','#218b83'],['Alpine Five','ALF','#6b7290']]},
+ {did:2,id:'dach',name:'DACH Regional League',country:'Germany',language:'German',clubs:[['Rhine Vanguard','RHV','#a46d38'],['Berlin Signal','BES','#68798f'],['Munich Forge','MUF','#ab474d'],['Hamburg Tide','HAT','#31718f']]},
+ {did:3,id:'iberia',name:'Iberian Regional League',country:'Spain',language:'Spanish',clubs:[['Madrid Solstice','MAS','#bd7944'],['Catalan Orbit','CAO','#794fb0'],['Valencia Ember','VAE','#bc5545'],['Seville Current','SEC','#39918b']]},
+ {did:4,id:'nordic',name:'Nordic Regional League',country:'Sweden',language:'Swedish',clubs:[['Stockholm Aurora','STA','#527fae'],['Copenhagen Frost','COF','#427b86','Denmark','Danish'],['Helsinki Sisu','HES','#6277a5','Finland','Finnish'],['Oslo Northstar','OSN','#8f4c68','Norway','Norwegian']]}
+];
+presets.push({id:'eu-regional-ecosystem',regionCode:'EU',name:'Europe · Regional Ecosystem',tag:'Experimental · ERL-inspired',category:'experimental',typeid:-1,teams:34,organizations:26,academy:true,splits:1,description:'Ten premier clubs, eight affiliates and sixteen independent clubs across four regional leagues. Regional finalists qualify for an eight-team European Masters championship. Fictional pilot, not an exact historical season.',calendar:['Premier and four regional double round robins','Four regional championships · top four each','European Masters · eight regional finalists','Premier Championship · top six','Offseason · cross-tier talent market']});
 // Affiliated-only historical variants: preserve the original senior calendar and IDs.
 // Mixed independent/academy second tiers and changes in affiliation over time are future work.
 const academyVariants=[
@@ -208,6 +216,39 @@ function historicalAcademyPreset(preset){
  const chain=E.compileProfile(p).chain;chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
  return E.assertPlayable(q);
 }
+function europeanTeams(baseTeams){
+ if(baseTeams.length!==10)throw Error('European ecosystem requires ten premier clubs');
+ const out=baseTeams.map((t,tid)=>({...t,tid,cid:0,did:0,country:'EU'}));
+ // Explicit, deterministic pilot slots. All squads retain EU residency.
+ const assignments=europeanRegions.map((r,i)=>({r,parents:[i*2,i*2+1]}));
+ for(const {r,parents} of assignments){
+  for(const id of parents){const p=out[id];out.push({...p,tid:out.length,parentTid:id,did:r.did,region:(p.region||p.name||p.abbrev)+' Academy',name:(p.name||p.abbrev)+' Academy',abbrev:p.abbrev+'A',pop:Math.max(1,(p.pop||1)*.45)});}
+  for(const [name,abbrev,color,country=r.country,language=r.language] of r.clubs)out.push({tid:out.length,cid:0,did:r.did,country:'EU',countrySpecific:country,studioHomeCountry:country,studioLanguage:language,studioDefaultColor:color,region:name,name:name.split(' ')[0],abbrev,pop:2+r.did*.1,imgURLCountry:out[0].imgURLCountry});
+ }
+ return out;
+}
+function europeanPreset(){
+ const q=make('eu-classic'),p=q.profiles[0],preset=presets.find(x=>x.id==='eu-regional-ecosystem');
+ // Use the same parent IDs as the real generated roster. The caller uses
+ // the established EU identity data for deterministic affiliate allocation.
+ const senior=europeanBase();
+ const teams=europeanTeams(senior);
+ q.version=13;q.name=preset.name;p.id=preset.id;p.name=preset.name;
+ p.leagueDesign={version:1,conferences:[{cid:0,name:'Europe',code:'EU'}],tiers:[{id:1,name:'Premier',level:1},{id:2,name:'Regional',level:2}],divisions:[{did:0,cid:0,name:'European Premier League',tier:1},...europeanRegions.map(r=>({did:r.did,cid:0,name:r.name,tier:2}))],teams:teams.map(t=>({tid:t.tid,did:t.did,name:t.region||t.name,abbrev:t.abbrev,...(t.parentTid!=null?{parentTid:t.parentTid}:{})})),movement:[]};
+ Object.assign(p.nodes.find(n=>n.id==='summer-schedule'),{scope:'division'});
+ let after='summer-schedule';
+ for(const r of europeanRegions){
+  const id='summer-erl-'+r.id;
+  insert(p,after,id,{...rule(id,r.name+' Championship',[knockout(true)],selection(4,[{scope:'conference',conference:0,division:r.did,take:4}]),1),prizes:[12000,5000,2000,1000]});after=id;
+ }
+ insert(p,after,'summer-european-masters',{...rule('summer-european-masters','European Masters',[knockout(true)],selection(8,europeanRegions.map(r=>prior('summer','erl-'+r.id,2))),2),prizes:[44000,20000,9600,6400]});
+ replace(p,'summer',{...rule('senior-championship','European Premier Championship',[knockout(true)],selection(6,[{scope:'conference',conference:0,division:0,take:6}]),3),prizes:[88000,40000,19200,12800]});
+ E.compileProfile(p).chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
+ return E.assertPlayable(q);
+}
+// Fixed allocation by established senior slot, independent of a custom roster's
+// branding or home-country changes. The same IDs are used in preview and runtime.
+function europeanBase(){return Array.from({length:10},(_,tid)=>({tid,cid:0,did:0,country:'EU',region:'Premier Club '+(tid+1),name:'Premier '+(tid+1),abbrev:'E'+(tid+1),pop:10-tid}));}
 function academyPreset(mixed=false){
  const q=make('na-classic'),p=q.profiles[0];
  q.version=13;q.name=mixed?'North America · Mixed Development League':'North America · Academy System';p.id=mixed?'na-mixed-tier2':'na-academy';p.name=q.name;
@@ -242,8 +283,8 @@ function dynamic2019(){
  // Keep the static 24-slot template for Studio's graph preview, resolve its actual sources at launch.
  return E.assertPlayable({...q,modularOnly:true,matchEngineVersion:3});
 }
-function make(id){const affiliated=presets.find(p=>p.id===id&&p.academyBaseId);if(affiliated)return historicalAcademyPreset(affiliated);if(id==='na-academy'||id==='na-mixed-tier2')return academyPreset(id==='na-mixed-tier2');if(id==='worlds-2019-msi')return dynamic2019();if(id==='worlds-2025-rebuilt')return fiveRegionEra(presets.find(p=>p.id===id));if(id==='worlds-2023-rebuilt')return swissEra(presets.find(p=>p.id===id));if(id==='winter-circuit'){const q=make('global-circuit'),p=q.profiles[0];q.version=22;q.yearDriven=true;q.winterRuntime=true;q.name='Three-Split Circuit · Winter Pilot';p.id=id;p.name=q.name;p.winterDraft=E.makeWinterDraft(sampleTeams(id));Object.assign(p.winterDraft.international,{id:'first-stand',name:'First Stand-inspired Invitational',conferenceIds:[0,1,2,3,4],advance:4,groupBestOf:3,knockoutBestOf:5});return E.assertPlayable(q);}return {...makeCompatible(id),modularOnly:true,matchEngineVersion:3};}
-function sampleTeams(id){const affiliated=presets.find(p=>p.id===id&&p.academyBaseId);if(affiliated)return historicalAcademyTeams(sampleTeams(affiliated.academyBaseId),affiliated);if(id==='na-academy'||id==='na-mixed-tier2')return Array.from({length:20},(_,tid)=>({tid,cid:0,did:tid<10?0:1,abbrev:tid<10?'S'+(tid+1):'A'+(tid-9),regionCode:'NA-LCS',country:'NA',...(tid>=10&&(id!=='na-mixed-tier2'||tid<16)?{parentTid:tid-10}:{})}));const p=presets.find(x=>x.id===id);if(!p)throw Error('Unknown competition preset');const counts=p.counts||(p.splits>=2?[10,10,10,12,8,7]:[10]);let tid=0;return counts.flatMap((count,cid)=>Array.from({length:count},()=>({tid:tid++,cid,did:['na-promotion','na-promotion-playoff'].includes(id)?(tid<=6?0:1):cid,abbrev:'Team '+tid,regionCode:p.rosterRegions?p.rosterRegions[cid].code:p.yearid===2019?historicalRegions[cid].code:p.splits>=2?regions[cid].name.replace('NA LCS','NA-LCS').replace('EU LCS','EU-LCS').replace('Wildcard','WC'):p.regionCode})));}
+function make(id){if(id==='eu-regional-ecosystem')return europeanPreset();const affiliated=presets.find(p=>p.id===id&&p.academyBaseId);if(affiliated)return historicalAcademyPreset(affiliated);if(id==='na-academy'||id==='na-mixed-tier2')return academyPreset(id==='na-mixed-tier2');if(id==='worlds-2019-msi')return dynamic2019();if(id==='worlds-2025-rebuilt')return fiveRegionEra(presets.find(p=>p.id===id));if(id==='worlds-2023-rebuilt')return swissEra(presets.find(p=>p.id===id));if(id==='winter-circuit'){const q=make('global-circuit'),p=q.profiles[0];q.version=22;q.yearDriven=true;q.winterRuntime=true;q.name='Three-Split Circuit · Winter Pilot';p.id=id;p.name=q.name;p.winterDraft=E.makeWinterDraft(sampleTeams(id));Object.assign(p.winterDraft.international,{id:'first-stand',name:'First Stand-inspired Invitational',conferenceIds:[0,1,2,3,4],advance:4,groupBestOf:3,knockoutBestOf:5});return E.assertPlayable(q);}return {...makeCompatible(id),modularOnly:true,matchEngineVersion:3};}
+function sampleTeams(id){if(id==='eu-regional-ecosystem')return europeanTeams(europeanBase());const affiliated=presets.find(p=>p.id===id&&p.academyBaseId);if(affiliated)return historicalAcademyTeams(sampleTeams(affiliated.academyBaseId),affiliated);if(id==='na-academy'||id==='na-mixed-tier2')return Array.from({length:20},(_,tid)=>({tid,cid:0,did:tid<10?0:1,abbrev:tid<10?'S'+(tid+1):'A'+(tid-9),regionCode:'NA-LCS',country:'NA',...(tid>=10&&(id!=='na-mixed-tier2'||tid<16)?{parentTid:tid-10}:{})}));const p=presets.find(x=>x.id===id);if(!p)throw Error('Unknown competition preset');const counts=p.counts||(p.splits>=2?[10,10,10,12,8,7]:[10]);let tid=0;return counts.flatMap((count,cid)=>Array.from({length:count},()=>({tid:tid++,cid,did:['na-promotion','na-promotion-playoff'].includes(id)?(tid<=6?0:1):cid,abbrev:'Team '+tid,regionCode:p.rosterRegions?p.rosterRegions[cid].code:p.yearid===2019?historicalRegions[cid].code:p.splits>=2?regions[cid].name.replace('NA LCS','NA-LCS').replace('EU LCS','EU-LCS').replace('Wildcard','WC'):p.regionCode})));}
 function sampleWorldsEntrants(){const teams=sampleTeams('worlds-2019'),used=new Set(),profile=make('worlds-2019').profiles[0],rule=profile.nodes.find(n=>n.type==='summerPlayoffs').extraTournament;return rule.selection.sources.flatMap(src=>{const cid=historicalRegions.find(r=>'summer-'+r.id===src.sourceId).cid,rows=teams.filter(t=>t.cid===cid&&!used.has(t.tid)).slice(0,src.take);rows.forEach(t=>used.add(t.tid));return rows;});}
-return {presets,regions,historicalRegions,make,sampleTeams,historicalAcademyTeams,sampleWorldsEntrants};
+return {presets,regions,historicalRegions,make,sampleTeams,historicalAcademyTeams,europeanTeams,sampleWorldsEntrants};
 });
