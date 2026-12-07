@@ -1,5 +1,6 @@
 /* Isolated tournament bridge: actual game sim, separate stats, native phase lifecycle. */
 import Economy from '../../common/sustainableFinance.cjs';
+import Sharing from '../../common/revenueSharing.cjs';
 import Studio from '../../../editor/engine.js';
 import {competitionRules} from './modularLifecycle.mjs';
 import Live from '../../../editor/live-tournament.js';
@@ -49,20 +50,40 @@ export async function scheduleDay(g,idb,season,league){
  }
  return nativeDay(g,idb,season,league,pre,post);
 }
-async function prizeRows(g,idb,next){
- if(next.studioDefaultPrizeEligible&&next.prizes===undefined){const prizes=Economy.defaultPrizes(next.prestige,Live.placements(next).length);if(prizes)next.prizes=prizes;}
+async function prizeDeltas(g,idb,next){
+ const policy=Economy.active(g)?Sharing.policy(next.state.teams,await idb.cache.teams.getAll(),next.prestige):null;
+ if(next.studioDefaultPrizeEligible&&next.prizes===undefined){
+  const prizes=Economy.defaultPrizes(next.prestige,Live.placements(next).length,policy);
+  if(prizes)next.prizes=prizes;
+ }
  const payments=Live.prizePayments(next);if(!payments.length)return [];
  if((g.studioCareerLedger||[]).some(e=>Live.editionKey(e)===Live.editionKey(next)))throw Error('Competition already settled');
- const rows=await Promise.all(payments.map(async p=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${p.tid},${next.year}`);if(!row||!Number.isFinite(row.cash)||!Number.isFinite(row.studioPrizeMoney??0))throw Error('Invalid team finance row for prize '+p.tid);return {...row,cash:row.cash+p.amount,studioPrizeMoney:(row.studioPrizeMoney??0)+p.amount};}));next.prizePayments=payments;return rows;
+ const {direct,shared}=Sharing.distribute(payments,policy);
+ next.prizePayments=direct;
+ if(shared.length)next.revenueSharePayments=shared;
+ return direct.map(p=>({...p,year:next.year,shared:0})).concat(shared.map(p=>({...p,year:next.year,shared:p.amount})));
 }
-export async function settlePrizes(g,idb,next){for(const row of await prizeRows(g,idb,next))await idb.cache.teamSeasons.put(row);}
+// Revenue sharing can pay the same club from multiple concurrent editions.
+async function prizeRows(g,idb,cups){
+ const byKey=new Map();
+ for(const c of cups)for(const p of await prizeDeltas(g,idb,c)){
+  const key=p.tid+','+p.year,old=byKey.get(key)||{tid:p.tid,amount:0,shared:0};
+  old.amount+=p.amount;old.shared+=p.shared;byKey.set(key,old);
+ }
+ return Promise.all([...byKey].map(async ([key,p])=>{
+  const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',key);
+  if(!row||!Number.isFinite(row.cash)||!Number.isFinite(row.studioPrizeMoney??0)||!Number.isFinite(row.studioRevenueShare??0))throw Error('Invalid team finance row for prize '+p.tid);
+  return {...row,cash:row.cash+p.amount,studioPrizeMoney:(row.studioPrizeMoney??0)+p.amount,studioRevenueShare:(row.studioRevenueShare??0)+p.shared};
+ }));
+}
+export async function settlePrizes(g,idb,next){for(const row of await prizeRows(g,idb,[next]))await idb.cache.teamSeasons.put(row);}
 export async function saveDay(g,idb,season,league,results,captureMatches=false,updateHealth=async()=>{}){
  const cups=wave(g);if(!cups.length||cups.every(c=>c.state.finished))throw Error('No active Studio cup');
  const pending=cups.filter(c=>!c.state.finished),owners=new Map();for(const c of pending)for(const [a,b] of Live.fixtures(c)){const k=`${a}:${b}`;if(owners.has(k))throw Error('Duplicate concurrent fixture');owners.set(k,c);}
  Live.groupFixtures(cups);const batches=new Map(pending.map(c=>[c,[]]));for(const r of results){const [a,b]=r.team||[],c=owners.get(`${a?.id}:${b?.id}`);if(!c)throw Error('Unexpected concurrent result');batches.get(c).push(r);}
  const next=cups.map(c=>c.state.finished?c:Live.recordBatch(c,batches.get(c))),completed=next.filter((c,i)=>c.state.finished&&!cups[i].state.finished);
- // All results and prize recipients are validated before any finance write. Independent entrant pools make payouts disjoint.
- const payments=[];for(const c of completed)payments.push(...await prizeRows(g,idb,c));
+ // Validate all recipients before writes; aggregate overlapping revenue shares.
+ const payments=await prizeRows(g,idb,completed);
  const matches=captureMatches?await prepareMatchWrites(idb.cache,pending,batches):[];
  // Persist compact coverage even when users later delete detailed box scores.
  if(captureMatches){
