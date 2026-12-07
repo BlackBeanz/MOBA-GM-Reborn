@@ -247,7 +247,7 @@ class AcademyPanel extends React.Component {
             <div className="rb-form-strip">{clubs.map(t=><a className="rb-role" key={t.tid} href={helpers.leagueUrl(['roster',t.abbrev,season])}>{t.parent?'Senior':'Academy'} · {t.name} · {t.players.length} players</a>)}</div>
             {academy.managed?<div style={{marginTop:12}}>
                 <p>Assign contracted players between squads without a transfer fee. Select an optional player to exchange when a direct move would leave either roster incomplete. Contracts follow the player.</p>
-                {!academy.window?<p className="text-muted">Assignments open in preseason and free agency.</p>:null}
+                {!academy.window?<p className="text-muted">Assignments open in preseason, between splits and free agency.</p>:null}
                 <div className="row">
                     <div className="col-sm-6 form-group"><label>From squad</label><select className="form-control" value={s.source} disabled={disabled} onChange={e=>this.setState({source:e.target.value,destination:'',pid:'',swap:'',error:''})}><option value="">Select squad</option>{clubs.map(t=><option key={t.tid} value={t.tid}>{t.name}</option>)}</select></div>
                     <div className="col-sm-6 form-group"><label>To squad</label><select className="form-control" value={s.destination} disabled={disabled||!source} onChange={e=>this.setState({destination:e.target.value,swap:'',error:''})}><option value="">Select squad</option>{destinations.map(t=><option key={t.tid} value={t.tid}>{t.name}</option>)}</select></div>
