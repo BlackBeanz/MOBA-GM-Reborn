@@ -524,7 +524,41 @@ const betweenAiTeams = async (excluded=new Set(),transition=false) => {
     for(const t of teams)await team.rosterAutoSort(t.tid);
     return teams.map(t=>t.tid);
 };
-async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();let count=0;for(let i=0;i<Market.tradePasses(g.numTeams);i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
+// Offseason scouting pass: explicitly search independent regional clubs for
+// senior natural-role upgrades. The existing valuation and atomic settlement
+// remain authoritative; no forced sales or exceptions to payroll/fee limits.
+async function tierRecruitment(excluded){
+ const clubs=await idb.cache.teams.getAll(),tiers=new Map((g.divs||[]).map(d=>[d.did,d.studioTier||1]));
+ const available=clubs.filter(t=>t.parentTid==null&&!g.userTids.includes(t.tid)&&!excluded.has(t.tid));
+ const seniors=available.filter(t=>(tiers.get(t.did)||1)===1),regional=available.filter(t=>(tiers.get(t.did)||1)>1);
+ if(!seniors.length||!regional.length)return null;
+ const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),byTid=new Map();
+ for(const p of rows){const a=byTid.get(p.tid)||[];a.push(p);byTid.set(p.tid,a);}
+ const data=t=>({tid:t.tid,tier:tiers.get(t.did)||1,affiliate:t.parentTid!=null,roster:byTid.get(t.tid)||[]});
+ const sellers=regional.map(data);
+ const candidates=seniors.flatMap(t=>Market.tierTargets(data(t),sellers,isUntradable).slice(0,4).map(x=>({...x,buyer:t.tid}))).sort((a,b)=>b.gain-a.gain||a.buyer-b.buyer||a.tid-b.tid);
+ const contexts=new Map();const context=async tid=>{if(!contexts.has(tid))contexts.set(tid,await team.tradeContext(tid));return contexts.get(tid);};
+ const seen=new Set();
+ let attempts=0;
+ for(const target of candidates){
+  const key=target.buyer+':'+target.tid+':'+target.role;
+  if(seen.has(key))continue;seen.add(key);if(attempts++>=8)break;
+  const buyer=await context(target.buyer),seller=await context(target.tid);if(!buyer||!seller)continue;
+  // First try a cash acquisition. Fall back to a mutually beneficial exchange
+  // with the scouted player fixed in the offer, protecting the seller's lineup.
+  let result=findPurchase(buyer,seller,target.role,isUntradable);
+  const acceptable=offer=>offer?.[1]?.pids.includes(target.pid)&&Market.ovr(seller.roster.find(p=>p.pid===target.pid))>=Math.max(0,...buyer.roster.filter(p=>Market.role(p)===target.role).map(Market.ovr))+4;
+  if(!acceptable(result.offer))result=findOffer([{tid:buyer.tid,pids:[],dpids:[]},{tid:seller.tid,pids:[target.pid],dpids:[]}],[buyer,seller],{maxEvaluations:48,maxAdded:2,untradable:isUntradable});
+  if(!acceptable(result.offer))continue;
+  const offer=result.offer,s=await summary(offer);if(s.warning)continue;
+  try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0));}catch(e){continue;}
+  for(const t of offer)await team.rosterAutoSort(t.tid);
+  logEvent({type:'trade',text:'Tier 2 scouting: '+g.teamNamesCache[target.buyer]+' recruited a regional-league player from '+g.teamNamesCache[target.tid]+'.',showNotification:false,pids:[target.pid],tids:[target.buyer,target.tid]});
+  return offer.map(t=>t.tid);
+ }
+ return null;
+}
+async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();let count=0;const tier=await tierRecruitment(excluded);if(tier){count++;for(const tid of tier)excluded.add(tid);}for(let i=count;i<Market.tradePasses(g.numTeams);i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
 
 let transactionActive=false;
 async function exclusive(fn,...args){if(transactionActive)return [false,'A transaction is already in progress.'];transactionActive=true;try{return await fn(...args);}finally{transactionActive=false;}}
