@@ -21,7 +21,9 @@ export async function refreshTalent(g,idb,player,league,PLAYER,window,{release=t
   p.studioAmbition=Talent.ambition(p);await idb.cache.players.put(p);
  }
  // Bound intake by the existing amateur pool; imported legacy cohorts supply the early years.
- const supply=Talent.intakeCount(g.numTeams,g.prospectSupply,window),ceiling=Math.max(0,Math.round(g.numTeams*3.5*Math.max(0,g.prospectSupply??1)));
+ const unsigned=await idb.cache.players.indexGetAll('playersByTid',PLAYER.FREE_AGENT);
+ const scale=Talent.supplyScale(g.numTeams,g.minRosterSize,unsigned,marketYear);
+ const supply=Math.round(Talent.intakeCount(g.numTeams,g.prospectSupply,window)*scale),ceiling=Math.max(0,Math.round(g.numTeams*3.5*Math.max(0,g.prospectSupply??1)));
  const count=Math.min(supply,Math.max(0,ceiling-pool.length));
  const profiles=['Point','Wing','Big','Big',''];
  for(let i=0;i<count;i++){
