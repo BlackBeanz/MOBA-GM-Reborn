@@ -9,7 +9,8 @@ function context(p,club,year,years,reputation=0,region){
 }
 function bid(p,choice,settings,payroll,season){
  const min=settings.minContract,max=settings.maxContract;
- const reserve=Math.max(0,settings.minimum-(settings.rosterSize||0)-1)*min;
+ const missing=Array.isArray(settings.rosterRoles)?['TOP','JGL','MID','ADC','SUP'].filter(r=>!settings.rosterRoles.includes(r)&&r!==Market.role(p)).length:0;
+ const reserve=Math.max(0,settings.minimum-(settings.rosterSize||0)-1,missing)*min;
  const room=Math.min(settings.budget,settings.cap)-payroll-reserve;
  const amount=Math.min(max,Math.floor(room),Math.round(choice.amount*(choice.natural?1.08:1.03)));
  if(!Number.isFinite(amount)||amount<choice.amount||amount<min)return null;
