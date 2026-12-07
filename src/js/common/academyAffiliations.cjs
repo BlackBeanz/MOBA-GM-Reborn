@@ -60,12 +60,43 @@ function validRoster(roster,ctx){
  }
  return true;
 }
-function planMove(a,b,from,to,pid,swapPid,ctxA,ctxB){
+function rosterIssues(roster,ctx){
+ const missing=roles.filter(r=>!roster.some(p=>role(p)===r)).length;
+ const local=new Set(roster.filter(p=>(ctx.birthRegion?p.born?.loc:rating(p).region??p.born?.loc)===ctx.region).map(role).filter(r=>roles.includes(r))).size;
+ const invalid=roster.some(p=>!Number.isFinite(p.contract?.amount)||p.contract.amount<0);
+ const payroll=invalid?Infinity:roster.reduce((n,p)=>n+p.contract.amount,ctx.deadPayroll||0);
+ return {missing,short:Math.max(0,ctx.minimum-roster.length),local:Math.max(0,(ctx.localMinimum||0)-local),payroll,invalid};
+}
+function repairRejection(a,b,from,to,nextA,nextB,ctxA,ctxB){
+ const x=rosterIssues(from,ctxA),y=rosterIssues(to,ctxB),u=rosterIssues(nextA,ctxA),v=rosterIssues(nextB,ctxB);
+ const promotion=a.parentTid===b.tid,repairsSenior=promotion&&(v.missing<y.missing||v.short<y.short);
+ for(const [before,after,rows,ctx,isDonor] of [[x,u,nextA,ctxA,promotion],[y,v,nextB,ctxB,false]]){
+  if(after.invalid)return 'invalid-contract';
+  if(rows.length>ctx.maximum)return 'roster-maximum';
+  if(after.missing>before.missing)return 'role-coverage';
+  if(after.local>before.local)return 'regional-eligibility';
+  if(after.payroll>ctx.cap&&after.payroll>before.payroll)return 'salary-cap';
+  if(after.short>before.short&&!(isDonor&&repairsSenior&&rows.length>=5&&after.missing===0&&after.short<=before.short+1))return 'roster-minimum';
+ }
+ // Reallocation of existing obligations is allowed, but never adds new family wages.
+ // The donor must save at least the amount of any increased senior payroll. Bound
+ // the senior exception to three minimum contracts or 45% of budget (whichever is smaller).
+ const seniorAllowance=promotion?Math.min(3*(ctxB.minContract||0),.45*ctxB.budget):0;
+ if(u.payroll>ctxA.budget&&u.payroll>x.payroll)return 'source-budget';
+ if(v.payroll>ctxB.budget&&v.payroll>y.payroll){
+  if(!promotion||v.payroll>Math.max(y.payroll,ctxB.budget+seniorAllowance)||u.payroll+v.payroll>x.payroll+y.payroll+1e-6)return 'destination-budget';
+ }
+ return null;
+}
+function planMove(a,b,from,to,pid,swapPid,ctxA,ctxB,{repair=false}={}){
  if(!linked(a,b))throw Error('Only parent–academy assignments are permitted');
  const p=from.find(p=>p.pid===pid),q=swapPid==null?null:to.find(p=>p.pid===swapPid);
  if(!p||p.tid!==a.tid||(swapPid!=null&&(!q||q.tid!==b.tid)))throw Error('Player assignment changed');
  const nextA=from.filter(x=>x.pid!==pid).concat(q?[q]:[]),nextB=to.filter(x=>x.pid!==swapPid).concat(p);
- if(!validRoster(nextA,ctxA)||!validRoster(nextB,ctxB))throw Error('Both squads must retain role coverage, roster limits, regional eligibility and affordable payroll');
+ if(repair){
+  const reason=repairRejection(a,b,from,to,nextA,nextB,ctxA,ctxB);
+  if(reason){const error=Error('Academy assignment blocked: '+reason);error.reason=reason;throw error;}
+ }else if(!validRoster(nextA,ctxA)||!validRoster(nextB,ctxB))throw Error('Both squads must retain role coverage, roster limits, regional eligibility and affordable payroll');
  return [{pid:p.pid,tid:b.tid},...(q?[{pid:q.pid,tid:a.tid}]:[])];
 }
 function bestSwap(parent,child,senior,academy,seniorCtx,academyCtx,score,season){
@@ -87,4 +118,4 @@ function bestSwap(parent,child,senior,academy,seniorCtx,academyCtx,score,season)
  }
  return best;
 }
-module.exports={roles,identityFields,role,root,index,inherit,inheritColors,family,linked,controlled,coverage,validRoster,planMove,bestSwap};
+module.exports={roles,identityFields,role,root,index,inherit,inheritColors,family,linked,controlled,coverage,validRoster,rosterIssues,repairRejection,planMove,bestSwap};

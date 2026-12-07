@@ -51,7 +51,7 @@ export function forecastDevelopment(p,s={},rate=1){return tradeMemo(s,p,'develop
 function calculateDevelopment(p,s,rate){
  const a=profile(p),age=ageOf(p,s.season||2026);
  const staff=1-clamp((finite(s.coachingRank,(finite(s.numTeams,10)+1)/2)-1)/Math.max(1,finite(s.numTeams,10)-1),0,1);
- const next=Abilities.develop(a.attributes,{age:age+1,potential:a.potential,role:a.role,coaching:(.8+.4*staff)*(s.headCoachPolicy? .9+.2*(s.headCoachPolicy.development??50)/100:1),trainingRate:rate,retirement:s.retirement!==false},()=>.5);
+ const next=Abilities.develop(a.attributes,{age:age+1,potential:a.potential,role:a.role,coaching:(.8+.4*staff)*(s.headCoachPolicy? .9+.2*(s.headCoachPolicy.development??50)/100:1),trainingRate:rate,professionalTraining:rate>0,retirement:s.retirement!==false},()=>.5);
  return {current:a.ovr,next:Abilities.overall(next,a.role),gain:Abilities.overall(next,a.role)-a.ovr,upside:a.potential-a.ovr,age};
 }
 export function developmentPriority(p,s={}){

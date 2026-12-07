@@ -755,7 +755,7 @@ function develop(
             const unsigned=nativeAbilities()&&!newPlayer&&(p.tid===PLAYER.FREE_AGENT||p.tid===PLAYER.UNDRAFTED||p.tid===PLAYER.UNDRAFTED_2||p.tid===PLAYER.UNDRAFTED_3);
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
-                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned ? .25 : 1,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned ? .25 : 1,professionalTraining:!newPlayer&&p.tid>=0&&experience?.training?.rate>0,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
                 Object.assign(row,Playstyle.initialize(row,role));
                 row.roleProficiency=Playstyle.advanceRoles(row.roleProficiency,role,experience?.roles,developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1));

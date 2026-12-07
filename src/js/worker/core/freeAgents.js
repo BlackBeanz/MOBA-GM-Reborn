@@ -25,7 +25,7 @@ import type {Conditions} from '../../common/types';
  * @memberOf core.freeAgents
  * @return {Promise}
  */
-async function autoSign() {
+async function autoSign({rosterRepair=false}={}) {
     const [teams, players] = await Promise.all([
         idb.getCopies.teamsPlus({attrs: ['tid','strategy'],seasonAttrs:['hype'],season:g.season}),
         idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT),
@@ -51,12 +51,14 @@ async function autoSign() {
     const minContract=g.minContract||15000,maxContract=g.maxContract||999000;
     const cap=Number.isFinite(g.salaryCap)?g.salaryCap:Infinity;
     const offseason=g.phase===g.PHASE.FREE_AGENCY;
-    const emergency=offseason&&g.daysLeft<=4;
+    const emergency=rosterRepair||offseason&&g.daysLeft<=4;
     for (const tid of tids) {
         if(g.userTids.includes(tid)&&local.autoPlaySeasons===0)continue;
         const actualRoster=(await idb.cache.players.indexGetAll('playersByTid',tid)).slice();
         const reservations=reserved.get(tid)||[];
         const roster=actualRoster.concat(reservations);
+        // A split-opening repair is not a new general recruitment window.
+        if(rosterRepair&&(!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid))||Academy.coverage(roster,minimum)))continue;
         if(roster.length>=maximum)continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
@@ -74,8 +76,9 @@ async function autoSign() {
         const settings={...identity,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
-        const limit=offseason&&!atTarget?maximum:1;
+        const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
+            if(rosterRepair&&Academy.coverage(roster,minimum))break;
             const pool=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             // Refresh the organization snapshot after each signing or reserved bid.
             if(hasAffiliates){familyRosters.set(tid,roster);settings.family=FamilyAI.snapshot(clubs,familyRosters,tid,g.season,matchReadiness);}

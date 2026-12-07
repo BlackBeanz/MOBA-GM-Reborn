@@ -101,6 +101,7 @@ async function newPhasePreseason(conditions: Conditions) {
     if(g.studioProject?.yearDriven)studio.validateEraRoster(g.studioProject,nextYear,g.gameType,await idb.cache.teams.getAll());
     // Resolve promotion before any roster mutations; a missing edition must stop here.
     await nextStructure(g,idb,{preview:true});
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     await freeAgents.autoSign();
     const structureUpdate=await nextStructure(g,idb);
     await league.setGameAttributes({season:nextYear,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits,...structureUpdate});
@@ -224,6 +225,7 @@ async function newPhasePreseason(conditions: Conditions) {
 
 async function newPhaseRegularSeason() {
     await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
+    if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
     if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
@@ -797,6 +799,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 
 async function newPhaseSecondHalf() {
     await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
+    if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
