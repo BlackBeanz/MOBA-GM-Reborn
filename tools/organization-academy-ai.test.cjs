@@ -34,9 +34,11 @@ test('parent can promote a genuine starter upgrade with a legal direct assignmen
 });
 test('development demotion gives a blocked young senior reserve academy match exposure',()=>{
  const p=player(34,0,'MID',66,96,18),s=[...senior,p];
- const move=F.bestAssignment(parent,child,s,academy,ctx,ctx,ready,season);
+ // A blocked prospect should not displace an equally promising academy starter.
+ const a=academy.map(q=>q.pos==='MID'?player(q.pid,1,'MID',60,60,27):q);
+ const move=F.bestAssignment(parent,child,s,a,ctx,ctx,ready,season);
  assert.ok(move);assert.equal(move.pid,34);assert.equal(move.toTid,1);
- assert.equal(F.bestAssignment(parent,child,s,academy,ctx,ctx,ready,season,new Set([34])),null);
+ assert.equal(F.bestAssignment(parent,child,s,a,ctx,ctx,ready,season,new Set([34])),null);
 });
 test('without feasible moves, preserve existing squads and do not invent contracts',()=>{
  const before=JSON.stringify([senior,academy]);assert.equal(F.bestAssignment(parent,child,senior,academy,ctx,ctx,ready,season),null);
