@@ -67,7 +67,7 @@ function exitChance({ambition,starter,winRate,champion=false,incumbentSalary,alt
  pull+=clamp(finite(appealGap),-.20,.24);
  // A credible higher-tier starting job is a sporting opportunity independent of salary.
  if(alternativeStarter&&alternativeTier<incumbentTier)pull+=ambition==='competition'?.24:ambition==='development'?.18:.12;
- if(wageGain>=.18)pull+=Math.min(.25,wageGain*.35);
+ if(wageGain>=.18)pull+=Math.min(.55,wageGain*(ambition==='earnings'?.48:.35));
  if(wageGain<-.10)pull-=Math.min(.30,-wageGain*(ambition==='earnings'?1:.6));
  if(ambition==='earnings'&&wageGain>=.12)pull+=.10;
  if(ambition==='competition'&&repGain>=15)pull+=Math.min(.23,repGain/180);
