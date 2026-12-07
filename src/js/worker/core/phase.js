@@ -795,6 +795,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
