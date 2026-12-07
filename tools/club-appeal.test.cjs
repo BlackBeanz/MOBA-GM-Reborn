@@ -32,6 +32,7 @@ test('renewal market decisions weigh the incumbent and keep probability bounded'
  assert.ok(Market.exitChance({...args,appealGap:.24})>Market.exitChance(args));
  assert.equal(Market.exitChance({...args,appealGap:-.2}),0);
  assert.ok(Market.exitChance({...args,appealGap:100})<=.4);
+ assert.ok(Market.exitChance({...args,ambition:'earnings',appealGap:.24,alternativeSalary:35000})<Market.exitChance({...args,ambition:'earnings',appealGap:.24}));
 });
 test('tiered commercial boost increases premier recurring payroll but keeps old single-tier model',()=>{
  const args={hype:.5,pop:4,reputation:20};
@@ -40,4 +41,16 @@ test('tiered commercial boost increases premier recurring payroll but keeps old 
  assert.ok(senior.income>base.income&&senior.income>regional.income);
  assert.ok(Finance.payrollBudget(senior).budget>Finance.payrollBudget(regional).budget);
  assert.equal(senior.operating,base.operating);
+});
+
+test('worker loads live club season records and identifies actual roster opportunity',async()=>{
+ const {negotiationAppeal,wantsMarket}=await import('../src/js/worker/core/transferCalibration.mjs');
+ const g={studioProject:{matchEngineVersion:3},season:2035,divs:[{did:0,studioTier:1},{did:1,studioTier:2}],userTids:[],maxContract:999000,minContract:15000};
+ const clubs=[{tid:0,did:0},{tid:7,did:0}];
+ const idb={cache:{teams:{get:async tid=>clubs.find(c=>c.tid===tid)},teamSeasons:{indexGet:async(_,key)=>key.startsWith('0,')?big:hot},players:{indexGetAll:async()=>[]}}};
+ const player={...p,tid:-1,studioAmbition:'competition'};
+ assert.ok(await negotiationAppeal(g,idb,player,7)>await negotiationAppeal(g,idb,player,0));
+ const old={tid:1,tier:2,roster:[p],fullRoster:[p],record:{hype:.1,pop:2},room:100000,min:15000,minimum:5,maximum:10,reputation:0};
+ const noRoom={...old,tid:7,tier:1,roster:[],fullRoster:[],record:hot,room:0};
+ assert.equal(wantsMarket({...p,studioAmbition:'competition',contract:{amount:50000}},{amount:50000},old,[noRoom],g),false);
 });
