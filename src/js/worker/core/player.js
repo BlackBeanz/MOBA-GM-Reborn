@@ -754,7 +754,8 @@ function develop(
 			//	console.log(JSON.stringify(p.ratings[r]));
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
-                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
+                const unsigned=!newPlayer&&(p.tid===PLAYER.FREE_AGENT||p.tid===PLAYER.UNDRAFTED||p.tid===PLAYER.UNDRAFTED_2||p.tid===PLAYER.UNDRAFTED_3);
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned?.25:1,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
                 Object.assign(row,Playstyle.initialize(row,role));
                 row.roleProficiency=Playstyle.advanceRoles(row.roleProficiency,role,experience?.roles,developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1));
@@ -2952,7 +2953,18 @@ function generate(
 
 		p.ratings[0].pos = pos(p.ratings[0]);// Position (TOP,MID,JGL,ADC,SUP)
         p.pos = p.ratings[0].pos;
-        if(nativeAbilities()){Abilities.apply(p.ratings[0],Abilities.generate(p.ratings[0],p.pos),p.pos);Object.assign(p.ratings[0],Playstyle.generate(p.pos));}
+        if(nativeAbilities()){
+            const row=p.ratings[0],initial=Abilities.generate(row,p.pos);
+            const prospect=tid===PLAYER.UNDRAFTED||tid===PLAYER.UNDRAFTED_2||tid===PLAYER.UNDRAFTED_3;
+            Abilities.apply(row,initial,p.pos);
+            if(prospect){
+                // Only newly generated prospects, never imported or existing players.
+                Abilities.apply(row,Abilities.prospectBaseline(initial),p.pos,{mirrorDelta:true});
+                for(const champ of p.champions)champ.skill=Math.round(champ.skill*.60);
+                row.skills=skills(row);
+            }
+            Object.assign(row,Playstyle.generate(p.pos));
+        }
 //console.log(p.ratings);
       //  p.pos2 = pos2(p.ratings[0]);  // Position (PG, SG, SF, PF, C, G, GF, FC)
 
