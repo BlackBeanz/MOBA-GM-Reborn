@@ -42,10 +42,10 @@ function retainAdjustment(p,s){
  const f=s.family;if(!f)return 0;const r=f.roles[A.role(p)];if(!r)return 0;
  const youth=prospect(p,s.season),row=f.rows.find(x=>x.p.pid===p.pid),ready=row?.ready??rating(p).ovr??0;
  const other=f.rows.filter(x=>x.p.pid!==p.pid&&x.role===A.role(p));
- if(f.isAcademy)return clamp(youth*.85+(ready+youth*.65>=r.seniorBest-8?8:0)-(other.some(x=>x.tid===row?.tid&&x.prospect>youth+8&&x.ready>=ready)?6:0),-6,28);
+ if(f.isAcademy)return clamp(youth*1.1+(ready+youth*.65>=r.seniorBest-8?8:0)-(other.some(x=>x.tid===row?.tid&&x.prospect>youth+8&&x.ready>=ready)?6:0),-6,28);
  return clamp(youth*.35-(r.academyBest>=ready+4&&other.some(x=>x.tid===f.root&&x.ready>=ready)?10:0),-10,12);
 }
-function priorityProspect(p,s){return !!s.family&&s.family.isAcademy&&prospect(p,s.season)>=8&&retainAdjustment(p,s)>=10;}
+function priorityProspect(p,s){return !!s.family&&s.family.isAcademy&&((age(p,s.season)<=22&&upside(p)>=12)||prospect(p,s.season)>=8&&retainAdjustment(p,s)>=10);}
 // Choose the best legal internal assignment, including direct moves and a
 // development-first demotion of a senior reserve. Never assume the other squad
 // can pay or register an incoming player.
