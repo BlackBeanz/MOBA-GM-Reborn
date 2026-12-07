@@ -65,14 +65,14 @@ async function autoSign({rosterRepair=false}={}) {
         const reservations=reserved.get(tid)||[];
         const roster=actualRoster.concat(reservations);
         // A split-opening repair is not a new general recruitment window.
-        if(rosterRepair&&(!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid))||Academy.coverage(roster,minimum)))continue;
+        if(rosterRepair&&((g.studioProject?.matchEngineVersion!==3&&!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid)))||Academy.coverage(roster,minimum)))continue;
         if(roster.length>=maximum)continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
-        const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1].includes(g.daysLeft);
+        const upgradeWindow=identity.nativeIdentity&&offseason&&[28,21,14,7,3,1].includes(g.daysLeft);
         if(atTarget&&!upgradeWindow)continue;
-        if(offseason&&!emergency&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
+        if(offseason&&!emergency&&!upgradeWindow&&roster.length>=minimum&&Math.random()<.45*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
         const parent=club?.parentTid!=null?clubByTid.get(club.parentTid):null;
         // For user affiliates, automatic signing is a safety net for incomplete squads,
@@ -86,7 +86,7 @@ async function autoSign({rosterRepair=false}={}) {
             if(!parentRecords.has(parent.tid))parentRecords.set(parent.tid,await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',parent.tid+','+g.season));
             const r=parentRecords.get(parent.tid);parentAppeal={tier:(g.divs||[]).find(d=>d.did===parent.did)?.studioTier||1,hype:r?.hype,pop:r?.pop??parent.pop,reputation:reputationScore(g,parent.tid)};
         }
-        const useAuction=auction&&identity.nativeIdentity&&(!Academy.controlled(club||t,g.userTids)||local.autoPlaySeasons>0);
+        const useAuction=auction&&(!emergency||Academy.coverage(roster,minimum))&&identity.nativeIdentity&&(!Academy.controlled(club||t,g.userTids)||local.autoPlaySeasons>0);
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,season:g.season,parent:parentAppeal,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         let changed=false,hasBid=reservations.length>0;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
