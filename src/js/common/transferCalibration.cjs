@@ -28,6 +28,17 @@ function termAllowed(amount,years,reference,elite=true){return !elite||years===1
 function marketTerm(p,amount,years,settings={}){
  return termAllowed(amount,years,referenceWage(p,{min:settings.minContract,max:settings.maxContract,season:settings.season}),ovr(p)>=75)?years:1;
 }
+// Final signing boundary shared by renewals, user offers, emergency repairs and auctions.
+function finalizeContract(p,contract,start,settings={}){
+ if(!Number.isInteger(start)||!Number.isFinite(contract?.amount)||!Number.isInteger(contract.exp))return contract;
+ if(ovr(p)<75)return contract;
+ const years=Math.max(1,Math.min(3,contract.exp-start+1));
+ return {...contract,exp:start+marketTerm(p,contract.amount,years,settings)-1};
+}
+function vacancyReserve(p,roster,minimum,min){
+ const next=roster.concat(p),covered=new Set(next.map(role).filter(r=>['TOP','JGL','MID','ADC','SUP'].includes(r)));
+ return Math.max(0,minimum-next.length,5-covered.size)*min;
+}
 function tradePasses(numTeams){return Math.max(1,Math.min(8,Math.ceil(finite(numTeams,10)/12)));}
 function demand(amount,min,{wait=0,idle=0,offseason=false,affordable=null}={}){
  amount=Math.max(min,finite(amount,min));
@@ -51,7 +62,7 @@ function opening(p,roster,room,{min=15000,maximum=10,minimum=5,region,restricted
  return available>=min?{room:available,starter,upgrade:ovr(p)-best}:null;
 }
 function retentionOffer(p,roster,contract,payroll,budget,min,minimum){
- const reserved=Math.max(0,minimum-roster.length-1)*min,room=budget-payroll-reserved;
+ const reserved=vacancyReserve(p,roster,minimum,min),room=budget-payroll-reserved;
  if(room<min)return null;
  const ask=finite(contract.amount,min);
  // Incumbent discounts are bounded. A club cannot expect a star to take a minimum contract automatically.
@@ -103,4 +114,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,finalizeContract,vacancyReserve,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
