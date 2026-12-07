@@ -1,6 +1,7 @@
+import ContractMarket from '../../common/contractMarket.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import Market from '../../common/transferCalibration.cjs';
-import {negotiationAppeal} from './transferCalibration.mjs';
+import {negotiationAppeal,marketContexts,contractProjection} from './transferCalibration.mjs';
 // @flow
 
 import Talent from '../../common/playerEcosystem.cjs';
@@ -45,6 +46,9 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     let playerAmount = marketQuote(p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning,reputation})/1000;
     // Attractive clubs can command a modest discount, unattractive clubs a premium.
     if(Talent.active(g))playerAmount=Market.clubAsk(playerAmount*1000,await negotiationAppeal(g,idb,p,tid),g.minContract,g.maxContract)/1000;
+    const openMarket=Talent.active(g);
+    const forecast=openMarket?contractProjection(p,await marketContexts(g,idb,{renewal:resigning}),g,{excludeTid:tid}):null;
+    if(openMarket&&resigning)playerAmount=ContractMarket.renewalAsk(p,playerAmount*1000,forecast,g.season,g.minContract,g.maxContract)/1000;
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
@@ -58,6 +62,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
         player: {amount: playerAmount, years: playerYears},
         orig: {amount: playerAmount, years: playerYears},
         resigning,
+        ...(openMarket?{openMarket:true,marketForecast:forecast}:{}),
         marketMood: marketMood ?? null,
         ...(ambition?{ambition:Talent.aspirations[ambition]}:{}),
         ...(weekly?{weekly:{version:1,status:'draft',quote:Math.round(playerAmount*1000),attempt:0,season:g.season,preferredYears:playerYears,quoteYears:playerYears,rivals:[]}}:{}),
@@ -136,7 +141,15 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     if(roster.length>=(g.maxRosterSize||10))return 'Your roster is full.';
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const options=contractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract);
-    if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount))return 'That contract is not a current offer. Reopen the negotiation.';
+    if(!resolved&&negotiation.openMarket&&Talent.active(g)){
+        const offer=ContractMarket.customOffer(amount,exp-start+1,start,g.minContract,g.maxContract);
+        if(!offer)return 'Invalid salary or contract length.';
+        const rep=reputationScore(g,tid),ambition=Talent.ambition(p);
+        const forecast=contractProjection(p,await marketContexts(g,idb,{renewal:negotiation.resigning}),g,{excludeTid:tid});
+        const context={preferredYears:negotiation.player.years,mood:effectiveMood(p.freeAgentMood?.[tid],rep),reputation:rep,clubAppeal:await negotiationAppeal(g,idb,p,tid),preference:Talent.preference(p,{reputation:rep,region:g.teamCountryCache?.[tid],age:Talent.age(p,g.season)}),salaryWeight:ambition==='earnings'?1.3:1,marketAlternative:forecast.expected};
+        const decision=ContractMarket.directDecision(offer,negotiation.player.amount*1000,context,g.minContract,g.maxContract);
+        if(!decision.accepted)return 'Player declines. Current acceptable salary for this term: '+helpers.formatCurrency(decision.counter/1000,'K')+' per year. Revise the offer or let the player test the market.';
+    }else if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount))return 'That contract is not a current offer. Reopen the negotiation.';
     if(!negotiation.resigning&&Number.isFinite(g.salaryCap)&&payroll+amount>g.salaryCap&&amount>g.minContract)return 'This contract would exceed the salary cap.';
     p.tid = tid;
     if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}
@@ -181,14 +194,15 @@ function weeklyOptions(n,years=n.weekly?.quoteYears??n.player.years){
  const start=g.season+1;
  return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years);
 }
-async function submitOffer(pid,approach,years){
+async function submitOffer(pid,approach,years,amount){
  if(g.phase!==g.PHASE.FREE_AGENCY||lock.get('gameSim')||lock.get('newPhase'))return 'Offers can only be sent while free agency is paused.';
  // Use the existing simulation lock as a short mutex while validating and saving.
  lock.set('gameSim',true);
  try{
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
-  const offer=weeklyOptions(n,years).find(o=>o.approach===approach);
+  const offer=approach==='custom'&&n.openMarket&&Talent.active(g)?ContractMarket.customOffer(amount,years,g.season+1,g.minContract,g.maxContract):weeklyOptions(n,years).find(o=>o.approach===approach);
+  if(!offer)return 'Invalid annual salary or contract term.';
   const next=Weekly.submit({...n.weekly,preferredYears:n.weekly.preferredYears??n.player.years,quoteYears:n.weekly.quoteYears??n.player.years},offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);
