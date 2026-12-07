@@ -75,10 +75,13 @@ function bestSwap(parent,child,senior,academy,seniorCtx,academyCtx,score,season)
  const utility=p=>score(p,role(p));
  for(const a of senior)for(const b of academy){
   if(role(a)!==role(b)||!roles.includes(role(a)))continue;
-  const gain=utility(b)-utility(a);
-  if(gain<4)continue;
+  const r=role(a),seniorBest=Math.max(...senior.filter(p=>role(p)===r).map(utility));
+  const gain=utility(b)-seniorBest;
+  if(gain<4)continue; // A senior reserve is not automatically a promotion opportunity.
+  const beforeAcademy=Math.max(...academy.filter(p=>role(p)===r).map(utility));
+  const afterAcademy=Math.max(utility(a),...academy.filter(p=>role(p)===r&&p.pid!==b.pid).map(utility));
   const youth=p=>Math.max(0,Math.min(1,(25-(season-(p.born?.year??season-25)))/8))*Math.max(0,(rating(p).pot??0)-(rating(p).ovr??0));
-  const value=gain+0.15*(youth(a)-youth(b));
+  const value=gain-.25*Math.max(0,beforeAcademy-afterAcademy)+.15*(youth(a)-youth(b));
   if(best&&value<=best.value)continue;
   try{const moves=planMove(parent,child,senior,academy,a.pid,b.pid,seniorCtx,academyCtx);best={value,moves,pid:a.pid,swapPid:b.pid};}catch(_){}
  }
