@@ -1,3 +1,4 @@
+import Academy from '../../common/academyAffiliations.cjs';
 import E from '../../../editor/engine.js';
 import Eco from '../../../editor/ecosystem.js';
 // Validate all next-season membership and schedule before making changes.
@@ -15,6 +16,7 @@ export async function nextStructure(g,idb,{preview=false}={}){
  }
  const standings=await Promise.all(clubs.map(async t=>{const r=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);const games=(r?.won||0)+(r?.lost||0);return {tid:t.tid,winp:games>0?r.won/games:NaN};}));
  const transition=E.leagueTransition(g.studioProject,g.season+1,g.gameType,clubs,standings,g.studioCareerLedger||[]);
+ Academy.index(transition.teams);
  const entry={version:2,year:g.season,effectiveSeason:g.season+1,structuralReset:!!transition.structuralReset,moves:transition.moves,outcomes:transition.outcomes||[],previousMembership:membership(clubs),membership:membership(transition.teams)};
  const attrs={confs:transition.confs,divs:transition.divs,studioMovementHistory:[...history.filter(r=>r.year!==g.season),entry]};
  if(preview)return attrs;
