@@ -24,7 +24,7 @@ const acceptContractNegotiation = async (pid: number, amount: number, exp: numbe
     return contractNegotiation.accept(pid, amount, exp);
 };
 
-const submitContractOffer = async (pid, approach, years) => contractNegotiation.submitOffer(pid,approach,years);
+const submitContractOffer = async (pid, approach, years, amount) => contractNegotiation.submitOffer(pid,approach,years,amount);
 
 let academyBusy=false;
 const assignAcademyPlayer = async (fromTid,toTid,pid,swapPid) => {
