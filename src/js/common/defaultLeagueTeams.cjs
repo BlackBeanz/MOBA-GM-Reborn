@@ -7,6 +7,11 @@ function defaultTeams(helpers,id,year){return R.modernTeams(legacyTeams(helpers,
 // Era-specific starting club pools are independent of the inherited roster switches.
 const Presets=require('../../editor/presets.js');
 defaultTeams.forProject=function(helpers,id,year,project){
+ if(project?.profiles?.[0]?.id==='eu-regional-ecosystem'){
+  const senior=defaultTeams(helpers,-1,year);
+  return helpers.addPopRank(Presets.europeanTeams(senior).map(t=>t.parentTid!=null||t.imgURL?t:{...t,imgURL:crestPath(t.region,t.tid)}));
+ }
+
  const variant=Presets.presets.find(p=>p.id===project?.profiles?.[0]?.id&&p.academyBaseId);
  if(variant){
   const senior=defaultTeams.forProject(helpers,id,year,Presets.make(variant.academyBaseId));
