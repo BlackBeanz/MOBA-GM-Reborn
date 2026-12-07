@@ -492,6 +492,7 @@ function skills(ratings: PlayerRatings): PlayerSkill[] {
  */
     function genContract(p, randomizeExp=false, randomizeAmount=true, noLimit=false) {
         const contract=contractDemand(p,{season:g.season,minContract:g.minContract,maxContract:g.maxContract,customRosterMode:g.customRosterMode,noise:randomizeAmount?random.realGauss(1,.1):1,unlimited:noLimit});
+        if(Market.active(g)&&!noLimit)contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));
         if(randomizeExp)contract.exp=g.season+random.randInt(0,contract.exp-g.season);
         return contract;
     }
@@ -1024,6 +1025,7 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
     const pr = p.ratings[p.ratings.length - 1];
     const previousTid=p.tid,previousAsk=p.contract?.amount,contract=genContract(p);
     if(g.studioProject?.matchEngineVersion===3){if(previousTid===PLAYER.FREE_AGENT&&Number.isFinite(previousAsk))contract.amount=Market.freshDemand(contract.amount,previousAsk,g.minContract||15000,true,p.yearsFreeAgent||0);else {p.studioMarketWait=0;if(previousTid>=0){p.studioFormerClub=previousTid;p.yearsFreeAgent=0;}}}
+    if(Market.active(g))contract.amount=Math.max(contract.amount,Market.askFloor(p,g));
     setContract(p, contract, false);
 
     // Set initial player mood towards each team
