@@ -49,26 +49,35 @@ function priorityProspect(p,s){return !!s.family&&s.family.isAcademy&&prospect(p
 // Choose the best legal internal assignment, including direct moves and a
 // development-first demotion of a senior reserve. Never assume the other squad
 // can pay or register an incoming player.
-function bestAssignment(parent,child,senior,academy,seniorCtx,academyCtx,score,season,used=new Set()){
- let best=null;const scores=new Map([...senior,...academy].map(p=>[p.pid,score(p,A.role(p))]));const ready=p=>scores.get(p.pid);
+function bestAssignment(parent,child,senior,academy,seniorCtx,academyCtx,score,season,used=new Set(),{repair=false,diagnostics=null}={}){
+ let best=null;
+ const count=key=>{if(diagnostics)diagnostics[key]=(diagnostics[key]||0)+1;};
+ const missing=rows=>A.roles.filter(r=>!rows.some(p=>A.role(p)===r)).length;
+ const short=rows=>Math.max(0,seniorCtx.minimum-rows.length);
+ const scores=new Map([...senior,...academy].map(p=>[p.pid,score(p,A.role(p))]));const ready=p=>scores.get(p.pid);
  const lineup=rows=>Object.fromEntries(A.roles.map(r=>[r,Math.max(0,...rows.filter(p=>A.role(p)===r).map(ready))]));
  const beforeS=lineup(senior),beforeA=lineup(academy);
  const dev=(rows,best)=>rows.reduce((sum,p)=>sum+prospect(p,season)*(ready(p)>=best[A.role(p)]-.01?1:.35),0);
  function consider(a,b,from,to,p,q,ca,cb){
   if(used.has(p.pid)||q&&used.has(q.pid))return;
-  let moves;try{moves=A.planMove(a,b,from,to,p.pid,q?.pid,ca,cb);}catch(_){return;}
+  count('considered');
   const nextFrom=from.filter(x=>x.pid!==p.pid).concat(q?[q]:[]),nextTo=to.filter(x=>x.pid!==q?.pid).concat(p);
   const ns=a.tid===parent.tid?nextFrom:nextTo,na=a.tid===parent.tid?nextTo:nextFrom;
   const afterS=lineup(ns),afterA=lineup(na);
   const sumDelta=(x,y)=>A.roles.reduce((n,r)=>n+x[r]-y[r],0);
   const seniorDelta=sumDelta(afterS,beforeS),academyDelta=sumDelta(afterA,beforeA);
-  if(seniorDelta<-.01)return; // never trade away senior starting strength for development
+  const vacancyGain=missing(senior)-missing(ns),sizeGain=short(senior)-short(ns);
+  if(seniorDelta<-.01&&!vacancyGain){count('senior-strength');return;}
+  const emergency=repair&&(vacancyGain>0||sizeGain>0);
   const youthDelta=dev(ns,afterS)+dev(na,afterA)-dev(senior,beforeS)-dev(academy,beforeA);
-  const value=seniorDelta+.25*academyDelta+(parent.strategy==='rebuilding'?.75:.50)*youthDelta-.5*moves.length;
-  if(value<3||seniorDelta<4&&youthDelta<5)return;
+  const value=seniorDelta+(repair ? .10 : .25)*academyDelta+(parent.strategy==='rebuilding'?.75:.50)*youthDelta-.5*(q?2:1)+(repair?75*vacancyGain+30*sizeGain:0);
+  if(!emergency&&(value<3||seniorDelta<4&&youthDelta<5)){count('utility');return;}
+  count('beneficial');
+  let moves;try{moves=A.planMove(a,b,from,to,p.pid,q?.pid,ca,cb,{repair});}catch(e){count(e.reason||'strict-roster');return;}
+  count('legal');
   if(!best||value>best.value)best={value,moves,fromTid:a.tid,toTid:b.tid,pid:p.pid,swapPid:q?.pid??null};
  }
- for(const p of academy){consider(child,parent,academy,senior,p,null,academyCtx,seniorCtx);for(const q of senior)if(A.role(p)===A.role(q))consider(child,parent,academy,senior,p,q,academyCtx,seniorCtx);}
+ for(const p of academy){consider(child,parent,academy,senior,p,null,academyCtx,seniorCtx);for(const q of senior)if(A.role(p)===A.role(q)||repair&&missing(senior)>0&&!senior.some(s=>A.role(s)===A.role(p)))consider(child,parent,academy,senior,p,q,academyCtx,seniorCtx);}
  for(const p of senior)consider(parent,child,senior,academy,p,null,seniorCtx,academyCtx);
  return best;
 }
