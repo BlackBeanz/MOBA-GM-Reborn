@@ -58,7 +58,7 @@ function generate(row,role,rng=Math.random){
  const offsets=keys.map(()=>((rng()+rng())-1)*9),center=offsets.reduce((n,v,i)=>n+v*w[i],0);
  return Object.fromEntries(keys.map((k,i)=>[k,rating(a[k]+offsets[i]-center)]));
 }
-function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true,growthRate=1},rng=Math.random){
+function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true,growthRate=1,professionalTraining=false},rng=Math.random){
  const current=overall(a,role),room=Math.max(0,finite(potential,current)-current);
  const exposure=Number.isFinite(trainingRate)?1.2*clamp(trainingRate,0,1):games===null?1:clamp(.72+Math.sqrt(Math.max(0,finite(games,0)))*.055,.72,1.20);
  const staff=clamp(finite(coaching,1),.65,1.45);
@@ -75,7 +75,7 @@ function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,r
  };
  return Object.fromEntries(keys.map(k=>{
   const upside=age<=25?Math.min(4,room*.12):0;
-  const learning=(young+upside)*(.35+.65*(100-a[k])/100)*exposure*staff;
+  const learning=(young+upside)*(.35+.65*(100-a[k])/100)*exposure*staff*(professionalTraining?1.15:1);
   const aging=retirement?curve[k]:Math.max(0,curve[k]);
   const variance=(rng()+rng()-1)*(age<=23?2.7:1.8);
   const change=learning+aging+variance;
