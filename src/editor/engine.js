@@ -27,7 +27,7 @@
   function makeProject(){return {version:2, name:'My competitive calendar',profiles:[makeProfile('single',1900,9999,'Single split','single-default'),makeProfile('double',1900,9999,'Two splits','double-default')]};}
   function compileProfile(p) {
     if(!isObject(p)||!validId(p.id)||typeof p.name!=='string'||p.name.length<1||p.name.length>100||!Object.hasOwn(anchors,p.mode)||!integer(p.from,1900,9999)||!integer(p.to,p.from,9999)) fail('Invalid format ID, name, mode or year range');
-    if(!Array.isArray(p.nodes)||p.nodes.length>40||!Array.isArray(p.edges)||p.edges.length!==p.nodes.length-1) fail('Connect every node in one complete, non-branching chain');
+    if(!Array.isArray(p.nodes)||p.nodes.length>48||!Array.isArray(p.edges)||p.edges.length!==p.nodes.length-1) fail('Connect every node in one complete, non-branching chain');
     const map=new Map(), incoming=new Map(), outgoing=new Map();
     for(const n of p.nodes){
       if(!isObject(n)||!validId(n.id)||map.has(n.id)||!Object.hasOwn(titles,n.type)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.x<0||n.y<0||n.x>10000||n.y>10000) fail('Invalid or duplicate node');
