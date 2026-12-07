@@ -318,7 +318,7 @@ const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=f
     if(!force&&(assessments.some(a=>!a.valid)||assessments[1].delta<=0||(!g.userTids.includes(tids[0])&&assessments[0].delta<=0)))throw new Error('Offer is no longer acceptable.');
     // All V3 external transfers carry the existing contract; a player must
     // accept the destination before ownership, fees or statistics are changed.
-    if(!force&&Market.active(g)){
+    if(!force&&g.studioProject?.matchEngineVersion===3){
         const clubs=await Promise.all(tids.map(tid=>idb.cache.teams.get(tid)));
         const rosters=await Promise.all(tids.map(tid=>idb.cache.players.indexGetAll('playersByTid',tid)));
         const context=(i,roster,p)=>({tid:tids[i],season:g.season,tier:(g.divs||[]).find(d=>d.did===clubs[i]?.did)?.studioTier||1,hype:originals[i]?.hype,pop:originals[i]?.pop??clubs[i]?.pop,starter:Market.projectedStarter(p,roster),reputation:reputationScore(g,tids[i]),region:g.teamCountryCache?.[tids[i]]});
