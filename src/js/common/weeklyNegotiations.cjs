@@ -70,8 +70,12 @@ function attraction(offer,{preferredYears=2,mood=.5,reputation=0,market=1,prefer
 function rankBids(bids,context){return (bids||[]).filter(b=>Number.isInteger(b.tid)&&Number.isFinite(attraction(b,context(b)))).map(b=>({...b,score:attraction(b,context(b))})).sort((a,b)=>b.score-a.score||a.tid-b.tid);}
 function rivalWins(gap,seed){return gap>.06&&roll(seed+':rival')<clamp((gap-.06)*2.5,.10,.95);}
 function rivalBid(choice,settings,payroll,years,start){
- const room=Math.min(finite(settings.budget,0),finite(settings.cap,Infinity))-payroll;
- const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(choice.natural?1.12:1.05)/50)*50);
+ const elite=settings.eliteUpgrade===true,gain=Math.max(0,finite(settings.roleUpgrade,0));
+ const reserve=Math.max(0,(settings.minimum||0)-(settings.rosterSize??settings.minimum??0)-1)*settings.minContract;
+ const discretionary=!elite&&!choice.natural&&Number.isFinite(settings.rosterSize)&&settings.rosterSize>=settings.minimum?Math.max(0,settings.recruitmentReserve||0):0;
+ const room=Math.min(finite(settings.budget,0),finite(settings.cap,Infinity))-payroll-reserve-discretionary;
+ const premium=elite?Math.min(.35,.08+gain*.009):(choice.natural?.12:.05);
+ const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(1+premium)/50)*50);
  if(!Number.isFinite(amount)||amount<choice.amount||amount<settings.minContract)return null;
  return {tid:settings.tid,amount,years,exp:start+years-1};
 }
