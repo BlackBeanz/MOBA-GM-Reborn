@@ -27,7 +27,9 @@
   function makeProject(){return {version:2, name:'My competitive calendar',profiles:[makeProfile('single',1900,9999,'Single split','single-default'),makeProfile('double',1900,9999,'Two splits','double-default')]};}
   function compileProfile(p) {
     if(!isObject(p)||!validId(p.id)||typeof p.name!=='string'||p.name.length<1||p.name.length>100||!Object.hasOwn(anchors,p.mode)||!integer(p.from,1900,9999)||!integer(p.to,p.from,9999)) fail('Invalid format ID, name, mode or year range');
-    if(!Array.isArray(p.nodes)||p.nodes.length>48||!Array.isArray(p.edges)||p.edges.length!==p.nodes.length-1) fail('Connect every node in one complete, non-branching chain');
+    if(!Array.isArray(p.nodes)||!Array.isArray(p.edges)) fail('Calendar must contain nodes and edges');
+    if(p.nodes.length>128) fail('Calendar exceeds 128 nodes ('+p.nodes.length+')');
+    if(p.edges.length!==p.nodes.length-1) fail('Connect every node in one complete, non-branching chain ('+p.nodes.length+' nodes, '+p.edges.length+' edges)');
     const map=new Map(), incoming=new Map(), outgoing=new Map();
     for(const n of p.nodes){
       if(!isObject(n)||!validId(n.id)||map.has(n.id)||!Object.hasOwn(titles,n.type)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.x<0||n.y<0||n.x>10000||n.y>10000) fail('Invalid or duplicate node');
@@ -67,7 +69,7 @@
     // Points sources are explicit current-season dependencies: spring or an earlier event in this split.
     for(const splitName of ['Spring','Summer']){const earlier=new Set(splitName==='Summer'?[...preCompetitions.Spring,...competitions.Spring].map(Live.identity):[]);for(const r of [...preCompetitions[splitName],...competitions[splitName]]){for(const d of Live.dependencies(r))if(d.currentYear&&!earlier.has(d.sourceId))fail('Current-season points source must precede its dependent: '+d.sourceId);earlier.add(Live.identity(r));}}
     // Groups must be contiguous within one side of the native/replacement boundary.
-    for(const splitName of ['Spring','Summer']){const used=new Set();for(const list of [preCompetitions[splitName],competitions[splitName]]){let group=null,conferences=new Set();for(const r of list){const next=r.parallelGroup||null;if(next!==group){group=next;conferences=new Set();if(group){if(used.has(group))fail('Parallel group must be consecutive within a split and phase: '+group);used.add(group);}}if(group){const cid=Live.parallelConference(r);if(conferences.has(cid))fail('Parallel group has overlapping conference '+cid);conferences.add(cid);}}}}
+    for(const splitName of ['Spring','Summer']){const used=new Set();for(const list of [preCompetitions[splitName],competitions[splitName]]){let group=null,pools=[];for(const r of list){const next=r.parallelGroup||null;if(next!==group){group=next;pools=[];if(group){if(used.has(group))fail('Parallel group must be consecutive within a split and phase: '+group);used.add(group);}}if(group){const pool=Live.parallelPool(r);if(!pool||pools.some(p=>Live.parallelOverlap(p,pool)))fail('Parallel group has overlapping conference '+(pool?.cid??'?')+' entrant pool');pools.push(pool);}}}}
     for(const splitName of ['Spring','Summer'])for(const list of [preCompetitions[splitName],competitions[splitName]])for(const r of list)if(r.parallelGroup&&Live.dependencies(r).some(d=>list.some(x=>x.parallelGroup===r.parallelGroup&&Live.identity(x)===d.sourceId)))fail('Concurrent group cannot depend on an event in the same group');
     if(replacements.Spring&&!replacements.Summer)fail('Replacing spring requires replacing summer too: native summer seeding depends on spring playoff points');
     return {chain,stages,days,competitions,preCompetitions,replacements};
