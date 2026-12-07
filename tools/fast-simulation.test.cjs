@@ -1,7 +1,7 @@
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), {performance}=require('node:perf_hooks');
 const mod=import('../src/js/worker/core/fastSim.mjs');
-const source=fs.readFileSync(path.join(__dirname,'../src/js/worker/core/game.js'),'utf8');
-const draftSource=fs.readFileSync(path.join(__dirname,'../src/js/worker/core/draft.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../src/js/worker/core/game.js'),'utf8').replace(/\r\n/g,'\n');
+const draftSource=fs.readFileSync(path.join(__dirname,'../src/js/worker/core/draft.js'),'utf8').replace(/\r\n/g,'\n');
 const makeOrder=new Function(draftSource.slice(draftSource.indexOf('async function setDraftOrder('),draftSource.indexOf('/**\n * Simulate draft picks until')).replace('conditions: Conditions','conditions')+'\nreturn setDraftOrder;')();
 const roles=['TOP','JGL','MID','ADC','SUP'];
 const keys='gs min fg fga fgp tp trb pf pts oppTw drb tov riftKills firstBlood stl ft fta courtTime'.split(' ');
