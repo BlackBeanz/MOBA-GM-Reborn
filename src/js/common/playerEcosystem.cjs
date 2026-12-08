@@ -10,8 +10,27 @@ function prospect(p,year){const old=p.studioProspect;if(old?.version===1&&Number
  return {version:1,source:'Legacy prospect',discoveredYear:year,availableYear:Math.max(year,finite(p.draft?.year,year),finite(p.born?.year,year-17)+17),developedYear:year};
 }
 function ready(p,year){return Number.isInteger(p.born?.year)&&age(p,year)>=17&&prospect(p,year).availableYear<=year;}
-function generated(year,rng=Math.random){const r=rng(),age=r<.18?16:r<.55?17:r<.85?18:19,base=Math.round(12+rng()*25),pot=Math.round(clamp(base+12+rng()*48,base,95));
- return {age,base,pot,availableYear:year+Math.max(0,17-age)+(rng()<.25?1:0),source:rng()<.68?'Ranked ladder':'Amateur circuit'};
+function generated(year,rng=Math.random){
+ const r=rng(),age=r<.18?16:r<.55?17:r<.85?18:19,base=Math.round(12+rng()*25),roll=rng();
+ // Most entrants remain ordinary; exceptional latent potential is rare, not a guaranteed star.
+ const band=roll<.025?'exceptional':roll<.14?'high':'ordinary';
+ const pot=band==='exceptional'?Math.round(87+rng()*10):band==='high'?Math.round(75+rng()*11):Math.round(clamp(base+12+rng()*37,base,74));
+ const entryOverall=Math.min(pot,Math.round((band==='exceptional'?44:band==='high'?36:20)+rng()*(band==='ordinary'?14:10)+(age-16)*2));
+ return {age,base,pot,entryOverall,availableYear:year+Math.max(0,17-age)+(rng()<.25?1:0),source:rng()<.68?'Ranked ladder':'Amateur circuit'};
+}
+function supplyScale(teams,minimum,freeAgents,year){
+ const young=freeAgents.filter(p=>age(p,year)<=23&&age(p,year)>=17).length;
+ const capacity=Math.max(1,teams*Math.max(5,minimum||6));
+ return clamp(1/(1+Math.max(0,young/capacity-.5)),.25,1);
+}
+function potentialDrift(age,noise){return Math.round(finite(noise))-(age<=23?0:age<=25?1:2);}
+function preferredEliteTerm(p,year){
+ const a=ambition(p),years=age(p,year),r=p.ratings?.at(-1)||{};
+ if(years>=34)return 1;
+ if(a==='security')return 3;
+ if(a==='development'&&years<=22&&finite(r.pot)-finite(r.ovr)>=10)return 1;
+ if(years>=30)return a==='home'||a==='competition'?2:1;
+ return a==='competition'||a==='home'?3:2;
 }
 function career(p,year,{games=0}={}){
  const old=p.studioCareer?.version===1?p.studioCareer:{version:1,activeYears:0,idleYears:0,lastYear:null};
@@ -33,4 +52,4 @@ const aspirations={competition:'Competitive success',security:'Contract security
 function ambition(p){if(Object.hasOwn(aspirations,p.studioAmbition))return p.studioAmbition;const a=String(p.userID||p.firstName||'')+':'+String(p.lastName||'')+':'+String(p.born?.year||0);let h=2166136261;for(let i=0;i<a.length;i++)h=Math.imul(h^a.charCodeAt(i),16777619);return Object.keys(aspirations)[(h>>>0)%5];}
 function preferredTerm(p,years){const a=ambition(p);return a==='security'?3:a==='development'?1:clamp(finite(years,2),1,3);}
 function preference(p,{reputation=0,region,age:years}={}){const a=ambition(p);if(a==='competition')return .12*(clamp(reputation,0,100)/100-.5);if(a==='home')return region&&p.born?.loc===region ? .12 : region ? -.08 : 0;if(a==='development')return Number.isFinite(years)&&years<=23 ? .03 : 0;return 0;}
-module.exports={active,windows,key,intakeCount,age,prospect,ready,generated,career,retirement,aspirations,ambition,preferredTerm,preference};
+module.exports={active,windows,key,intakeCount,age,prospect,ready,generated,supplyScale,potentialDrift,preferredEliteTerm,career,retirement,aspirations,ambition,preferredTerm,preference};
