@@ -16,7 +16,7 @@ function listings(seller,season,untradable=()=>false){
  if(roster.length<=minimum)return [];
  const pressure=recoveryPressure(seller.cash,seller.budget);
  return roster.filter(p=>{
-  if(!Number.isInteger(p.pid)||!roles.includes(Market.role(p))||untradable(p)||!Number.isFinite(p.contract?.amount)||p.contract.exp<=season||Market.ovr(p)<65)return false;
+  if(!Number.isInteger(p.pid)||!roles.includes(Market.role(p))||untradable(p)||!Number.isFinite(p.contract?.amount)||p.contract.amount<=0||!Number.isInteger(p.contract.exp)||p.contract.exp<=season||Market.ovr(p)<65)return false;
   const others=roster.filter(q=>q.pid!==p.pid&&Market.role(q)===Market.role(p));
   return others.length>0&&Market.ovr(p)-Math.max(...others.map(Market.ovr))<=(pressure>0?18:10);
  }).map(p=>({pid:p.pid,tid:seller.tid,role:Market.role(p),ovr:Market.ovr(p),amount:p.contract.amount,exp:p.contract.exp,reserve:reserveFee(p,season,pressure),pressure,
