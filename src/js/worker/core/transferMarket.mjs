@@ -1,13 +1,14 @@
-// Cash uses teamSeason.cash units (thousands of dollars), never contract display units.
+// Cash and transfer fees use raw dollars, like teamSeason.cash and contract amounts.
 // A common linear exchange rate ensures a fee cannot create utility for both sides.
 import {evaluateRosterTrade, createTradeEvaluator, projectedStarters} from './tradeValuation.mjs';
 import {starterScore} from './organizationStrategy.mjs';
-export const FEE_LIMIT=100000;
+import Transfer from '../../common/transferEconomy.cjs';
+export const FEE_LIMIT=250000;
 export const FEE_PER_UTILITY=1000;
 export const feeBudget=cash=>Number.isFinite(cash)?Math.min(FEE_LIMIT,Math.max(0,Math.floor(cash*.25))):0;
 export function feeWarning(teams,cash){
     const fees=teams.map(t=>t.cash??0);
-    if(fees.some(f=>!Number.isSafeInteger(f)||f<0||f>FEE_LIMIT))return 'Transfer fees must be whole, nonnegative thousands of dollars (maximum $100m).';
+    if(fees.some(f=>!Number.isSafeInteger(f)||f<0||f>FEE_LIMIT))return 'Transfer fees must be whole, nonnegative dollars (maximum $250,000).';
     if(fees.every(f=>f>0))return 'Only one organization may pay a net transfer fee.';
     if(fees.some((f,i)=>f>feeBudget(cash[i])))return 'Transfer fee exceeds the paying club’s available transfer budget.';
     if(fees.some((f,i)=>f>0&&(!Number.isFinite(cash[1-i])||!Number.isSafeInteger(Math.floor(cash[1-i]+f)))))return 'Receiving club has no valid treasury.';
@@ -68,6 +69,19 @@ export function partnerFit(a,b){
     const strength=p=>p?.ratings?.at?.(-1)?.ovr??0,role=p=>p?.ratings?.at?.(-1)?.pos||p?.pos;
     const gap=(buyer,seller)=>{const settings=buyer.settings||{},starters=projectedStarters(buyer.roster,settings);const value=(p,r)=>settings.nativeIdentity?starterScore(p,r,settings):strength(p);return Math.max(0,...seller.roster.map(p=>value(p,role(p))-value(starters.find(q=>role(q)===role(p)),role(p))));};
     return gap(a,b)+gap(b,a);
+}
+
+// A listing fixes the asset being sold, invites independent bids, and never bypasses roster legality.
+export function listedPurchase(buyer,seller,listing,season,untradable=()=>false){
+ const p=seller.roster.find(p=>p.pid===listing.pid&&p.tid===seller.tid);
+ if(!p||buyer.tid===seller.tid||buyer.tier!==1||seller.tier<=1||untradable(p)||p.contract.exp<=season||Transfer.buyerGap(p,buyer.roster)<4)return null;
+ const appeal=Transfer.playerAppeal(p,buyer,seller,season);if(appeal<0||!Number.isFinite(appeal))return null;
+ const offer=[{tid:buyer.tid,pids:[],dpids:[],cash:0},{tid:seller.tid,pids:[p.pid],dpids:[],cash:0}];
+ const assessments=assessPair(offer,[buyer,seller]);if(assessments.some(a=>!a.valid))return null;
+ const fee=Transfer.bidPrice(assessments[0].delta,assessments[1].delta,listing.reserve,feeBudget(buyer.cash),FEE_PER_UTILITY);if(fee===null)return null;
+ offer[0].cash=fee;
+ if(feeWarning(offer,[buyer.cash,seller.cash])||!feeAdjusted(assessments,offer).every(a=>a.delta>0))return null;
+ return {tid:buyer.tid,fee,appeal,offer};
 }
 
 // Search single contracted players by natural role for a cash-only acquisition.
