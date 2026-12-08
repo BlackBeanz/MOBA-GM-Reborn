@@ -75,8 +75,8 @@ function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,r
  teamwork:age<=29?.7:age<=33?.15:-.25
  };
  return Object.fromEntries(keys.map(k=>{
-  const upside=age<=20?Math.min(13,room*.32):age<=23?Math.min(11,room*.28):age<=25?Math.min(6,room*.22):0;
-  const learning=(young+upside)*(.65+.35*(100-a[k])/100)*exposure*staff*(professionalTraining?1.15:1);
+  const upside=age<=20?Math.min(11,room*.27):age<=23?Math.min(9,room*.24):age<=25?Math.min(5,room*.18):0;
+  const learning=(young*Math.min(1,room/8)+upside)*(.65+.35*(100-a[k])/100)*exposure*staff*(professionalTraining?1.15:1);
   const aging=retirement?curve[k]:Math.max(0,curve[k]);
   const variance=(rng()+rng()-1)*(age<=23?2.7:1.8);
   const change=learning+aging+variance;
