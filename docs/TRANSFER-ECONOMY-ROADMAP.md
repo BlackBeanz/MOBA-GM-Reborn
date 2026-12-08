@@ -26,3 +26,8 @@ Require full tests/build verification, multi-season live playtest and user appro
 - CI #899 at 547ae81b772d41119434919736bf9f544d627718: 584/584 tests, compile, Studio verification, build verification and browser packaging passed; artifact upload failed due to storage quota.
 - Phase 1 hardening: fd84f81629bb800b61bcdd5fa3b4463cb63201d4 rejects nonpositive wages and missing/noninteger contract expiry in seller listings; 6a2bbd368127e11f53acd5e7af1e57b7dc7b6916 adds regression coverage. Fresh CI pending verification.
 - Next: sustainable contracted starter replacement, then persistent listings/bids and independent Tier 2 compensation. Preserve guaranteed liabilities, player consent and cash conservation. No release or integration without approval.
+
+## Replacement planning checkpoint
+- CI #902 at 7ac444b9a6ad8bbeaefa607f44bf3680e712a2cc: 585/585 tests, compile, Studio/build verification and browser packaging passed; artifact quota remains the only failure.
+- Added pure conservative full-roster replacement planner (a04d28b72cd27d4eeb8afd97dd8d8667968545be) and regression coverage (df96a5831c1c6f8ed5f57407b6d560ddc7cc1689). No live worker integration yet. It requires a same-role expiring incumbent, meaningful upgrade, complete role coverage and full existing payroll plus new wage within budget and cap. No speculative transfer proceeds or payroll savings.
+- Next: inspect contract expiry processing, regional legality, user/affiliate control, negotiation and atomic departure/signing interfaces before connecting planner to worker. Do not release a player merely because a plan exists. Fresh CI and live acceptance pending.
