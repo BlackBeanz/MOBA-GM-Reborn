@@ -69,7 +69,10 @@ test('fitted career connects V3 games, winter era, competition receipts, coach r
   for(const c of clubs){const row=rows.get(key(c.tid));A.ok(row.studioFinance.settled);A.ok(Number.isFinite(row.cash));}
   const ledger=g.studioCareerLedger.filter(e=>e.year===year);
   A.equal(ledger.length,plan.splits.length*3);A.ok(ledger.some(e=>e.prestige>=4));
-  const prizes=ledger.flatMap(e=>e.payments||[]).reduce((n,p)=>n+p.amount,0);
+  const prizes=ledger.flatMap(e=>[...(e.payments||[]),...(e.revenueSharePayments||[])]).reduce((n,p)=>n+p.amount,0);
+  const shares=ledger.flatMap(e=>e.revenueSharePayments||[]).reduce((n,p)=>n+p.amount,0);
+  A.ok(shares>0);A.equal(clubs.reduce((n,c)=>n+(rows.get(key(c.tid)).studioRevenueShare||0),0),shares);
+  for(const c of clubs){const expected=ledger.flatMap(e=>[...(e.payments||[]),...(e.revenueSharePayments||[])]).filter(p=>p.tid===c.tid).reduce((n,p)=>n+p.amount,0);A.equal(rows.get(key(c.tid)).studioPrizeMoney||0,expected);}
   A.ok(prizes>0);A.equal(clubs.reduce((n,c)=>n+(rows.get(key(c.tid)).studioPrizeMoney||0),0),prizes);
   await Coach.reviewCoachSeason(g,idb,league);
   A.equal(g.studioCoachCareer.coaches.flatMap(c=>c.reviews).filter(r=>r.year===year).length,5);
