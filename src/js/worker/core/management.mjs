@@ -62,6 +62,7 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     if(roster.length>=maximum)return null;
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
     const short=roster.length<minimum;
+    if(settings.vacancyOnly&&!short&&!missing.length)return null;
     const atTarget=!missing.length&&roster.length>=(settings.nativeIdentity?trainingTarget(settings,minimum,maximum):Math.min(maximum,minimum+1));
     if(atTarget&&!settings.upgradeWindow)return null;
     const localRequired=clamp(finite(importRestriction,3),0,5);
@@ -73,13 +74,14 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     for(const p of pool){
         if(p.tid!==-1)continue;
         const natural=missing.includes(role(p));
-        if(missing.length&&!natural&&!short)continue;
+        if(missing.length&&!natural&&(!short||settings.nativeIdentity||settings.vacancyOnly))continue;
+        if(settings.nativeIdentity&&maximum-roster.length-1<Market.vacancyCount(roster.concat(p),minimum))continue;
         const imported=regionalRestrictions&&region&&p.born?.loc!==region;
         // Reserve enough starting slots for domestic players. No new import when the quota is already filled.
         if(imported&&imports>=5-localRequired)continue;
         let amount=marketQuote(settings.nativeIdentity?Market.currentAsk(p,settings):p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
+        const ceiling=emergency&&(short||natural)?(settings.nativeIdentity?(settings.repairCeiling??Market.repairCeiling(roster,payroll,{minimum,minContract,budget,cap:finite(cap,Infinity)})):Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2))):budget;
         const minimumReserve=settings.nativeIdentity?Market.vacancyReserve(p,roster,minimum,minContract):0;
         if(payroll+amount+minimumReserve>ceiling)continue;
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
