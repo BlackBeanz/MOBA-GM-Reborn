@@ -49,7 +49,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     const baseYears=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
     const ambition=Talent.active(g)?Talent.ambition(p):null;
-    const preferredYears=ambition?Talent.preferredTerm(p,baseYears):baseYears;
+    const preferredYears=reference?Talent.preferredEliteTerm(p,start):ambition?Talent.preferredTerm(p,baseYears):baseYears;
     const playerYears=reference?Market.marketTerm(p,playerAmount*1000,preferredYears,g):preferredYears;
     if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
 
