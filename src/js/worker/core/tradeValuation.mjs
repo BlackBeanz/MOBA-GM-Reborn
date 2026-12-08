@@ -74,6 +74,9 @@ export function rosterUtility(roster,s){
     const payroll=roster.reduce((n,p)=>n+money(p),Math.max(0,finite(s.releasedPayroll)));
     const budget=finite(s.economicBudget,teamBudget(s.hype,s.cap,minimum,s.minimum));
     components.contracts-=clamp(Math.max(0,payroll-budget)/Math.max(minimum,budget),0,5)*8;
+    // Debt-sensitive independent regional clubs value real recurring wage relief.
+    // This is utility, not income: the seller must still receive a legal offer.
+    if(s.nativeIdentity&&s.transferRecovery>0)components.contracts-=clamp(s.transferRecovery,0,1)*Math.max(0,payroll-minimum*Math.max(5,s.minimum||6))/6000;
     components.coverage-=Math.max(0,finite(s.minimum,6)-roster.length)*5+Math.max(0,roster.length-finite(s.maximum,10))*5;
     return {score:Object.values(components).reduce((a,b)=>a+b,0),components,roles:scores,payroll,restrictions:rosterRestrictions(roster,s,starters)};
 }
