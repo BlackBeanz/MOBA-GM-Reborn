@@ -21,3 +21,8 @@ Audit repeated champions, rating distributions, role/draft/tactical effect and m
 
 ## Phase 5 — integration
 Require full tests/build verification, multi-season live playtest and user approval before merging to develop/main or releasing. Document outstanding blockers and exact commit hashes. Each hourly development iteration should inspect the real branch/CI state, make a bounded useful change when possible, add regression coverage, and report the next action. If blocked, work on independent checks or report readiness without gratuitous commits.
+
+## Checkpoint — 2026-12-08
+- CI #899 at 547ae81b772d41119434919736bf9f544d627718: 584/584 tests, compile, Studio verification, build verification and browser packaging passed; artifact upload failed due to storage quota.
+- Phase 1 hardening: fd84f81629bb800b61bcdd5fa3b4463cb63201d4 rejects nonpositive wages and missing/noninteger contract expiry in seller listings; 6a2bbd368127e11f53acd5e7af1e57b7dc7b6916 adds regression coverage. Fresh CI pending verification.
+- Next: sustainable contracted starter replacement, then persistent listings/bids and independent Tier 2 compensation. Preserve guaranteed liabilities, player consent and cash conservation. No release or integration without approval.
