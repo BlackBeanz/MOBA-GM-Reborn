@@ -20,4 +20,18 @@ function planReplacement({roster,candidate,amount,payroll,budget,cap,minimum=5,m
  if(projected.length!==maximum||Market.vacancyCount(projected,minimum)>0)return null;
  return {outgoingPid:outgoing.pid,incomingPid:candidate.pid,amount,projectedPayroll:payroll+amount,gain,requiresConfirmedDeparture:true};
 }
-module.exports={planReplacement};
+
+// Reserve a vacancy only when the expiring player is redundant and an
+// affordable upgrade exists. Never count an unconfirmed signing as coverage.
+function renewalUpgrade({incumbent,retained,pool,payroll,budget,cap,minimum,maximum,season,minUpgrade=7,quote,eligible=()=>true}){
+ if(!Number.isInteger(incumbent?.contract?.exp)||incumbent.contract.exp>season||retained.length<minimum||retained.length>=maximum||Market.vacancyCount(retained,minimum)>0)return null;
+ if(!retained.some(p=>Market.role(p)===Market.role(incumbent)))return null;
+ if(![payroll,budget,cap,minUpgrade].every(Number.isFinite)||payroll<0||minUpgrade<0||typeof quote!=='function')return null;
+ const best=Math.max(Market.ovr(incumbent),...retained.filter(p=>Market.role(p)===Market.role(incumbent)).map(Market.ovr));
+ return pool.filter(p=>p.tid===-1&&p.pid!==incumbent.pid&&Market.role(p)===Market.role(incumbent)&&Market.ovr(p)-best>=minUpgrade&&eligible(p))
+ .map(p=>({pid:p.pid,gain:Market.ovr(p)-best,amount:quote(p)}))
+ .filter(p=>Number.isFinite(p.amount)&&p.amount>0&&payroll+p.amount<=Math.min(budget,cap))
+ .sort((a,b)=>b.gain-a.gain||a.amount-b.amount||a.pid-b.pid)[0]||null;
+}
+module.exports={planReplacement,renewalUpgrade};
+
