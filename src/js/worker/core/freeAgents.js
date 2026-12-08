@@ -104,7 +104,7 @@ async function autoSign({rosterRepair=false}={}) {
                 continue;
             }
             if(auction&&Market.ovr(p)>=75&&!g.userTids.includes(tid)&&!Academy.controlled(club||t,g.userTids)){
-                const start=g.season+1,preferred=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
+                const start=g.season+1,preferred=Talent.preferredEliteTerm(p,start);
                 const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
                 const raw=Weekly.rivalBid(choice,{...settings,budget:budget-reserve,cap:cap-reserve},payroll,preferred,start);
                 const amount=raw?.amount??choice.amount,years=Market.marketTerm(p,amount,preferred,g);
@@ -117,7 +117,7 @@ async function autoSign({rosterRepair=false}={}) {
             p.tid=tid;if(identity.nativeIdentity){p.studioMarketWait=0;p.yearsFreeAgent=0;}
             if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
             const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
-            const years=Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
+            const years=Market.active(g)&&Market.ovr(p)>=75?Talent.preferredEliteTerm(p,start):Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
             const exp=Market.active(g)&&Market.ovr(p)>=75?start+Market.marketTerm(p,choice.amount,years,g)-1:Math.max(start,p.contract.exp);
             player.setContract(p,{amount:choice.amount,exp},true);
             p.gamesUntilTradable=5;
