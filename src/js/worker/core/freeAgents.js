@@ -25,7 +25,7 @@ import type {Conditions} from '../../common/types';
  * @memberOf core.freeAgents
  * @return {Promise}
  */
-async function autoSign({rosterRepair=false}={}) {
+async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
     const [teams, players] = await Promise.all([
         idb.getCopies.teamsPlus({attrs: ['tid','strategy'],seasonAttrs:['hype'],season:g.season}),
         idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT),
@@ -57,7 +57,7 @@ async function autoSign({rosterRepair=false}={}) {
     const offseason=g.phase===g.PHASE.FREE_AGENCY;
     const emergency=rosterRepair||offseason&&g.daysLeft<=4;
     // Same-batch auction: defer elite signings until eligible clubs have submitted bids.
-    const auction=Market.active(g)&&offseason&&!rosterRepair&&g.daysLeft>4;
+    const auction=Market.active(g)&&offseason&&!rosterRepair&&!vacancyOnly&&g.daysLeft>4;
     const eliteBids=new Map();
     for (const tid of tids) {
         if(g.userTids.includes(tid)&&local.autoPlaySeasons===0)continue;
@@ -66,13 +66,13 @@ async function autoSign({rosterRepair=false}={}) {
         const roster=actualRoster.concat(reservations);
         // A split-opening repair is not a new general recruitment window.
         if(rosterRepair&&(!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid))||Academy.coverage(roster,minimum)))continue;
-        if(roster.length>=maximum)continue;
+        if(roster.length>=maximum||vacancyOnly&&!Market.vacancyCount(roster,minimum))continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1,0].includes(g.daysLeft);
         if(atTarget&&!upgradeWindow)continue;
-        if(offseason&&!emergency&&!upgradeWindow&&roster.length>=minimum&&Math.random()<.8*g.daysLeft/30)continue;
+        if(offseason&&!emergency&&!upgradeWindow&&!vacancyOnly&&roster.length>=minimum&&(!Market.active(g)||!Market.vacancyCount(roster,minimum))&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
         const parent=club?.parentTid!=null?clubByTid.get(club.parentTid):null;
         // For user affiliates, automatic signing is a safety net for incomplete squads,
@@ -82,13 +82,15 @@ async function autoSign({rosterRepair=false}={}) {
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
         const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
+        settings.vacancyOnly=vacancyOnly;
+        if(identity.nativeIdentity&&emergency)settings.repairCeiling=Market.repairCeiling(roster,payroll,settings);
         let changed=false,hasBid=reservations.length>0,eliteBid=false;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
-            if(rosterRepair&&Academy.coverage(roster,minimum))break;
+            if((rosterRepair||vacancyOnly)&&Academy.coverage(roster,minimum))break;
             const eligible=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
-            const pool=eliteBid?eligible.filter(p=>held.has(p.pid)||Market.ovr(p)<75):eligible;
+            const pool=vacancyOnly?eligible.filter(p=>!held.has(p.pid)):eliteBid?eligible.filter(p=>held.has(p.pid)||Market.ovr(p)<75):eligible;
             // Refresh the organization snapshot after each signing or reserved bid.
             if(hasAffiliates){familyRosters.set(tid,roster);settings.family=FamilyAI.snapshot(clubs,familyRosters,tid,g.season,matchReadiness);}
             const choice=chooseRecruit(pool,roster,payroll,settings);
@@ -250,10 +252,12 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             if(Talent.active(g)&&[21,14,7].includes(g.daysLeft))await refreshTalent(g,idb,player,league,PLAYER,'week'+g.daysLeft);
             if(Talent.active(g)&&[28,21,14,7,1].includes(g.daysLeft))await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
             if(Talent.active(g)&&g.aiTrades&&[28,21,14,7,1].includes(g.daysLeft))await trade.transitionMarket();
+            // Resolve essential roster shortages league-wide before optional late-window recruitment.
+            if(Market.active(g)&&[7,1,0].includes(g.daysLeft))await autoSign({vacancyOnly:true});
             // Recruit first so eligible AI bids exist before the player's decision.
             await autoSign();
             await contractNegotiation.resolveWeekly(g.daysLeft);
-            if(g.daysLeft===0)await autoSign();
+            if(g.daysLeft===0){if(Market.active(g))await autoSign({vacancyOnly:true});await autoSign();}
             await toUI(['realtimeUpdate', ['playerMovement','messages']]);
             if (g.daysLeft > 0 && numDays > 0) {
                 await updateStatus(`${g.daysLeft} days left`);
