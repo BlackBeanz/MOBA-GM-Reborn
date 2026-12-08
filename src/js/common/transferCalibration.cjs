@@ -35,9 +35,14 @@ function finalizeContract(p,contract,start,settings={}){
  const years=Math.max(1,Math.min(3,contract.exp-start+1));
  return {...contract,exp:start+marketTerm(p,contract.amount,years,settings)-1};
 }
-function vacancyReserve(p,roster,minimum,min){
- const next=roster.concat(p),covered=new Set(next.map(role).filter(r=>['TOP','JGL','MID','ADC','SUP'].includes(r)));
- return Math.max(0,minimum-next.length,5-covered.size)*min;
+function vacancyCount(roster,minimum){
+ const covered=new Set(roster.map(role).filter(r=>['TOP','JGL','MID','ADC','SUP'].includes(r)));
+ return Math.max(0,minimum-roster.length,5-covered.size);
+}
+function vacancyReserve(p,roster,minimum,min){return vacancyCount(roster.concat(p),minimum)*min;}
+// Essential roster repair can exceed the operating envelope only by the exact minimum-cost shortage.
+function repairCeiling(roster,payroll,{minimum,minContract,budget,cap=Infinity}){
+ return Math.min(cap,Math.max(budget,payroll+vacancyCount(roster,minimum)*minContract));
 }
 function tradePasses(numTeams){return Math.max(1,Math.min(8,Math.ceil(finite(numTeams,10)/12)));}
 function demand(amount,min,{wait=0,idle=0,offseason=false,affordable=null}={}){
@@ -114,4 +119,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,finalizeContract,vacancyReserve,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,finalizeContract,vacancyCount,vacancyReserve,repairCeiling,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
