@@ -60,9 +60,10 @@ function generate(row,role,rng=Math.random){
 }
 function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,retirement=true,growthRate=1,professionalTraining=false},rng=Math.random){
  const current=overall(a,role),room=Math.max(0,finite(potential,current)-current);
- const exposure=Number.isFinite(trainingRate)?1.2*clamp(trainingRate,0,1):games===null?1:clamp(.72+Math.sqrt(Math.max(0,finite(games,0)))*.055,.72,1.20);
+ // A professional bench still learns; minutes and dedicated slots remain valuable.
+ const exposure=Number.isFinite(trainingRate)?clamp(.40+.80*trainingRate,.40,1.20):games===null?1:clamp(.48+Math.sqrt(Math.max(0,finite(games,0)))*.105,.48,1.20);
  const staff=clamp(finite(coaching,1),.65,1.45);
- const young=age<=20?2.0:age<=23?1.2:age<=25?.45:0;
+ const young=age<=20?2.0:age<=23?1.4:age<=25?.45:0;
  const curve={
  mechanics:age<=23?0:age<=26?-.6:-1.2-Math.max(0,age-29)*.18,
  laning:age<=24?0:-.5-Math.max(0,age-28)*.12,
@@ -74,8 +75,8 @@ function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,r
  teamwork:age<=29?.7:age<=33?.15:-.25
  };
  return Object.fromEntries(keys.map(k=>{
-  const upside=age<=25?Math.min(4,room*.12):0;
-  const learning=(young+upside)*(.35+.65*(100-a[k])/100)*exposure*staff*(professionalTraining?1.15:1);
+  const upside=age<=20?Math.min(13,room*.32):age<=23?Math.min(11,room*.28):age<=25?Math.min(6,room*.22):0;
+  const learning=(young+upside)*(.65+.35*(100-a[k])/100)*exposure*staff*(professionalTraining?1.15:1);
   const aging=retirement?curve[k]:Math.max(0,curve[k]);
   const variance=(rng()+rng()-1)*(age<=23?2.7:1.8);
   const change=learning+aging+variance;
@@ -84,6 +85,11 @@ function develop(a,{age,potential,role,coaching=1,games=null,trainingRate=null,r
 }
 // Amateur entry ability is lower, but latent potential and role profile survive.
 function prospectBaseline(a){return Object.fromEntries(keys.map(k=>[k,rating(a[k]*.60)]));}
+function centerOnOverall(a,role,target){
+ const w=weightFor(role);target=rating(target);let lo=-100,hi=100;
+ for(let i=0;i<24;i++){const mid=(lo+hi)/2,avg=keys.reduce((n,k,j)=>n+clamp(a[k]+mid)*w[j],0);if(avg<target)lo=mid;else hi=mid;}
+ return Object.fromEntries(keys.map(k=>[k,rating(a[k]+(lo+hi)/2)]));
+}
 function adjust(a,amount){return Object.fromEntries(keys.map(k=>[k,rating(a[k]+amount)]));}
 // Keep legacy screens and mechanics usable by applying change, not replacing
 // historical individual ratings with lossy reconstructions.
@@ -96,4 +102,4 @@ function apply(row,a,role=row.pos,{mirrorDelta=false}={}){
  return row;
 }
 function displayed(row,fuzz=0){const a=read(row);return Object.fromEntries(keys.map(k=>[k,rating(a[k]+finite(fuzz,0))]));}
-module.exports={version,fields,keys,weights,overall,validate,translate,read,generate,develop,prospectBaseline,adjust,apply,displayed};
+module.exports={version,fields,keys,weights,overall,validate,translate,read,generate,develop,prospectBaseline,centerOnOverall,adjust,apply,displayed};
