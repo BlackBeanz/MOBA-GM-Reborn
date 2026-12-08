@@ -47,3 +47,13 @@ test('worker integration retains the atomic settlement and excludes user clubs',
  A.match(src,/await idb.cache.commitTradeBatch/);
  A.match(src,/studioLastTransfer=\{season,from:tids\[j\],to:p.tid,fee:fees\[1-j\]/);
 });
+
+test('seller listings reject malformed expiry and nonpositive wages',()=>{
+ const seller=context(2,2,100000,80,[p(206,2,'MID',74)]);
+ const target=seller.roster.find(x=>x.pid===202);
+ A.ok(T.listings(seller,2030).some(x=>x.pid===202));
+ for(const contract of [{amount:40000},{amount:40000,exp:NaN},{amount:40000,exp:2032.5},{amount:0,exp:2032},{amount:-1,exp:2032}]){
+  target.contract=contract;
+  A.ok(!T.listings(seller,2030).some(x=>x.pid===202));
+ }
+});
