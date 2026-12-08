@@ -33,3 +33,17 @@ test('late market schedule clears essential vacancies before general recruitment
  A.match(src,/if\(g.daysLeft===0\)\{if\(Market.active\(g\)\)await autoSign\(\{vacancyOnly:true\}\);await autoSign\(\);\}/);
  A.match(src,/const pool=vacancyOnly\?eligible.filter\(p=>!held.has\(p.pid\)\)/);
 });
+
+test('full-roster replacement plans require confirmed expiry and retain all payroll',()=>{
+ const {planReplacement}=require('../src/js/common/starterReplacement.cjs');
+ const roster=roles.map((r,i)=>p(i,r,1)).concat(p(6,'MID',1,45));
+ roster[5].contract.exp=2030;
+ const args={roster,candidate:p(10,'MID',-1,85),amount:40000,payroll:90000,budget:130000,cap:150000,minimum:6,maximum:6,season:2030};
+ A.deepEqual(planReplacement(args),{outgoingPid:6,incomingPid:10,amount:40000,projectedPayroll:130000,gain:30,requiresConfirmedDeparture:true});
+ A.equal(planReplacement({...args,budget:129999}),null);
+ A.equal(planReplacement({...args,cap:129999}),null);
+ A.equal(planReplacement({...args,candidate:p(10,'MID',-1,60)}),null);
+ A.equal(planReplacement({...args,candidate:p(10,'MID',2,85)}),null);
+ roster[5].contract.exp=2031;
+ A.equal(planReplacement(args),null);
+});
