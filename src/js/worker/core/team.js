@@ -848,6 +848,7 @@ async function tradeContext(tid) {
         }
     }
     return {tid,roster,cash:finance?.cash,settings:{...identity,family,season:g.season,strategy:t.strategy,hype:t.seasonAttrs?.hype,
+        transferRecovery:identity.nativeIdentity&&(g.divs||[]).some(d=>d.did===club?.did&&d.studioTier>1)&&club?.parentTid==null?Math.max(0,Math.min(1,finance?.cash<0?.35-finance.cash/Math.max(60000,clubBudget(g,club,finance)):0)):0,
         economicBudget:g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),finance):undefined,minimum:g.minRosterSize,maximum:g.maxRosterSize,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,
         importRestriction:g.importRestriction,localStarterOverride:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season),minContract:g.minContract,maxContract:g.maxContract,cap:g.salaryCap,customRosterMode:g.customRosterMode,
         releasedPayroll:released.reduce((n,p)=>n+(p.contract?.amount||0),0),performance:performanceIndex(g.studioCareerLedger,g.season)}};
