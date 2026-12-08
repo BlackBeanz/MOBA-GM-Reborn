@@ -63,8 +63,8 @@ const Offer = props => {
         <div className="rb-section-head"><h2>Offer {i + 1} · <a href={helpers.leagueUrl(['roster', abbrev])}>{region}</a></h2><span>{won}–{lost}</span></div>
         <p className="small text-muted">{helpers.formatCurrency(payroll / 1000, 'K')} payroll · {players.length} offered player(s)</p>
         <p className="text-danger">{warning}</p>
-        {props.cash>0?<p className="text-success">Cash received: {helpers.formatCurrency(props.cash,'K',0)}</p>:null}
-        {props.userCash>0?<p>Cash paid: {helpers.formatCurrency(props.userCash,'K',0)}</p>:null}
+        {props.cash>0?<p className="text-success">Cash received: {helpers.formatCurrency((props.cash)/1000,'K',1)}</p>:null}
+        {props.userCash>0?<p>Cash paid: {helpers.formatCurrency((props.userCash)/1000,'K',1)}</p>:null}
         <div className="row" style={{clear: 'both'}}>
             {offerPlayers}
             {offerPicks}
