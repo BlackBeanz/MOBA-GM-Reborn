@@ -47,3 +47,16 @@ test('full-roster replacement plans require confirmed expiry and retain all payr
  roster[5].contract.exp=2031;
  A.equal(planReplacement(args),null);
 });
+
+test('renewal upgrade never sacrifices essential coverage or guaranteed contracts',()=>{
+ const {renewalUpgrade}=require('../src/js/common/starterReplacement.cjs');
+ const retained=roles.map((r,i)=>p(i,r,1));
+ const incumbent=p(6,'MID',1,60);incumbent.contract.exp=2030;
+ const star=p(10,'MID',-1,85);
+ const args={incumbent,retained,pool:[star],payroll:75000,budget:120000,cap:120000,minimum:5,maximum:6,season:2030,quote:()=>40000};
+ A.deepEqual(renewalUpgrade(args),{pid:10,gain:25,amount:40000});
+ A.equal(renewalUpgrade({...args,retained:retained.filter(q=>q.pos!=='MID')}),null);
+ A.equal(renewalUpgrade({...args,budget:114999}),null);
+ A.equal(renewalUpgrade({...args,eligible:()=>false}),null);
+ incumbent.contract.exp=2031;A.equal(renewalUpgrade(args),null);
+});
