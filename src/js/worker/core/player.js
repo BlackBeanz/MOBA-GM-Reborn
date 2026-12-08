@@ -2,6 +2,7 @@
 
 import Ecosystem from '../../../editor/ecosystem.js';
 import Market from '../../common/transferCalibration.cjs';
+import Talent from '../../common/playerEcosystem.cjs';
 import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
@@ -492,7 +493,7 @@ function skills(ratings: PlayerRatings): PlayerSkill[] {
  */
     function genContract(p, randomizeExp=false, randomizeAmount=true, noLimit=false) {
         const contract=contractDemand(p,{season:g.season,minContract:g.minContract,maxContract:g.maxContract,customRosterMode:g.customRosterMode,noise:randomizeAmount?random.realGauss(1,.1):1,unlimited:noLimit});
-        if(Market.active(g)&&Market.ovr(p)>=75&&!noLimit)contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));
+        if(Market.active(g)&&Market.ovr(p)>=75&&!noLimit){contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));contract.exp=g.season+Talent.preferredEliteTerm(p,g.season)-1;}
         if(randomizeExp)contract.exp=g.season+random.randInt(0,contract.exp-g.season);
         return contract;
     }
@@ -800,7 +801,7 @@ function develop(
             // Update overall and potential
             p.ratings[r].ovr = ovr(p.ratings[r]);
             }
-            p.ratings[r].pot = limitRating(p.ratings[r].pot - 1 + Math.round(random.realGauss(0, 2)));
+            p.ratings[r].pot = limitRating(p.ratings[r].pot + (nativeAbilities()?Talent.potentialDrift(age,random.realGauss(0,2)):-1+Math.round(random.realGauss(0,2))));
             if (p.ratings[r].ovr > p.ratings[r].pot || age > 25) {
                 p.ratings[r].pot = p.ratings[r].ovr;
             }
