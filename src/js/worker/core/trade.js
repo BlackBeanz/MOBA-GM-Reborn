@@ -2,8 +2,9 @@
 
 import _ from 'underscore';
 import Market from '../../common/transferCalibration.cjs';
+import Transfer from '../../common/transferEconomy.cjs';
 import {validateTradeAssets} from './tradeValuation.mjs';
-import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,partnerFit} from './transferMarket.mjs';
+import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,listedPurchase,partnerFit} from './transferMarket.mjs';
 import {g, helpers} from '../../common';
 import {player, team} from '../core';
 import {idb} from '../db';
@@ -302,7 +303,7 @@ const formatAssetsEventLog = (t) => {
 };
 
 
-const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=false) => {
+const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=false, listing=null) => {
     if(tradeWindowClosed())throw new Error('Trade window closed.');
     const season=g.season,phase=g.phase,split=g.seasonSplit,userTid=g.userTid;
     const offer=tids.map((tid,i)=>({tid,pids:pids[i],dpids:dpids[i],cash:fees[i]}));
@@ -318,6 +319,7 @@ const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=f
     const staged=[],stats=[];
     for(const j of [0,1])for(const original of transfers[j]){
         const p=helpers.deepCopy(original);p.tid=tids[1-j];p.ptModifier=1;p.gamesUntilTradable=4;
+        if(listing?.pid===p.pid)p.studioLastTransfer={season,from:tids[j],to:p.tid,fee:fees[1-j],bids:listing.bids,listing:true};
         if(g.phase<=g.PHASE.PLAYOFFS)stats.push(await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS,true));
         staged.push(p);
     }
@@ -569,7 +571,46 @@ async function tierRecruitment(excluded){
  }
  await saveReports();return null;
 }
-async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();let count=0;const tier=await tierRecruitment(excluded);if(tier){count++;for(const tid of tier)excluded.add(tid);}for(let i=count;i<Market.tradePasses(g.numTeams);i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
+// Seller-driven, bounded auction pass. Only independent AI clubs; all writes use processTrade.
+async function listingMarket(excluded,limit){
+ const clubs=await idb.cache.teams.getAll(),tiers=new Map((g.divs||[]).map(d=>[d.did,d.studioTier||1]));
+ const eligible=clubs.filter(t=>t.parentTid==null&&!g.userTids.includes(t.tid)&&!excluded.has(t.tid));
+ const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),byTid=new Map();
+ for(const p of rows){const list=byTid.get(p.tid)||[];list.push(p);byTid.set(p.tid,list);}
+ const data=await Promise.all(eligible.map(async t=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',t.tid+','+g.season);return {tid:t.tid,tier:tiers.get(t.did)||1,roster:byTid.get(t.tid)||[],cash:row?.cash,pop:row?.pop??t.pop,minimum:g.minRosterSize,budget:row?undefined:0};}));
+ const sellers=data.filter(c=>c.tier>1),buyers=data.filter(c=>c.tier===1&&feeBudget(c.cash)>=5000);
+ if(!buyers.length||!sellers.length)return 0;
+ // Rotate through regional sellers rather than repeatedly inspecting the same clubs.
+ const offset=Math.abs(g.season+(g.daysLeft||0)*7)%sellers.length,ordered=sellers.slice(offset).concat(sellers.slice(0,offset));
+ const contexts=new Map(),context=async c=>{if(!contexts.has(c.tid)){const value=await team.tradeContext(c.tid);contexts.set(c.tid,value?{...c,...value,reputation:undefined}:null);}return contexts.get(c.tid);};
+ let sales=0,inspected=0;
+ for(const entry of ordered){
+  if(sales>=limit||inspected>=24)break;
+  if(excluded.has(entry.tid)||!Transfer.listings(entry,g.season,isUntradable).length)continue;
+  inspected++;
+  const seller=await context(entry);if(!seller)continue;
+  const listings=Transfer.listings({...seller,budget:seller.settings.economicBudget,minimum:g.minRosterSize},g.season,isUntradable);
+  const report={version:1,season:g.season,daysLeft:g.daysLeft,listings:listings.map(x=>({...x})),sales:[]};
+  for(const listing of listings){
+   const p=seller.roster.find(p=>p.pid===listing.pid);if(!p)continue;
+   const shortlist=buyers.filter(b=>!excluded.has(b.tid)&&b.roster.length<(g.maxRosterSize||10)&&Transfer.buyerGap(p,b.roster)>=4&&feeBudget(b.cash)>=listing.reserve).sort((a,b)=>Transfer.buyerGap(p,b.roster)-Transfer.buyerGap(p,a.roster)||b.cash-a.cash||a.tid-b.tid).slice(0,8);
+   const bids=[];for(const b of shortlist){const buyer=await context(b);if(!buyer)continue;const bid=listedPurchase(buyer,seller,listing,g.season,isUntradable);if(bid)bids.push(bid);}
+   const ranked=Transfer.rankBids(bids);listing.bids=ranked.map(b=>({tid:b.tid,fee:b.fee}));report.listings.find(x=>x.pid===listing.pid).bids=listing.bids;
+   for(const bid of ranked){
+    const offer=bid.offer,s=await summary(offer);if(s.warning)continue;
+    try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0),false,{pid:p.pid,bids:ranked.length});}catch(e){continue;}
+    excluded.add(entry.tid);excluded.add(bid.tid);sales++;
+    report.sales.push({pid:p.pid,buyer:bid.tid,fee:bid.fee,bids:ranked.length});
+    for(const t of offer)await team.rosterAutoSort(t.tid);
+    break;
+   }
+   if(excluded.has(entry.tid))break;
+  }
+  const club=await idb.cache.teams.get(entry.tid);if(club)await idb.cache.teams.put({...club,studioTransferListing:report});
+ }
+ return sales;
+}
+async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();const limit=Market.tradePasses(g.numTeams);let count=g.phase===g.PHASE.FREE_AGENCY?await listingMarket(excluded,Math.max(1,Math.floor(limit*.75))):0;if(count<limit){const tier=await tierRecruitment(excluded);if(tier){count++;for(const tid of tier)excluded.add(tid);}}for(let i=count;i<limit;i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
 
 let transactionActive=false;
 async function exclusive(fn,...args){if(transactionActive)return [false,'A transaction is already in progress.'];transactionActive=true;try{return await fn(...args);}finally{transactionActive=false;}}
