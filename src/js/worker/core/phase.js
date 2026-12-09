@@ -1,3 +1,4 @@
+import Replacement from '../../common/starterReplacement.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 // @flow
 
@@ -13,7 +14,7 @@ import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
 import {retirementProbability} from './fastData.mjs';
-import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
+import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand,chooseRecruit,regionalStarterOverride} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
 import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
@@ -1313,8 +1314,13 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
             if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));contract.exp=g.season+Market.marketTerm(p,contract.amount,years,g)-1;}
+            // Only the final renewal may reserve an optional vacancy; earlier
+            // decisions must not consume the same hypothetical upgrade twice.
+            const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid);
+            const upgradeSettings={...settings,tid,minimum:Math.max(5,g.minRosterSize||5),maximum:g.maxRosterSize||10,budget,cap:Number.isFinite(g.salaryCap)?g.salaryCap:budget,maxContract:g.maxContract||999000,minContract:g.minContract||15000,upgradeWindow:true,regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,settings.region,g.season)??g.importRestriction};
+            const upgrade=identity.nativeIdentity&&!g.alwaysKeep&&independent&&p.pid===candidates[candidates.length-1].p.pid&&roster.length>=upgradeSettings.maximum&&contract?Replacement.renewalUpgrade({incumbent:p,retained,pool:players,payroll,budget,cap:upgradeSettings.cap,minimum:upgradeSettings.minimum,maximum:upgradeSettings.maximum,season:g.season,quote:q=>chooseRecruit([q],retained,payroll,upgradeSettings)?.amount}):null;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
-            if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
+            if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&!upgrade&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
                 player.setContract(p,contract,true);p.gamesUntilTradable=4;
                 retained.push(p);payroll+=contract.amount;
