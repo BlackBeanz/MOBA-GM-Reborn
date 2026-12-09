@@ -46,3 +46,8 @@ Require full tests/build verification, multi-season live playtest and user appro
 - CI #911 at dcd06ea40c25cb28d08cbc8ebc40a531c3372e61: 588/588 tests passed, compile, Studio/build verification and browser packaging passed; artifact upload quota remains the only failure.
 - 7e81512f3c5c2959ff9d43d5e18f344f9faf40f4 excludes already-targeted free agents from later optional renewal plans in the same phase; 6a5576cb8a0be6bd1dc94f13f74c4db690f5ba2a adds source regression guards. This is a planning-only set, not an exclusive bid or signing reservation. Existing free agency competition remains intact. Sequential priority is a conservative tradeoff; live frequency and fairness remain unverified.
 - Next: behavioral tests and career audit of optional vacancies and replacement outcomes; independent Tier 2 transfer accounting audit can proceed in parallel. Fresh CI pending.
+
+## Behavioral renewal checkpoint — 2026-12-09
+- CI #914 at d8b9fddc536ec16bedff7e0062a9e8198d73753f: 589/589 tests passed, compile, Studio/build verification and browser packaging passed. Artifact upload failed due to quota; no artifacts deleted.
+- eb42bed485f31eb94d159a12a4982c79f9100a09 adds behavioral planner coverage for unaffordable top target, competing target exclusion, deterministic fallback, eligibility and nonmutation. This exercises the pure evaluator, not a full worker career. Fresh CI pending.
+- Next: inspect independent Tier 2 fee settlement and recovery accounting; live career acceptance remains required before integration.
