@@ -75,3 +75,18 @@ test('renewal planning excludes previously targeted players without reserving ac
  A.match(src,/pool:players\.filter\(q=>!plannedUpgradePids\.has\(q\.pid\)\)/);
  A.match(src,/if\(upgrade&&worthKeeping&&!exploring&&payroll\+contract\.amount<=budget\)plannedUpgradePids\.add\(upgrade\.pid\)/);
 });
+
+test('renewal planning falls back to affordable unclaimed upgrades without mutating players',()=>{
+ const {renewalUpgrade}=require('../src/js/common/starterReplacement.cjs');
+ const retained=roles.map((r,i)=>p(i,r,1));
+ const incumbent=p(6,'MID',1,60);incumbent.contract.exp=2030;
+ const pool=[p(10,'MID',-1,95),p(11,'MID',-1,90),p(12,'MID',-1,85),p(13,'MID',-1,85)];
+ const before=JSON.stringify({retained,incumbent,pool});
+ const args={incumbent,retained,pool,payroll:75000,budget:130000,cap:120000,minimum:5,maximum:6,season:2030,quote:q=>q.pid===10?50000:40000};
+ A.equal(renewalUpgrade(args).pid,11);
+ const claimed=new Set([11]);
+ A.equal(renewalUpgrade({...args,pool:pool.filter(q=>!claimed.has(q.pid))}).pid,12);
+ A.equal(renewalUpgrade({...args,pool:pool.slice().reverse().filter(q=>!claimed.has(q.pid))}).pid,12);
+ A.equal(renewalUpgrade({...args,eligible:()=>false}),null);
+ A.equal(JSON.stringify({retained,incumbent,pool}),before);
+});
