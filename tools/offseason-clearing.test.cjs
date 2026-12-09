@@ -68,3 +68,10 @@ test('renewal worker only reserves optional vacancy for final independent AI ren
  A.match(src,/quote:q=>chooseRecruit\(\[q\],retained,payroll,upgradeSettings\)\?\.amount/);
  A.match(src,/worthKeeping&&contract&&!exploring&&!upgrade&&payroll\+contract.amount<=budget/);
 });
+
+test('renewal planning excludes previously targeted players without reserving actual signings',()=>{
+ const src=fs.readFileSync('src/js/worker/core/phase.js','utf8');
+ A.match(src,/const plannedUpgradePids=new Set\(\);/);
+ A.match(src,/pool:players\.filter\(q=>!plannedUpgradePids\.has\(q\.pid\)\)/);
+ A.match(src,/if\(upgrade&&worthKeeping&&!exploring&&payroll\+contract\.amount<=budget\)plannedUpgradePids\.add\(upgrade\.pid\)/);
+});
