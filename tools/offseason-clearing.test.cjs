@@ -60,3 +60,11 @@ test('renewal upgrade never sacrifices essential coverage or guaranteed contract
  A.equal(renewalUpgrade({...args,eligible:()=>false}),null);
  incumbent.contract.exp=2031;A.equal(renewalUpgrade(args),null);
 });
+
+test('renewal worker only reserves optional vacancy for final independent AI renewal',()=>{
+ const src=fs.readFileSync('src/js/worker/core/phase.js','utf8');
+ A.match(src,/club.parentTid==null&&!clubs.some\(c=>c.parentTid===tid\)&&!g.userTids.includes\(tid\)/);
+ A.match(src,/independent&&p.pid===candidates\[candidates.length-1\].p.pid&&roster.length>=upgradeSettings.maximum/);
+ A.match(src,/quote:q=>chooseRecruit\(\[q\],retained,payroll,upgradeSettings\)\?\.amount/);
+ A.match(src,/worthKeeping&&contract&&!exploring&&!upgrade&&payroll\+contract.amount<=budget/);
+});
