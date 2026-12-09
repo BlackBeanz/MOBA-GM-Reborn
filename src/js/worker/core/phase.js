@@ -1290,6 +1290,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     for(const p of players2){if(!byTeam.has(p.tid))byTeam.set(p.tid,[]);byTeam.get(p.tid).push(p);}
     const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
     const hasAffiliates=clubs.some(t=>t.parentTid!=null);
+    const plannedUpgradePids=new Set();
     const renewalOrder=hasAffiliates?FamilyAI.groups(clubs,[...byTeam.keys()]).flat():[...byTeam.keys()];
     for(const tid of renewalOrder){
         const roster=byTeam.get(tid)||[];
@@ -1318,8 +1319,9 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             // decisions must not consume the same hypothetical upgrade twice.
             const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid);
             const upgradeSettings={...settings,tid,minimum:Math.max(5,g.minRosterSize||5),maximum:g.maxRosterSize||10,budget,cap:Number.isFinite(g.salaryCap)?g.salaryCap:budget,maxContract:g.maxContract||999000,minContract:g.minContract||15000,upgradeWindow:true,regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,settings.region,g.season)??g.importRestriction};
-            const upgrade=identity.nativeIdentity&&!g.alwaysKeep&&independent&&p.pid===candidates[candidates.length-1].p.pid&&roster.length>=upgradeSettings.maximum&&contract?Replacement.renewalUpgrade({incumbent:p,retained,pool:players,payroll,budget,cap:upgradeSettings.cap,minimum:upgradeSettings.minimum,maximum:upgradeSettings.maximum,season:g.season,quote:q=>chooseRecruit([q],retained,payroll,upgradeSettings)?.amount}):null;
+            const upgrade=identity.nativeIdentity&&!g.alwaysKeep&&independent&&p.pid===candidates[candidates.length-1].p.pid&&roster.length>=upgradeSettings.maximum&&contract?Replacement.renewalUpgrade({incumbent:p,retained,pool:players.filter(q=>!plannedUpgradePids.has(q.pid)),payroll,budget,cap:upgradeSettings.cap,minimum:upgradeSettings.minimum,maximum:upgradeSettings.maximum,season:g.season,quote:q=>chooseRecruit([q],retained,payroll,upgradeSettings)?.amount}):null;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
+            if(upgrade&&worthKeeping&&!exploring&&payroll+contract.amount<=budget)plannedUpgradePids.add(upgrade.pid);
             if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&!upgrade&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
                 player.setContract(p,contract,true);p.gamesUntilTradable=4;
