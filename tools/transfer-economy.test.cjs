@@ -57,3 +57,21 @@ test('seller listings reject malformed expiry and nonpositive wages',()=>{
   A.ok(!T.listings(seller,2030).some(x=>x.pid===202));
  }
 });
+
+test('repeated transfer settlements conserve treasury and cumulative fee history without mutating inputs',async()=>{
+ const M=await import('../src/js/worker/core/transferMarket.mjs');
+ const initial=[{cash:200000,studioTransferFeesPaid:1000},{cash:100000,studioTransferFeesReceived:1000}];
+ const snapshot=JSON.parse(JSON.stringify(initial));
+ const first=M.settleCash([{cash:20000},{cash:0}],initial);
+ const second=M.settleCash([{cash:0},{cash:10000}],first);
+ A.deepEqual(initial,snapshot);
+ A.deepEqual(second.map(r=>r.cash),[190000,110000]);
+ A.deepEqual(second.map(r=>r.studioTransferFeesPaid),[21000,10000]);
+ A.deepEqual(second.map(r=>r.studioTransferFeesReceived),[10000,21000]);
+ A.equal(second.reduce((n,r)=>n+r.cash,0),300000);
+ const before=JSON.parse(JSON.stringify(second));
+ for(const fees of [[50000,0],[1,1],[-1,0],[0,0.5]]){
+  A.throws(()=>M.settleCash(fees.map(cash=>({cash})),second));
+  A.deepEqual(second,before);
+ }
+});
