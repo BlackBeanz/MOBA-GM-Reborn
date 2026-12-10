@@ -1,6 +1,6 @@
 import React from 'react';
 import {helpers} from '../../common';
-import {setTitle} from '../util';
+import {setTitle,toWorker,realtimeUpdate} from '../util';
 import {Metric} from '../components/ManagementWorkspace';
 const coachColumns=[['tactical','Tactics'],['drafting','Drafting'],['adaptability','Adaptability'],['development','Development'],['manManagement','Management'],['scouting','Scouting'],['financial','Finance'],['discipline','Discipline']];
 class CoachMarket extends React.Component {
@@ -16,4 +16,8 @@ class CoachMarket extends React.Component {
 }
 
 
-export default function CoachingMarket({coaches=[],season,clubNames={},enabled}){setTitle('Coaching Market');return <div className="rb-management"><h1>Coaching Market</h1>{enabled?<CoachMarket coaches={coaches} season={season} clubNames={clubNames}/>:<p>Coach careers are not enabled in this league.</p>}</div>;}
+export default class CoachingMarket extends React.Component {
+ constructor(p){super(p);this.state={busy:false,error:''};}
+ async enable(){if(this.state.busy||this.props.busy)return;this.setState({busy:true,error:''});try{await toWorker('enableCoachCareers');await realtimeUpdate(['playerMovement','newPhase']);}catch(e){this.setState({error:String(e.message||e)});}finally{this.setState({busy:false});}}
+ render(){const {coaches=[],season,clubNames={},enabled,supported,busy}=this.props;setTitle('Coaching Market');return <div className="rb-management"><h1>Coaching Market</h1>{enabled?<CoachMarket coaches={coaches} season={season} clubNames={clubNames}/>:<section className="rb-panel"><h2>Coach careers</h2><p>Coach careers are not enabled in this league.</p>{supported?<div><p>Enable named AI head coaches, contracts, board expectations and career history. Coaching salaries count toward club operating costs; current managers continue to lead their own clubs. First reviews are provisional when enabled midseason.</p><button type="button" className="btn btn-primary" disabled={busy||this.state.busy} onClick={()=>this.enable()}>{this.state.busy?'Initializing coaches…':'Enable coach careers'}</button>{busy?<p>Pause simulation first.</p>:null}</div>:<p>Requires the V3 match engine.</p>}{this.state.error?<p role="alert" className="text-danger">{this.state.error}</p>:null}</section>}</div>;}
+}
