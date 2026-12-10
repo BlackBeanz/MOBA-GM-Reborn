@@ -51,3 +51,7 @@ Require full tests/build verification, multi-season live playtest and user appro
 - CI #914 at d8b9fddc536ec16bedff7e0062a9e8198d73753f: 589/589 tests passed, compile, Studio/build verification and browser packaging passed. Artifact upload failed due to quota; no artifacts deleted.
 - eb42bed485f31eb94d159a12a4982c79f9100a09 adds behavioral planner coverage for unaffordable top target, competing target exclusion, deterministic fallback, eligibility and nonmutation. This exercises the pure evaluator, not a full worker career. Fresh CI pending.
 - Next: inspect independent Tier 2 fee settlement and recovery accounting; live career acceptance remains required before integration.
+
+## Autonomous operation 001 — 2026-12-10
+- d0476266276d2222ab8301c65e32bb1e0ec3e6bf adds behavioral coverage for repeated bidirectional settlements, cumulative paid/received counters, treasury conservation and rejection nonmutation. CI pending; no career acceptance claimed.
+- Next: inspect treasury precision and independent development compensation eligibility before changing settlement policy.
