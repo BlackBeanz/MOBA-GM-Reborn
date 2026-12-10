@@ -24,14 +24,18 @@ function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6
  for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
  return {revenues,expenses,income:total(revenues),operating:total(expenses)};
 }
-function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=15000,minimum=6}={}){
+function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=15000,minimum=6,independentRegional=false}={}){
  const floor=Math.max(5,minimum)*minContract;
  const sustainable=Math.max(floor,(p.income-p.operating)*.97);
  // Prize income is volatile: commit only part to recurring wages. Reserve draw is deliberately bounded.
  const shareIncome=clamp(finite(shared),0,Math.max(0,finite(prizes)));
  const prizeAllowance=.60*Math.max(0,finite(prizes)-shareIncome)+.85*shareIncome;
  const reserveAllowance=Math.min(100000,Math.max(0,finite(cash)-2*(p.operating+floor))*.04);
- return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,sustainable+prizeAllowance+reserveAllowance)))};
+ // Independent regional clubs in debt retain part of discretionary recurring income.
+ // Never treat transfer receipts as annual earnings or reduce the minimum roster floor.
+ const available=Math.max(floor,sustainable+prizeAllowance+reserveAllowance);
+ const recoveryReserve=independentRegional&&Number.isFinite(cash)&&cash<0?Math.min(Math.max(0,-cash),.20*Math.max(0,available-floor)):0;
+ return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),recoveryReserve:Math.round(recoveryReserve),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,available-recoveryReserve)))};
 }
 // Starting contracts are negotiated from the same sustainable envelope as AI renewals.
 // Preserve the salary floor and relative wage premiums; no extra prize assumptions.
