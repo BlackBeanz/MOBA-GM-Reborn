@@ -1,3 +1,4 @@
+import {startCoachSeason} from '../core/headCoachCareer.mjs';
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
 import {moveAssignment} from '../core/academy.mjs';
@@ -1167,6 +1168,15 @@ const updateTeamCoachSelections = async (changes) => {
     if(!t)throw Error('Organization not found.');
     return Coaching.persist({g,lock,teams:idb.cache.teams},tid,{enabled:t.studioCoachEnabled===true,coach:Coaching.legacyCoach(changes)});
 };
+const enableCoachCareers=async()=>{
+    if(g.studioProject?.matchEngineVersion!==3)throw Error('Coach careers require the V3 match engine.');
+    if(g.gameOver||lock.get('gameSim')||lock.get('newPhase'))throw Error('Pause simulation before enabling coach careers.');
+    if(g.studioCoachCareerEnabled===true&&g.studioCoachCareer?.version===1)return true;
+    const previous=g.studioCoachCareerEnabled;
+    await league.setGameAttributes({studioCoachCareerEnabled:true});
+    try{await startCoachSeason(g,idb,league,PLAYER.RETIRED,{partial:true});}catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
+    return true;
+};
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
 const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
 
@@ -2022,6 +2032,7 @@ export default {
     tradeCounterOffer,
     updateBudget,
 	updateTeamCoachSelections,
+    enableCoachCareers,
     saveTeamCoachPlan,
     saveTeamTrainingPlan,
     updateGameAttributes,
