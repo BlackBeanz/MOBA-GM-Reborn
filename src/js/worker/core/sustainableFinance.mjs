@@ -7,7 +7,9 @@ export function budgetProjection(g,club,row){if(!Economy.active(g))return null;c
  const current=row?.studioPrizeMoney||0,previous=row?.studioPreviousPrizeMoney||0;
  const actual=row?.studioFinance?.settled||g.phase===g.PHASE?.FREE_AGENCY||g.phase===g.PHASE?.RESIGN_PLAYERS||current>=previous;
  const prizes=actual?current:previous,shared=actual?row?.studioRevenueShare||0:row?.studioPreviousRevenueShare||0;
- const limits=Economy.payrollBudget(plan,{cash:row?.cash,prizes,shared,cap:g.salaryCap,minContract:g.minContract||15000,minimum:g.minRosterSize||6});
+ const division=(g.divs||[]).find(d=>d.did===club?.did);
+ const independentRegional=!!club&&club.parentTid==null&&(division?.studioTier||1)>1;
+ const limits=Economy.payrollBudget(plan,{cash:row?.cash,prizes,shared,cap:g.salaryCap,minContract:g.minContract||15000,minimum:g.minRosterSize||6,independentRegional});
  return {...limits,income:plan.income,operating:plan.operating,prizes,shared};}
 export function clubBudget(g,club,row){return budgetProjection(g,club,row)?.budget??teamBudget(row?.hype,g.salaryCap,g.minContract,g.minRosterSize);}
 export async function openFinance(g,idb,team){if(!Economy.active(g))return;const clubs=await idb.cache.teams.getAll();for(const club of clubs){const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',club.tid+','+g.season);if(!row||row.studioFinance)continue;const payroll=(await team.getPayroll(club.tid))[0];if(Economy.open(row,financePlan(g,club,row),payroll))await idb.cache.teamSeasons.put(row);}}
