@@ -3,6 +3,8 @@
 import {PHASE, PLAYER, g, helpers} from '../../common';
 import {boardAssessment} from '../core/boardGovernance.mjs';
 import Board from '../../common/boardGovernance.cjs';
+import Finance from '../../common/financePresentation.cjs';
+import {clubCoach} from '../core/headCoachCareer.mjs';
 import {season, team} from '../core';
 import {idb} from '../db';
 import {getProcessedGames} from '../util';
@@ -65,6 +67,9 @@ async function updateTeam(
         const boardProgress=board?.objective?.year===g.season?await boardAssessment(g,idb,board):null;
   return {
       board,boardProgress,
+      headCoach:clubCoach(g,g.userTid),
+      seasonFinance:Finance.seasonRow(latestSeason),
+      wonWinter:latestSeason.wonWinter??0,lostWinter:latestSeason.lostWinter??0,
       region: t.region,
       name: t.name,
       abbrev: t.abbrev,
