@@ -10,6 +10,7 @@ import Studio from '../../../editor/engine.js';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
 import Development from '../../common/developmentSlots.cjs';
+import Provenance from '../../common/developmentProvenance.cjs';
 import {createTarget,targetReached} from './simulationTarget.mjs';
 import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
@@ -1387,7 +1388,11 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 for(const [index,p] of roster.entries()){
                     for(const starters of appearances){
                         const assigned=Development.slot(index,slots);
-                        Development.record(p,g.season,starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve',Health.plans[trainingPlan].credit);
+                        const kind=starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve';
+                        const credit=Health.plans[trainingPlan].credit;
+                        Development.record(p,g.season,kind,credit);
+                        const tier=(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1;
+                        Provenance.record(p,g.season,kind,credit,club,tier);
                     }
                     await idb.cache.players.put(p);
                 }
