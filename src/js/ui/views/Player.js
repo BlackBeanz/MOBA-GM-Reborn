@@ -51,7 +51,7 @@ RatingsOverview.propTypes = {
     })).isRequired,
 };
 
-const Player = ({events, feats, freeAgent, godMode, injured, player, retired, showContract, showTradeFor}) => {
+const Player = ({events, feats, freeAgent, godMode, injured, player, retired, showContract, showTradeFor,developmentClubs=[]}) => {
     setTitle(player.name);
 
     let contractInfo = null;
@@ -90,6 +90,7 @@ const Player = ({events, feats, freeAgent, godMode, injured, player, retired, sh
         <UnifiedPlayerHistory key={player.pid} player={player}/>
 
         </div><section id="rb-player-development" className="rb-panel rb-profile-section"><DevelopmentChart ratings={player.ratings} />
+        {Talent.active(g)?<section className="rb-panel"><div className="rb-section-head"><h2>Club development record</h2><small>Observed youth training</small></div>{developmentClubs.length?<div className="table-responsive"><table className="table table-condensed"><thead><tr><th>Season</th><th>Organization</th><th>Tier / affiliation</th><th>Opportunities</th><th>Weighted credit</th></tr></thead><tbody>{developmentClubs.map((e,i)=><tr key={i}><td>{e.season}</td><td><a href={helpers.leagueUrl(['roster_by_id',e.tid,e.season])}>{e.clubName}</a></td><td>{e.tier} · {e.parentTid==null?'Independent':'Academy'}</td><td>{e.opportunities}</td><td>{Number.isFinite(e.credit)?(e.credit/100).toFixed(2):'—'}</td></tr>)}</tbody></table></div>:<p>No attributable youth training recorded yet. Older saves are not backfilled.</p>}<p className="small text-muted">Training credit is not match appearances or a compensation payment.</p></section>:null}
         <h2>Detailed rating history</h2>
         <DataTable
             cols={getCols('Year','Split', 'Region','Team', 'Age', 'Pos', 'Rank', 'MMR', 'Ovr', 'Pot', ...Abilities.keys.map(k=>'ability:'+k), 'Languages', 'Skills')}
