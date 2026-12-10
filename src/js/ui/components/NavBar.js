@@ -401,7 +401,7 @@ class NavBar extends React.Component {
                         </a>
                     </div>
                     <div className="dropdown-wrapper1 navbar-right">
-                        <DropdownLinks coachCareer={g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType}  bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                        <DropdownLinks coachCareer={g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType}  bothSplits={bothSplits}  godMode={godMode} lid={lid} />
                     </div>
                 </nav>;
             } else {
@@ -429,7 +429,7 @@ class NavBar extends React.Component {
                             </a>
                         </div>
                         <div className="dropdown-wrapper1 navbar-right dropdown-wrapper2">
-                            <DropdownLinks coachCareer={g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
+                            <DropdownLinks coachCareer={g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
                         </div>
                     </nav>;
                 }
@@ -463,7 +463,7 @@ class NavBar extends React.Component {
                         </a>
                     </div>
                     <div className="dropdown-wrapper1 navbar-right">
-                        <DropdownLinks coachCareer={g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                        <DropdownLinks coachCareer={g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
                     </div>
                 </nav>;
             } else {
@@ -494,7 +494,7 @@ class NavBar extends React.Component {
                             </a>
                         </div>
                         <div className="dropdown-wrapper1 navbar-right dropdown-wrapper2">
-                            <DropdownLinks coachCareer={g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
+                            <DropdownLinks coachCareer={g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits} godMode={godMode} lid={lid} />
                         </div>
                     </nav>;
                 }
@@ -533,7 +533,7 @@ class NavBar extends React.Component {
                 <Navbar.Toggle className={lid!==undefined?"rb-legacy-league-toggle":undefined} />
             </Navbar.Header>
             <Navbar.Collapse className={`navbar-right${lid!==undefined?" rb-legacy-league-menu":""}`}>
-                <DropdownLinks coachCareer={g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
+                <DropdownLinks coachCareer={g.studioProject?.matchEngineVersion===3} winter={lid!==undefined&&Navigation.winterEnabled(g.studioProject,g.season)} gameType={gameType} bothSplits={bothSplits}  godMode={godMode} lid={lid} />
             </Navbar.Collapse>
         </Navbar>;
     }
