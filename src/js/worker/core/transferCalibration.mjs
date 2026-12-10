@@ -7,6 +7,12 @@ import Board from '../../common/boardGovernance.cjs';
 export function appealContext(g,club,row,roster,p){
  return {tid:club?.tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:row?.hype,pop:row?.pop??club?.pop,starter:Market.projectedStarter(p,roster)};
 }
+// Raw-player quote for read-only market views; uses the same terms as opening negotiations.
+export function displayedMarketQuote(g,p,club,row,roster,tid=g.userTid){
+ const reputation=reputationScore(g,tid);
+ const amount=marketQuote(Market.active(g)?Market.currentAsk(p,g):p.contract.amount,p.freeAgentMood?.[tid],p.born?.loc,g.teamCountryCache?.[tid],{minContract:g.minContract,maxContract:g.maxContract,resigning:false,reputation});
+ return Talent.active(g)?Market.clubAsk(amount,club?Market.clubAppeal(p,appealContext(g,club,row,roster,p),Talent.ambition(p)).score:0,g.minContract,g.maxContract):amount;
+}
 export async function negotiationAppeal(g,idb,p,tid){
  if(!Market.active(g))return 0;
  const [club,row,roster]=await Promise.all([idb.cache.teams.get(tid),idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season),idb.cache.players.indexGetAll('playersByTid',tid)]);
