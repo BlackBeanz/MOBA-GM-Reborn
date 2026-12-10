@@ -16,7 +16,7 @@ async function updateRoster(
     updateEvents: UpdateEvents,
     state: any,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('watchList') || updateEvents.includes('teamFinances') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
+    if (updateEvents.includes('firstRun') || updateEvents.includes('newPhase') || updateEvents.includes('lock.gameSim') || updateEvents.includes('watchList') || updateEvents.includes('teamFinances') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
         const vars: any = {
             abbrev: inputs.abbrev,
             season: inputs.season,
@@ -31,7 +31,7 @@ async function updateRoster(
             season: inputs.season,
             tid: inputs.tid,
             attrs: ["tid", "region", "name", "strategy", "imgURL", "imgURLCountry","country","countrySpecific","studioHomeCountry","studioLanguage"],
-            seasonAttrs: ["profit", "wonSummer", "lostSummer", "wonSpring", "lostSpring", "won", "lost", "playoffRoundsWonWorlds","playoffRoundsWonWorldsGr", "playoffRoundsWon", "imgURLCountry","countrySpecific", "cidStart","cidMid"],
+            seasonAttrs: ["profit", "wonWinter", "lostWinter", "wonSummer", "lostSummer", "wonSpring", "lostSpring", "won", "lost", "playoffRoundsWonWorlds","playoffRoundsWonWorldsGr", "playoffRoundsWon", "imgURLCountry","countrySpecific", "cidStart","cidMid"],
         });
 
 		if (g.gameType == 6) {
@@ -174,7 +174,7 @@ async function updateRoster(
             }
 
             vars.players = players;
-            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;vars.academy=null;
+            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;vars.academy=null;vars.organizationPlan=null;vars.developmentEnabled=false;vars.developmentSlots=0;vars.coachingBudget=0;
             vars.payroll = undefined;
         }
 console.log(vars);
