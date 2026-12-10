@@ -1171,11 +1171,15 @@ const updateTeamCoachSelections = async (changes) => {
 const enableCoachCareers=async()=>{
     if(g.studioProject?.matchEngineVersion!==3)throw Error('Coach careers require the V3 match engine.');
     if(g.gameOver||lock.get('gameSim')||lock.get('newPhase'))throw Error('Pause simulation before enabling coach careers.');
-    if(g.studioCoachCareerEnabled===true&&g.studioCoachCareer?.version===1)return true;
+    if(g.studioCoachCareerEnabled===true&&g.studioCoachCareer?.version===1&&g.studioCoachCareer.coaches?.length)return true;
     const previous=g.studioCoachCareerEnabled;
-    await league.setGameAttributes({studioCoachCareerEnabled:true});
-    try{await startCoachSeason(g,idb,league,PLAYER.RETIRED,{partial:true});}catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
-    return true;
+    lock.set('newPhase',true);
+    try{
+        await league.setGameAttributes({studioCoachCareerEnabled:true});
+        await startCoachSeason(g,idb,league,PLAYER.RETIRED,{partial:true});
+        return true;
+    }catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
+    finally{lock.set('newPhase',false);}
 };
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
 const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
