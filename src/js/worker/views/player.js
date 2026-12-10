@@ -1,6 +1,6 @@
 // @flow
 
-import {marketQuote,reputationScore} from '../core/management.mjs';
+import {displayedMarketQuote} from '../core/transferCalibration.mjs';
 
 import {PLAYER, g, helpers} from '../../common';
 import {freeAgents, trade} from '../core';
@@ -18,6 +18,11 @@ async function updatePlayer(
 		console.log(p);
 
         if (p === undefined) { throw new Error('Invalid player ID'); }
+        const raw=p;
+        const developmentHistory=Array.isArray(raw.studioDevelopmentProvenance?.entries)?raw.studioDevelopmentProvenance.entries:[];
+        const clubs=developmentHistory.length?await idb.cache.teams.getAll():[];
+        const byTid=new Map(clubs.map(c=>[c.tid,c]));
+        const developmentClubs=developmentHistory.map(e=>({...e,clubName:byTid.get(e.tid)?.region||byTid.get(e.tid)?.name||'Club #'+e.tid}));
         p = await idb.getCopy.playersPlus(p, {
             attrs: ["pid", "name", "userID", "tid", "abbrev", "teamRegion", "teamName", "age", "hgtFt", "hgtIn", "weight", "born", "diedYear", "contract", "draft", "face", "mood", "injury", "salaries", "salariesTotal", "awardsGrouped", "freeAgentMood", "imgURL", "watch", "gamesUntilTradable", "college", "languages", "studioResidency", "studioHealth", "studioProspect", "studioCareer", "studioAmbition"],
             ratings: ["gameplayAttributes","gameplayAttributeVersion","playerTendencies","roleProficiency","playerIdentityVersion","season", "seasonSplit","abbrev", "age","MMR","rank","ovr", "pot", "hgt", "stre", "spd", "jmp", "endu", "ins", "dnk", "ft", "fg", "tp", "blk", "stl", "drb", "pss", "reb", "skills", "pos", "region", "languages","languagesGrouped"],
@@ -61,7 +66,8 @@ async function updatePlayer(
         // Account for extra free agent demands
         if(p.tid===PLAYER.FREE_AGENT){
             const negotiation=await idb.cache.negotiations.get(p.pid);
-            p.contract.amount=negotiation?.tid===g.userTid?negotiation.player.amount:marketQuote(p.contract.amount*1000,p.freeAgentMood?.[g.userTid],p.born?.loc,g.teamCountryCache?.[g.userTid],{minContract:g.minContract,maxContract:g.maxContract,reputation:reputationScore(g,g.userTid)})/1000;
+            const [club,record,roster]=await Promise.all([idb.cache.teams.get(g.userTid),idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',g.userTid+','+g.season),idb.cache.players.indexGetAll('playersByTid',g.userTid)]);
+            p.contract.amount=negotiation?.tid===g.userTid?negotiation.player.amount:displayedMarketQuote(g,raw,club,record,roster)/1000;
         }
 
         let events = await idb.getCopies.events({pid: inputs.pid});
@@ -91,6 +97,7 @@ async function updatePlayer(
 
         return {
             player: p,
+            developmentClubs,
             showTradeFor: p.tid !== g.userTid && p.tid >= 0,
             freeAgent: p.tid === PLAYER.FREE_AGENT,
             retired: p.tid === PLAYER.RETIRED,
