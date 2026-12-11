@@ -77,8 +77,15 @@ function exchange(d,teams,standings,editions=[],year=null){
    }
    safe=new Set(placements.slice(0,r.slots));
   }else{
-   upper=byDid.get(r.upper).slice().sort(compare).slice(-r.slots);
-   lower=byDid.get(r.lower).slice().sort(compare).slice(0,r.slots);
+   const compareSummer=(a,b)=>(rank.get(b.tid).summerWinp??rank.get(b.tid).winp)-(rank.get(a.tid).summerWinp??rank.get(a.tid).winp)||a.tid-b.tid;
+   upper=byDid.get(r.upper).slice().sort(r.promoteFrom?compareSummer:compare).slice(-r.slots);
+   if(r.promoteFrom){
+    const matches=editions.filter(e=>e.competitionId===r.promoteFrom&&e.year===year&&e.split==='Summer');
+    placements=matches.length===1?matches[0].placements?.slice(0,r.slots):null;
+    check(Array.isArray(placements)&&placements.length===r.slots&&new Set(placements).size===r.slots,'Missing completed automatic promotion source '+r.promoteFrom);
+    lower=placements.map(tid=>byDid.get(r.lower).find(t=>t.tid===tid));
+    check(lower.every(Boolean),'Automatic promotion can only advance lower division clubs');
+   }else lower=byDid.get(r.lower).slice().sort(compare).slice(0,r.slots);
    safe=new Set(lower.map(t=>t.tid));
   }
   // All entrants must be disjoint, even when an incumbent survives and does not move.

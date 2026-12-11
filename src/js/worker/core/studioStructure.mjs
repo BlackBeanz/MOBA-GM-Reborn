@@ -14,7 +14,7 @@ export async function nextStructure(g,idb,{preview=false}={}){
   if(JSON.stringify(existing.membership)!==JSON.stringify(membership(clubs)))throw Error('Saved promotion transition conflicts with current club membership');
   return {...Eco.definitions(next.leagueDesign),studioMovementHistory:history};
  }
- const standings=await Promise.all(clubs.map(async t=>{const r=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);const games=(r?.won||0)+(r?.lost||0);return {tid:t.tid,winp:games>0?r.won/games:NaN};}));
+ const standings=await Promise.all(clubs.map(async t=>{const r=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);const games=(r?.won||0)+(r?.lost||0);const summerGames=(r?.wonSummer||0)+(r?.lostSummer||0);return {tid:t.tid,winp:games>0?r.won/games:NaN,...(summerGames>0?{summerWinp:r.wonSummer/summerGames}:{})};}));
  const transition=E.leagueTransition(g.studioProject,g.season+1,g.gameType,clubs,standings,g.studioCareerLedger||[]);
  Academy.index(transition.teams);
  const entry={version:2,year:g.season,effectiveSeason:g.season+1,structuralReset:!!transition.structuralReset,moves:transition.moves,outcomes:transition.outcomes||[],previousMembership:membership(clubs),membership:membership(transition.teams)};

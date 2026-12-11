@@ -8,7 +8,7 @@ test('native academy start uses ten existing brands with ten linked squads',()=>
  assert.equal(teams.length,20);A.index(teams);
  assert.deepEqual(teams.slice(0,10).map(t=>t.abbrev),D(helpers,0,0).map(t=>t.abbrev));
  assert.equal(new Set(teams.map(t=>t.abbrev)).size,20);
- for(const t of teams.slice(10)){const parent=teams[t.parentTid];assert.equal(t.parentTid,t.tid-10);assert.equal(t.did,1);assert.equal(parent.did,0);assert.equal(t.imgURL,parent.imgURL);assert.equal(t.studioDefaultColor,parent.studioDefaultColor);assert.equal(t.studioLanguage,parent.studioLanguage);assert.ok(t.pop<=parent.pop);}
+ for(const t of teams.slice(10)){const parent=teams[t.parentTid];assert.equal(t.parentTid,t.tid-10);assert.equal(t.did,1);assert.equal(parent.did,0);assert.match(t.imgURL,/^\/img\/clubs\/development\/.*-academy\.png$/);assert.equal(A.inherit(teams)[t.tid].imgURL,t.imgURL);assert.equal(t.studioDefaultColor,parent.studioDefaultColor);assert.equal(t.studioLanguage,parent.studioLanguage);assert.ok(t.pop<=parent.pop);}
 });
 test('calendar schedules 18 games per squad, exactly two meetings per in-division pair',()=>{
  const schedule=E.schedule(project,2026,0,'Summer',teams);

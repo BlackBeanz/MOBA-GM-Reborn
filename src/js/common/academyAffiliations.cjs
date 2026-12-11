@@ -2,6 +2,7 @@
 
 // A club is still a separate competition participant. Only the root organization
 // has roster authority. Never infer affiliations from names, divisions or logos.
+const {crestPath,developmentCrestPath}=require('./clubCrest.cjs');
 const roles=Object.freeze(['TOP','JGL','MID','ADC','SUP']);
 const identityFields=Object.freeze(['country','countrySpecific','studioHomeCountry','studioLanguage','imgURLCountry','imgURL','imgURLStadium']);
 const role=p=>p?.ratings?.at(-1)?.pos||p?.pos;
@@ -25,6 +26,8 @@ function inherit(teams){
   if(t.parentTid==null)return t;
   const p=byTid.get(t.parentTid),out={...t};
   for(const k of identityFields){if(p[k]!==undefined)out[k]=p[k];}
+  const generatedLogo=developmentCrestPath(t.region,p.region,t.tid);
+  if(generatedLogo.startsWith('/img/clubs/development/')&&t.imgURL===generatedLogo&&p.imgURL===crestPath(p.region,p.tid))out.imgURL=generatedLogo;
   out.strategy=p.strategy??t.strategy;
   // Unique name, abbrev, tid, cid/did, budget, coach and all statistics stay local.
   return out;

@@ -120,12 +120,22 @@ const established = new Set([
     'zero-hour',
 ]);
 
-function crestPath(name, tid) {
-    const key = String(name || '').normalize('NFKD')
+function crestKey(name) {
+    return String(name || '').normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '').toLowerCase()
         .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function crestPath(name, tid) {
+    const key = crestKey(name);
     const fallback = Number.isInteger(tid) && tid >= 0 ? tid % 8 : 0;
     return '/img/clubs/' + (established.has(key) ? key : 'generic-' + fallback) + '.svg';
 }
 
-module.exports = {crestPath};
+const developmentCrests = new Set(require('./developmentCrests.json'));
+function developmentCrestPath(name, parentName, tid) {
+    const key = parentName ? crestKey(parentName) + '-academy' : crestKey(name);
+    return developmentCrests.has(key) ? '/img/clubs/development/' + key + '.png' : crestPath(parentName || name, tid);
+}
+
+module.exports = {crestPath, developmentCrestPath};
