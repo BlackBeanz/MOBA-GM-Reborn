@@ -73,6 +73,6 @@ function publicView(event){
  const bracketStages=state.history.filter(h=>h.type==='graph'||h.type==='singleElimination');
  if(!state.finished&&['graph','singleElimination'].includes(state.plan.stages[state.stageIndex].type))bracketStages.push({...state.stage,index:state.stageIndex});
  const seen=new Set(),series=bracketStages.flatMap(h=>[...(h.rounds||[]).flatMap(r=>(r.matches||[]).map(m=>({...m,label:m.graphName||r.label||'Round '+(r.round+1)}))),...(h.current||[]).map(m=>({...m,label:m.graphName||h.label||'Round '+(h.round+1)}))]).filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;}).map(({id,a,b,aWins,bWins,bestOf,winner,label})=>({id,a,b,aWins,bWins,bestOf,winner,label}));
- return copy({...rest,groups,series,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
+ return copy({...rest,bracketState:state,groups,series,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
 }
 module.exports={plan,create,pending,seed,recordWave,publicView,activeModular};
