@@ -37,15 +37,16 @@ export async function startCoachSeason(g,idb,league,retiredTid,{partial=false,of
  if(!Career.active(g))return;
  const {rows,players,objective}=await context(g,idb),coaches=pool(g),users=new Set(g.userTids||[g.userTid]),year=g.season+Number(offseason);
  for(let i=0;i<coaches.length;i++)if(coaches[i].tid!=null&&(users.has(coaches[i].tid)||!rows.some(r=>r.club.tid===coaches[i].tid)))coaches[i]=Career.leave(coaches[i],g.season,'club change');
+ for(let i=0;i<coaches.length;i++)if(Career.retirementEligible(coaches[i],year))coaches[i]=Career.retireCoach(coaches[i],year);
  const existing=new Set(coaches.map(c=>c.id)),retired=await idb.getCopies.players({retired:true});
  // Only genuinely retired players with professional experience; no duplicate identities.
- for(const p of retired.filter(p=>p.retiredYear!=null).sort((a,b)=>(b.retiredYear||0)-(a.retiredYear||0)||a.pid-b.pid)){const c=Career.fromPlayer(p,g.season);if(c&&g.season-c.bornYear<70&&!existing.has(c.id)&&coaches.filter(x=>x.tid==null&&x.origin==='Former player').length<rows.length*2){coaches.push(c);existing.add(c.id);}}
+ for(const p of retired.filter(p=>p.retiredYear!=null).sort((a,b)=>(b.retiredYear||0)-(a.retiredYear||0)||a.pid-b.pid)){const c=Career.fromPlayer(p,g.season);if(c&&g.season-c.bornYear<70&&!existing.has(c.id)&&coaches.filter(x=>x.tid==null&&x.retiredYear==null&&x.origin==='Former player').length<rows.length*2){coaches.push(c);existing.add(c.id);}}
  // Keep a small regional pool even when all clubs are staffed. This gives
  // boards competing candidates and lets former coaches return to employment.
  const regions=new Map();for(const r of rows)if(!users.has(r.club.tid)){const region=r.club.country;const list=regions.get(region)||[];list.push(r.club.tid);regions.set(region,list);}
  const replenish=()=>{
  for(const [region,tids] of regions){
-  const target=Math.max(2,Math.ceil(tids.length/2)),available=()=>coaches.filter(c=>c.tid==null&&c.region===region&&c.availableYear<=year&&year-c.bornYear<70).length;
+  const target=Math.max(2,Math.ceil(tids.length/2)),available=()=>coaches.filter(c=>c.tid==null&&c.retiredYear==null&&c.region===region&&c.availableYear<=year&&year-c.bornYear<70).length;
   for(let n=available();n<target;n++)coaches.push(generated(coaches,players,region,year,tids[n%tids.length]));
  }
  };
@@ -53,7 +54,7 @@ export async function startCoachSeason(g,idb,league,retiredTid,{partial=false,of
  for(const r of rows){const tid=r.club.tid;if(users.has(tid))continue;const o={...objective(r,partial),year};let i=coaches.findIndex(c=>c.tid===tid);
  if(i>=0){const c=coaches[i];if(!c.contract)coaches[i]=Career.renew(c,year,o.tier);else if(c.contract.end<year){const last=c.reviews.at(-1);if(!last||last.provisional||last.score>=50)coaches[i]=Career.renew(c,year,o.tier);else {coaches[i]=Career.leave(c,year-1,'contract expired');i=-1;}}}
  if(i<0){
- const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&['dismissed','contract expired'].includes(x.c.appointments.at(-1)?.reason)&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));if(!available.length){coaches.push(generated(coaches,players,r.club.country,year,tid));i=coaches.length-1;}else i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year,o.tier);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
+ const available=coaches.map((c,i)=>({c,i})).filter(x=>x.c.tid==null&&x.c.retiredYear==null&&x.c.availableYear<=year&&year-x.c.bornYear<70&&!(x.c.appointments.at(-1)?.tid===tid&&['dismissed','contract expired'].includes(x.c.appointments.at(-1)?.reason)&&x.c.appointments.at(-1)?.end>=year-1)).sort((a,b)=>Career.fit(b.c,o,r.club.country,year)-Career.fit(a.c,o,r.club.country,year)||a.c.id.localeCompare(b.c.id));if(!available.length){coaches.push(generated(coaches,players,r.club.country,year,tid));i=coaches.length-1;}else i=available[0].i;coaches[i]=Career.appoint(coaches[i],tid,year,o.tier);notice({tid,name:coaches[i].name,year});if(offseason)coaches[i].interimObjective=o;}
  if(!offseason)coaches[i]=Career.begin(coaches[i],o);
  }
  replenish();
