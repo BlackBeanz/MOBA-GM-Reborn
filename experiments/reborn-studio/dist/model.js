@@ -59,7 +59,7 @@ function checkWorkspace(w,includeRoster=true){
     const winter=Engine.compileWinter(p,teams);if(winter){games+=winter.schedule.fixtures.length;cups+=winter.regional.length+1;}
     for(const split of p.mode==='double'?['Spring','Summer']:['Summer']){
      games+=Engine.generate(c.stages[split.toLowerCase()],teams)?.fixtures.length||0;
-     for(const rule of [...c.preCompetitions[split],...c.competitions[split]]){const state=Live.preflight(rule,teams,{year:Math.max(p.from,w.options.startingSeason),split,archive:[]},prior),st=rule.plan.stages;prior.set(Live.identity(rule),{type:st.at(-1).type,finalEntrants:st.length===1?state.teams.length:st.at(-2).advance});cups++;}
+     for(const rule of [...c.preCompetitions[split],...c.competitions[split]]){const state=Live.preflight(rule,teams,{year:Math.max(p.from,w.options.startingSeason),split,archive:[]},prior),st=rule.plan.stages;prior.set(Live.identity(rule),{type:st.at(-1).type,entrants:state.teams.length,finalEntrants:st.length===1?state.teams.length:st.at(-2).advance});cups++;}
     }
    }return missing?'Roster-dependent checks need a matching starting database.':games+' regular-season fixtures · '+cups+' competition'+(cups===1?'':'s');
  });
