@@ -46,7 +46,7 @@ test('representative preview is read-only and strips internal strength before re
  const players=R.roles.map((r,i)=>p(i,i%3,r,75)),clubs=[{tid:0,cid:1,region:'A'},{tid:1,cid:1,region:'B'},{tid:2,cid:1,region:'C'}];
  let reads=0;const g={studioProject:{matchEngineVersion:3},confs:[{cid:1,name:'Region A'}]};
  const idb={cache:{teams:{getAll:async()=>{reads++;return clubs;}},players:{indexGetAll:async()=>{reads++;return players;}}}};
- const run=new Function('g','idb','Representatives',src+'\nreturn representativePreview;')(g,idb,R);
+ const run=new Function('g','idb','Representatives','Relay',src+'\nreturn representativePreview;')(g,idb,R,require('../src/js/common/regionalRelay.cjs'));
  const out=await run({},['firstRun'],{});A.equal(out.representativePreview.regional[0].label,'Region A');A.equal(out.representativePreview.regional[0].eligible,true);A.equal(out.representativePreview.regional[0].strength,undefined);A.equal(out.representativePreview.national[0].starters[0].club,'A');
  A.equal(await run({},[],out),undefined);A.deepEqual(await run({split:'Winter'},['firstRun'],{}),{representativePreview:null});A.equal(reads,2);
 });
