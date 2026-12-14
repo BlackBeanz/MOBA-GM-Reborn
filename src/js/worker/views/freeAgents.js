@@ -39,16 +39,18 @@ async function updateFreeAgents(): void | {[key: string]: any} {
     const missing=rosterNeeds(userPlayers,g.minRosterSize||5).missing;
     const visibleRoster=await idb.getCopies.playersPlus(userPlayers,{attrs:['pid','age','born'],ratings:['ovr','pot','pos'],season:g.season,showNoStats:true,showRookies:true,fuzz:true});
     const reputation=reputationScore(g,g.userTid);
-    const talks=new Map((await idb.cache.negotiations.getAll()).filter(n=>n.tid===g.userTid&&n.weekly?.season===g.season).map(n=>[n.pid,n.weekly]));
+    const talks=new Map((await idb.cache.negotiations.getAll()).filter(n=>n.tid===g.userTid).map(n=>[n.pid,n]));
     for (const p of players) {
         const raw=rawByPid.get(p.pid);
-        if(raw)p.contract.amount=displayedMarketQuote(g,raw,userTeam,record,userPlayers)/1000;
+        const negotiation=talks.get(p.pid);
+        if(negotiation&&Number.isFinite(negotiation.player?.amount))p.contract.amount=negotiation.player.amount;
+        else if(raw)p.contract.amount=displayedMarketQuote(g,raw,userTeam,record,userPlayers)/1000;
         p.negotiationMood=effectiveMood(p.freeAgentMood?.[g.userTid],reputation)??0;
         const moods=(p.freeAgentMood||[]).slice();moods[g.userTid]=p.negotiationMood;
         p.mood=player.moodColorText({...p,freeAgentMood:moods});
         p.fitScore=Math.round(recruitmentScore(p,visibleRoster,p.contract.amount*1000,{season:g.season,strategy:userTeam?.strategy,region:g.teamCountryCache?.[g.userTid],minContract:g.minContract}));
         p.fillsNeed=missing.includes(p.ratings.pos);
-        p.weekly=talks.get(p.pid)??null;
+        p.weekly=negotiation?.weekly?.season===g.season?negotiation.weekly:null;
     }
     players.sort((a,b)=>b.fitScore-a.fitScore);
     let maxRosterSize = 10;
