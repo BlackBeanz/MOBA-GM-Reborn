@@ -10,6 +10,8 @@ function graphOrder(b){
  const map=new Map(),done=new Set(),active=new Set(),used=new Set(),out=[];
  for(const m of b.matches){if(!m||typeof m.id!=='string'||!/^m[0-9]{1,8}$/.test(m.id)||map.has(m.id)||typeof m.name!=='string'||!m.name.trim()||m.name.length>100||!int(m.bestOf,1,9)||m.bestOf%2!==1)fail('Invalid series ID, name or best-of');map.set(m.id,m);}
  if(!map.has(b.final))fail('Select a championship final');
+ // An awarded game is a series score advantage, never a simulated match or player stat.
+ for(const m of b.matches)if(m.startAdvantage!==undefined&&(m.id!==b.final||b.reset||!int(m.startAdvantage,1,Math.floor(m.bestOf/2))))fail('Starting game advantage requires a non-reset final and a playable odd best-of');
  for(const m of b.matches)if(m.condition!==undefined){const c=m.condition;if(!c||typeof c!=='object'||Array.isArray(c)||!map.has(c.match)||c.match===m.id||!['a','b'].includes(c.winner)||m.id===b.final||map.get(c.match).condition!==undefined||c.match===b.final&&b.reset)fail('Conditional series require an always-played source, A/B winner and a non-final target');}
 
  if(b.schedule!==undefined&&b.schedule!=='ready')fail('Graph schedule must be ready or omitted');
@@ -51,7 +53,7 @@ function graphRound(s){const t=s.stage,b=s.plan.stages[s.stageIndex].graph,g=t.g
  // supply the winner-side predicate. The final is always played.
  for(const m of ordered.matches)if(m.condition&&available(m)&&g.results[m.condition.match].side!==m.condition.winner){g.results[m.id]={winner:resolve(m.a),loser:resolve(m.b),round:depth.get(m.id),skipped:true};}
  const ready=ordered.matches.filter(available),poolNodes=new Set(ordered.reseedPools.flat()),matches=[];
- const add=(m,a,b)=>matches.push({...game(s,a,b),bestOf:m.bestOf,graphId:m.id,graphName:m.name});
+ const add=(m,a,b)=>matches.push({...game(s,a,b),bestOf:m.bestOf,graphId:m.id,graphName:m.name,...(m.startAdvantage?{aWins:m.startAdvantage,startAdvantage:m.startAdvantage}:{})});
  for(const m of ready)if(!poolNodes.has(m.id))add(m,resolve(m.a),resolve(m.b));
  // The whole reseed pool consumes its inputs together; no member can start
  // before every port is resolved. All pool members have equal dependency depth.
@@ -150,4 +152,3 @@ if(s.plan.stages[s.stageIndex].type==='graph'&&s.plan.stages[s.stageIndex].graph
 if(t.current.every(m=>m.winner!==null)){t.rounds.push({round:t.round,byes:t.byes.slice(),matches:copy(t.current),...(t.label?{label:t.label}:{})});if(s.plan.stages[s.stageIndex].type==='doubleElimination'){advanceDE(s);return s;}if(s.plan.stages[s.stageIndex].type==='stepladder'){t.ladder.challenger=t.current[0].winner;t.ladder.next--;t.eliminated.push(t.current[0].winner===t.current[0].a?t.current[0].b:t.current[0].a);}if(s.plan.stages[s.stageIndex].type==='singleElimination'){t.slots=t.nextSlots.map(x=>Object.hasOwn(x,'tid')?x.tid:t.current[x.index].winner);for(const m of t.current)if(m.placement!==3)t.eliminated.push(m.winner===m.a?m.b:m.a);}nextRound(s);}return s;}
 function selectTeams(teams,{scope='all',conference=null,division,limit=256,perConference=0,ids=null}={}){if(!Array.isArray(teams)||!int(limit,2,256)||!int(perConference,0,256)||!['all','conference','explicit'].includes(scope))fail('Invalid team selection');const map=new Map();for(const t of teams){if(!t||!int(t.tid,0,1000000)||map.has(t.tid))fail('Invalid or duplicate team ID');map.set(t.tid,t);}if(division!==undefined&&(!int(division,0,999)||scope!=='conference'))fail('Division filter requires a conference');let list=teams.slice();if(scope==='explicit'){if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>!map.has(id)))fail('Unknown or duplicate selected team');list=ids.map(id=>map.get(id));}else{if(scope==='conference'){if(!Number.isInteger(conference))fail('Select a conference');list=list.filter(t=>t.cid===conference&&(division===undefined||t.did===division));}list.sort((a,b)=>(Number.isFinite(b.winp)?b.winp:0)-(Number.isFinite(a.winp)?a.winp:0)||a.tid-b.tid);if(perConference){const counts=new Map();list=list.filter(t=>{const n=counts.get(t.cid)||0;if(n>=perConference)return false;counts.set(t.cid,n+1);return true;});}}list=list.slice(0,limit);if(list.length<2)fail('Select at least two teams');return list;}
 return {formats,validate,start,pending,record,rank,selectTeams,graphOrder,groupPorts,potSpec,potDraw};});
-
