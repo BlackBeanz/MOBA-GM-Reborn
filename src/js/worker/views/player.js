@@ -1,5 +1,6 @@
 // @flow
 
+import RepresentativeHonors from '../../common/representativeHonors.cjs';
 import {displayedMarketQuote} from '../core/transferCalibration.mjs';
 
 import {PLAYER, g, helpers} from '../../common';
@@ -111,5 +112,5 @@ async function updatePlayer(
 }
 
 export default {
-    runBefore: [updatePlayer],
+    runBefore: [updatePlayer,inputs=>({representativeCareer:RepresentativeHonors.career(g.studioRepresentativeEvents,inputs.pid)})],
 };
