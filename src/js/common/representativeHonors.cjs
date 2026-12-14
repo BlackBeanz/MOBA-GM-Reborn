@@ -68,7 +68,8 @@ function editions(events){
  return out.sort((a,b)=>b.year-a.year||a.id.localeCompare(b.id));
 }
 function career(events,pid){
- const rows=editions(events).flatMap(e=>e.players.filter(p=>p.pid===pid).map(p=>({...p,edition:e.id,year:e.year,mode:e.mode,event:e.name,scheduled:e.scheduled,finished:e.finished})));
+ const awards=new Map();for(const e of events||[]){if(!e||awards.has(e.id))continue;awards.set(e.id,individualAwards(e).filter(a=>a.pid===pid));}
+ const rows=editions(events).flatMap(e=>e.players.filter(p=>p.pid===pid).map(p=>({...p,edition:e.id,year:e.year,mode:e.mode,event:e.name,scheduled:e.scheduled,finished:e.finished,individualAwards:awards.get(e.id)||[]})));
  const totals=Object.fromEntries(modes.map(mode=>[mode,{selections:0,games:0,wins:0,gold:0,silver:0,regionalTitles:0,regionalRunnerUp:0}]));
  for(const r of rows){const t=totals[r.mode];t.selections++;t.games+=r.games;t.wins+=r.wins;if(r.honor==='Gold')t.gold++;if(r.honor==='Silver')t.silver++;if(r.honor==='Regional champion')t.regionalTitles++;if(r.honor==='Regional runner-up')t.regionalRunnerUp++;}
  return {rows,totals};
