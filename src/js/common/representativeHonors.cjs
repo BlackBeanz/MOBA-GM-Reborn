@@ -10,7 +10,7 @@ function summarize(event){
  for(const s of event.squads){
   if(!id(s.tid)||squads.has(s.tid)||!Array.isArray(s.players))return null;
   squads.set(s.tid,s);
-  for(const p of s.players){if(!id(p.pid)||players.has(p.pid))return null;players.set(p.pid,{pid:p.pid,name:p.name,role:p.role,clubTid:p.clubTid,club:p.club,tid:s.tid,team:s.name,key:s.key,identity:Identity.resolve(event.mode==='national'?'national':'regional',event.mode==='relay'?event.regions?.[s.regionIndex]:s),regionIndex:s.regionIndex,games:0,wins:0,kills:0,deaths:0,assists:0,honor:null});}
+  for(const p of [...s.players,...(s.reserves||[])]){if(!id(p.pid)||players.has(p.pid))return null;players.set(p.pid,{pid:p.pid,name:p.name,role:p.role,clubTid:p.clubTid,club:p.club,tid:s.tid,team:s.name,key:s.key,identity:Identity.resolve(event.mode==='national'?'national':'regional',event.mode==='relay'?event.regions?.[s.regionIndex]:s),regionIndex:s.regionIndex,games:0,wins:0,kills:0,deaths:0,assists:0,honor:null});}
  }
  const seen=new Set(),teamStats=new Map([...squads.keys()].map(tid=>[tid,{games:0,wins:0}]));
  for(const m of event.matches){
