@@ -1,6 +1,7 @@
 // View selection and read-only representative scouting; no game state writes.
 import {g} from '../../common';
 import {idb} from '../db';
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
 import Representatives from '../../common/representativeSelection.cjs';
 async function representativePreview(inputs,updateEvents,state){
  if(inputs.split==='Winter'||g.studioProject?.matchEngineVersion!==3)return {representativePreview:null};
@@ -12,4 +13,5 @@ async function representativePreview(inputs,updateEvents,state){
   return {representativePreview:{regional:publicRows('regional'),national:publicRows('national')}};
  }
 }
-export default {runBefore:[inputs=>({requestedEdition:typeof inputs.edition==='string'?inputs.edition:null,requestedSplit:inputs.split==='Winter'?'Winter':null}),representativePreview]};
+function representativeEditions(){return {representativeEvents:(Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).map(RepresentativeEvents.publicView)};}
+export default {runBefore:[inputs=>({requestedEdition:typeof inputs.edition==='string'?inputs.edition:null,requestedSplit:inputs.split==='Winter'?'Winter':null}),representativePreview,representativeEditions]};
