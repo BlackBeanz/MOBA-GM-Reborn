@@ -11,7 +11,7 @@ export async function advanceRepresentative(event,draft){
   const home=teams.get(m.homeTid),away=teams.get(m.awayTid);
   if(!home||!away)throw Error('Missing locked representative lineup.');
   const fixture={gid:m.gid,homeTid:m.homeTid,awayTid:m.awayTid};
-  const game={...fixture,matchEngineVersion:3,champions:{drafted:await draft.setDraftOrder([],fixture)},matchTuning:Studio.resolveMatchTuning(event.tuning,home,away,event.mode+'-exhibition')};
+  const game={...fixture,matchEngineVersion:3,champions:{drafted:await draft.setDraftOrder([],fixture)},matchTuning:Studio.resolveMatchTuning(event.tuning,{}, {},event.mode+'-exhibition')};
   // Fast simulation mutates team inputs. Clone for each game and leave the snapshot intact.
   const clone=t=>JSON.parse(JSON.stringify(t));
   results.push(runMatch(makeJob(game,clone(home),clone(away),Events.seed(event,m.gid)),pool));
