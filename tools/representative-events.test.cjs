@@ -201,3 +201,36 @@ test('representative navigation and winter history accept real edition links',()
  const nav=fs.readFileSync('src/js/ui/components/CompetitionNavigation.js','utf8'),routes=fs.readFileSync('src/js/ui/index.js','utf8'),view=fs.readFileSync('src/js/ui/views/StudioCompetitions.js','utf8'),history=fs.readFileSync('src/js/worker/views/eventHistory.js','utf8');
  A.match(nav,/representative_competitions/);A.match(routes,/representative_competitions\/:edition/);A.match(view,/requestedRepresentative/);A.match(history,/\['Winter','Spring','Summer','Unscheduled'\]/);A.doesNotMatch(view,/<React.Fragment>/);
 });
+
+test('national flag identities are stable, saved with squads, and never use edition-local club IDs',()=>{
+ const I=require('../src/js/common/representativeIdentity.cjs');
+ const f=fixture(4),countries=['Korea','China','United States','Denmark'];
+ for(const p of f.players)p.born.country=countries[Math.floor(p.pid/5)];
+ const e=E.create(f),view=E.publicView(e);
+ for(const s of view.squads){A.deepEqual(s.identity,I.identity('national',s.name));A.match(s.identity.color,/^#[0-9A-F]{6}$/i);A.ok(s.identity.flag);}
+ A.equal(I.identity('national','Korea').flag,'kr');A.equal(I.identity('national','South Korea').flag,'kr');
+ A.equal(I.identity('regional','Europe').flag,null);A.equal(I.identity('national','Unmapped territory').flag,null);
+ A.deepEqual(I.resolve('national',{name:'Korea'}),I.identity('national','Korea'));
+ A.deepEqual(E.publicView(JSON.parse(JSON.stringify(e))).squads,view.squads);
+ A.equal(view.series.length,2);A.ok(view.series.every(m=>m.aWins===0&&m.bWins===0&&m.bestOf===3));
+});
+test('modular World Cup begins after last regional cup, resumes V3 matchdays, and gates Spring transition',async()=>{
+ const Studio=require('../src/editor/engine.js'),P=require('../src/editor/presets.js'),cup=await import('../src/js/worker/core/studioCup.mjs');
+ const {advanceModularWorldCup}=await import('../src/js/worker/core/representativeMatches.mjs'),Target=await import('../src/js/worker/core/simulationTarget.mjs');
+ const project=P.make('nations-circuit'),f=fixture(4),year=2026,PHASE={MSI:2,PLAYOFFS:4};
+ const rules=Studio.competitionSchedule(project,year,6,'Winter');
+ const g={season:year,seasonSplit:'Winter',gameType:6,phase:PHASE.MSI,PHASE,lid:1,userTid:0,studioProject:project,studioRepresentativeEvents:[],studioTournament:{year,split:'Winter',position:'post',order:rules.post.length-1,state:{finished:false,teams:[{tid:0}],stage:{current:[]}}}};
+ let writes=0,flushes=0;const idb={cache:{teams:{getAll:async()=>f.clubs},players:{indexGetAll:async()=>f.players},champions:{getAll:async()=>f.champions},championPatch:{getAll:async()=>f.patch},flush:async()=>{flushes++;}}};
+ const league={setGameAttributes:async a=>{writes++;Object.assign(g,a);}},season={setSchedule:async()=>{throw Error('Unexpected club fixture write');}};
+ const until=await Target.createTarget(g,idb,'mainEvent');A.equal(until.competitionId,'nations-world-cup');A.equal(await Target.targetReached(g,idb,until),false);
+ g.studioTournament.state.finished=true;
+ A.equal(await cup.scheduleDay(g,idb,season,league),false);A.equal(writes,1);A.equal(flushes,1);
+ A.equal(await Target.targetReached(g,idb,until),true);A.equal(E.activeModular(g).matches.length,0);
+ const finish=await Target.createTarget(g,idb,'competition');A.equal(finish.kind,'representative');A.equal(await cup.scheduleDay(g,idb,season,league),false);A.equal(writes,1);
+ let days=0;while(E.activeModular(g)){A.ok(++days<30);await advanceModularWorldCup(g,idb,league,draftOrder());g.studioRepresentativeEvents=JSON.parse(JSON.stringify(g.studioRepresentativeEvents));}
+ A.ok(days>1);A.equal(g.studioRepresentativeEvents.length,1);A.equal(g.studioRepresentativeEvents[0].state.finished,true);A.equal(await Target.targetReached(g,idb,finish),true);A.equal(await cup.scheduleDay(g,idb,season,league),true);A.equal(writes,days+1);A.equal(flushes,writes);
+});
+test('world cup stage uses normal simulation controls and flag assets, not phase-transition auto-completion',()=>{
+ const game=fs.readFileSync('src/js/worker/core/game.js','utf8'),phase=fs.readFileSync('src/js/worker/core/phase.js','utf8'),menu=fs.readFileSync('src/js/worker/util/updatePlayMenu.js','utf8'),ui=fs.readFileSync('src/js/ui/components/RepresentativeTeam.js','utf8'),build=fs.readFileSync('tools/build-reborn.cjs','utf8');
+ A.match(game,/advanceModularWorldCup\(g,idb,league,draft\)/);A.doesNotMatch(phase,/await runScheduledWorldCup\(/);A.match(phase,/Finish the scheduled modular Nations World Cup/);A.match(menu,/Next World Cup matchday/);A.match(ui,/\/img\/flags\//);A.match(build,/flagPackage,'flags','4x3'/);
+});
