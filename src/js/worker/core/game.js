@@ -6,6 +6,8 @@ import {nextRegularPhase} from './modularLifecycle.mjs';
 
 import {reputationScore,commercialRevenue,attendanceWithReputation} from '../../common/competitiveEconomy.mjs';
 import * as studioCup from './studioCup.mjs';
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
+import {advanceModularWorldCup} from './representativeMatches.mjs';
 import Studio from '../../../editor/engine.js';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
@@ -1537,6 +1539,16 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         recordBatch({matches:results.length,mode:batch.mode,preflight:preflightMs,setup:setupMs,engine:simMs,save:performance.now()-saveStart});
         console.info(`[Reborn performance] ${results.length} matches | roster/AI ${Math.round(preflightMs)} ms | setup ${Math.round(setupMs)} ms | matches ${Math.round(simMs)} ms (${batch.mode}, ${batch.workers} workers) | results/UI ${Math.round(performance.now() - saveStart)} ms`);
     };
+    const playWorldCupDay=async()=>{
+        if(gidPlayByPlay!==undefined){logEvent({type:'error',text:'Representative match results are available in the competition workspace; live club match view is unavailable.',saveToDb:false},conditions);return cbNoGames();}
+        if((await season.getSchedule()).length)throw Error('Club fixtures overlap the representative competition');
+        await updateStatus('Playing Nations World Cup...');
+        const next=await advanceModularWorldCup(g,idb,league,draft);
+        if(next.state.finished)await phase.newPhase(g.PHASE.MIDSEASON,conditions,false);
+        else {await updatePhase();await toUI(['realtimeUpdate',['gameSim']]);}
+        if(numDays-1<=0||g.phase!==phaseAtStart||(target&&await targetReached(g,idb,target)))return cbNoGames();
+        return play(numDays-1,conditions,false,undefined,target);
+    };
     const cbPlayGames = async (preflightMs) => {
         if (target && await targetReached(g,idb,target)) return cbNoGames();
         if (target) {
@@ -1559,6 +1571,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 			}
         }
 		//	console.log("got here");
+        if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
         let schedule = await season.getSchedule(true);
         if ((g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI) && g.studioTournament && studioCup.active(g)) {
             const cup = studioCup.active(g);
@@ -1566,6 +1579,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 if (schedule.length) throw Error('Completed Studio cup has unexpected scheduled games');
                 const over = await studioCup.scheduleDay(g,idb,season,league);
                 if (over) { await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, false); return cbNoGames(); }
+                if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
                 schedule = await season.getSchedule(true);
             }
             if (schedule.length && studioCup.active(g)) studioCup.Live.verifySchedule(studioCup.active(g),schedule,g.studioTournamentPeers);
@@ -1600,6 +1614,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
                 return cbNoGames();
             }
+            if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
             schedule = await season.getSchedule(true);
             if (g.studioTournament && studioCup.active(g)) await updatePhase();
             if (schedule.length === 0) throw Error('Playoff scheduler returned no games without completing the tournament');
