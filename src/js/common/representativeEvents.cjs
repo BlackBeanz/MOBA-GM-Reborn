@@ -25,11 +25,11 @@ function create({year,mode,count,players,clubs,conferences=[],divisions=[],regio
  const historicalAllStar=variant==='all-star-2013';
  if(historicalAllStar&&(!Array.isArray(regions)||regions.length!==5||new Set(regions).size!==5||regions.some(cid=>!Number.isSafeInteger(cid)||cid<0)))throw Error('Choose five distinct regions in NA, China, EU, Korea, SEA order.');
  if(historicalAllStar)count=5;
- const format=relay?null:historicalAllStar?allStar2013Plan():plan(count),eligible=relay?[]:R.select(players,clubs,{mode,...(historicalAllStar?{keys:regions}:{} )}).filter(e=>e.eligible);
+ const format=relay?null:historicalAllStar?allStar2013Plan():plan(count),eligible=relay?[]:R.select(players,clubs,{mode,reserveCount:2,...(historicalAllStar?{keys:regions}:{} )}).filter(e=>e.eligible);
  if(!historicalAllStar)eligible.sort((a,b)=>b.strength-a.strength||a.key.localeCompare(b.key));
  if(!relay&&eligible.length<count)throw Error('Only '+eligible.length+' complete representative teams available; choose a smaller field.');
  const byPid=new Map(players.map(p=>[p.pid,p])),names=new Map(conferences.map(c=>[String(c.cid),c.name])),clubNames=new Map(clubs.map(c=>[c.tid,c.region||c.name||c.abbrev]));
- const squads=relay?relay.squads:eligible.slice(0,count).map((e,i)=>({tid:i,key:e.key,name:mode==='regional'?names.get(e.key)||'Region '+e.key:e.key,players:e.starters.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid}))}));
+ const squads=relay?relay.squads:eligible.slice(0,count).map((e,i)=>({tid:i,key:e.key,name:mode==='regional'?names.get(e.key)||'Region '+e.key:e.key,players:e.starters.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid})),reserves:e.reserves.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid}))}));
  if(!relay)for(const s of squads)s.identity=Identity.identity(mode,s.name,mode==='regional'?(conferences.find(c=>String(c.cid)===s.key)?.abbrev||s.key):s.key);
  if(relay)for(const side of relay.sides)side.identity=Identity.identity('regional',side.name,conferences.find(c=>c.cid===side.cid)?.abbrev||side.cid);
  const entrants=squads.map(({tid,key,name})=>({tid,key,name,abbrev:name}));
