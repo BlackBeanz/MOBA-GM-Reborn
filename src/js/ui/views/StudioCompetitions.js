@@ -46,7 +46,7 @@ class RepresentativeExhibitions extends React.Component {
  </section>;}
 }
 
-const StudioCompetitions=({requestedEdition,requestedSplit,representativePreview,representativeEvents=[]})=>{
+const StudioCompetitions=({requestedEdition,requestedSplit,representativePreview,representativeEvents=[],representativeHonors=[]})=>{
     setTitle(requestedSplit==='Winter'?'Winter championships':'Competitions');
     const editions=Live.catalog(g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory,g.studioTournamentPeers).filter(e=>!requestedSplit||e.split===requestedSplit);
     const current=editions.filter(e=>e.year===g.season);
@@ -59,6 +59,7 @@ const StudioCompetitions=({requestedEdition,requestedSplit,representativePreview
         {calendar?<section className="rb-panel rb-calendar"><div className="rb-section-head"><h2>Configured season timeline</h2><span className="text-muted small">{calendar.name} · planned order</span></div><ol>{calendar.steps.map(step=><li key={step.id}><strong>{step.label}</strong>{step.detail?<small>{step.detail}</small>:null}</li>)}</ol><p className="small text-muted">This is the configured execution order, not a completion tracker. Current simulation phase is shown in the top bar.</p></section>:null}
         {!requestedSplit&&representativePreview?<RepresentativePreview preview={representativePreview}/>:null}
         {!requestedSplit&&representativePreview?<RepresentativeExhibitions preview={representativePreview} editions={representativeEvents}/>:null}
+        {!requestedSplit&&representativeHonors.length?<section className="rb-panel"><div className="rb-section-head"><h2>Representative honors history</h2><small>Completed exhibitions only</small></div><div className="table-responsive"><table className="table table-condensed"><thead><tr><th>Competition</th><th>Nation / region</th><th>Titles</th><th>Runner-up</th></tr></thead><tbody>{representativeHonors.map(r=><tr key={r.mode+':'+r.key}><td>{({national:'Nations Cup',regional:'Regional All-Stars',relay:'Regional relay'})[r.mode]}</td><td>{r.name}</td><td>{r.titles}</td><td>{r.runnerUp}</td></tr>)}</tbody></table></div><p className="small text-muted">Separate medal tables by event type. Relay championships belong to the region, not any single club.</p></section>:null}
         <CompetitionStatistics/>
         <CompetitionReputation/>
         <p><a href={helpers.leagueUrl(['event_history'])}>View all historical events and prizes ↗</a></p>
