@@ -1,4 +1,5 @@
 // A transient, result-based play target. Never persisted or retargeted during a run.
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
 import Live from '../../../editor/live-tournament.js';
 import Studio from '../../../editor/engine.js';
 import {nextRegularPhase} from './modularLifecycle.mjs';
@@ -20,6 +21,8 @@ export async function createTarget(g,idb,mode){
  if(!['series','competition','mainEvent'].includes(mode)||![g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase))return null;
  const base={lid:g.lid,year:g.season,split:g.seasonSplit,phase:g.phase,mode};
  if(mode==='mainEvent'){const event=upcomingMainEvent(g);return event?{...base,kind:'studio-main',competitionId:Live.identity(event),label:'Until '+event.name}:null;}
+ const representative=RepresentativeEvents.activeModular(g);
+ if(representative)return mode==='competition'?{...base,kind:'representative',edition:representative.id,label:representative.name}:null;
  const cup=selectCup(g);
  if(cup){const match=selectSeries(g,cup);if(mode==='series'&&!match)return null;
  return {...base,kind:'studio',edition:Live.editionKey(cup),...(mode==='series'?{seriesId:match.id}:{}),label:mode==='series'?`Current series — ${cup.name}`:`${cup.name}`};}
@@ -32,6 +35,7 @@ export async function createTarget(g,idb,mode){
 export async function targetReached(g,idb,target){
  if(!target)return false;
  if(g.lid!==target.lid||g.season!==target.year||g.seasonSplit!==target.split||g.phase!==target.phase)return true;
+ if(target.kind==='representative')return !RepresentativeEvents.activeModular(g)||RepresentativeEvents.activeModular(g).id!==target.edition;
  if(target.kind==='studio-main')return activeCups(g).some(c=>Live.identity(c)===target.competitionId);
  if(target.kind==='studio'){
  const cup=activeCups(g).find(c=>Live.editionKey(c)===target.edition);
