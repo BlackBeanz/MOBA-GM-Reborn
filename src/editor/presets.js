@@ -300,7 +300,7 @@ function circuitPreset(x){
  const q=make(x.base),p=q.profiles[0];q.version=22;q.name=x.name;p.name=x.name;p.id=x.id;
  if(!x.edition){p.winterDraft.nationsCup={count:16,fallbackCounts:[8,4]};return E.assertPlayable(q);}
  const base=JSON.parse(JSON.stringify(p));
- const sources=x.edition==='ewc-2025'?[{scope:'prior',sourceId:'msi',currentYear:true,take:4},{scope:'prior',sourceId:'msi',currentYear:true,skip:4,take:6},{scope:'conference',conference:2,division:2,take:1},{scope:'conference',conference:3,division:3,take:1}]:x.sources.flatMap((take,cid)=>take?[{scope:'conference',conference:cid,division:cid,take}]:[]);
+ const sources=x.edition==='ewc-2025'?[{scope:'prior',sourceId:'msi',currentYear:true,take:4},{scope:'prior',sourceId:'msi',currentYear:true,overall:true,skip:4,take:6},{scope:'conference',conference:2,division:2,take:1},{scope:'conference',conference:3,division:3,take:1}]:x.sources.flatMap((take,cid)=>take?[{scope:'conference',conference:cid,division:cid,take}]:[]);
  const config=H.make(x.edition,{sources});
  insert(p,x.after,x.edition,config);
  // The reconstructed edition is intentionally not repeated in future seasons.
