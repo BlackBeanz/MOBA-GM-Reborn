@@ -171,6 +171,7 @@ test('unified history includes scheduled and manual representative editions with
  const rows=Honors.eventRows([world,world,relay,skipped]);
  A.equal(rows.length,3);const w=rows.find(r=>r.editionId===world.id);A.equal(w.split,'Winter');A.equal(w.entrants,4);A.ok(w.championName);A.equal(w.champion,undefined);A.equal(w.prizes,undefined);
  A.equal(rows.find(r=>r.editionId===relay.id).split,'Unscheduled');A.equal(rows.find(r=>r.editionId===skipped.id).status,'Not held');
+ const medals=Honors.medalTable([e,world]);A.equal(medals.length,4);A.equal(medals.filter(r=>r.scope==='scheduled').length,2);A.equal(medals.filter(r=>r.scope==='exhibition').length,2);
  A.equal(H.eventRows([],[],[],rows).length,3);A.equal(H.eventRows([],[],[],rows).filter(r=>r.kind==='representative').length,3);
 });
 test('historical presets schedule one representative edition only in starting year',async()=>{
