@@ -109,6 +109,8 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid', genPage('leagueDashboard'));
     page('/l/:lid/studio_competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
     page('/l/:lid/winter_championships', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({split:'Winter'})}));
+    page('/l/:lid/representative_competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({representative:true})}));
+    page('/l/:lid/representative_competitions/:edition', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({representative:true,representativeEdition:ctx.params.edition})}));
     page('/l/:lid/competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
     page('/l/:lid/competitions/:edition', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({edition:ctx.params.edition})}));
     const eventHistoryPage = (split) => initView({id:'eventHistory',inLeague:true,Component:EventHistory,get:ctx=>({year:ctx.params.season,split:split||ctx.params.split})});
