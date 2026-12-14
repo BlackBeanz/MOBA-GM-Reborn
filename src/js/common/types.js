@@ -329,6 +329,7 @@ export type GameAttributeKey = (
     'studioProject' |
     'studioWinterCheckpoint' |
     'studioTournament' |
+    'studioRepresentativeEvents' |
     'studioTournamentPeers' |
     'studioTournamentHistory' |
     'studioCompetitionArchive' |
