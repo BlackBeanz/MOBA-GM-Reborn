@@ -21,7 +21,7 @@ export async function advanceRepresentative(event,draft){
 export async function startRepresentative(g,idb,mode,count,regions){
  const [clubs,players,champions,patch]=await Promise.all([idb.cache.teams.getAll(),idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),idb.cache.champions.getAll(),idb.cache.championPatch.getAll()]);
  let entrants=clubs;
- if(mode==='relay'){
+ if(['relay','relay2017'].includes(mode)){
   const suffix=['Winter','Spring','Summer'].includes(g.seasonSplit)?g.seasonSplit:'Summer';
   entrants=await Promise.all(clubs.map(async c=>{if(!regions?.includes(c.cid))return c;const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',c.tid+','+g.season);const w=row?.['won'+suffix]??row?.won??0,l=row?.['lost'+suffix]??row?.lost??0;return {...c,winp:w+l?w/(w+l):0};}));
  }
