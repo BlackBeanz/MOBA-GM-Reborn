@@ -1111,8 +1111,10 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         // Count one completed playing season, not roster tenure or duplicate split rows.
         if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2,policyEras)) update=true;
 
-        if (g.retirementPlayers && Math.random() < (v3?Talent.retirement(p,g.season,p.studioCareer):retirementProbability(age,pot,injRes))) {
-            player.retire(p,playerStats,conditions);
+        const retirementAssessment=v3?Talent.retirementAssessment(p,g.season,p.studioCareer):null;
+         if (g.retirementPlayers && Math.random() < (v3?retirementAssessment.probability:retirementProbability(age,pot,injRes))) {
+             if(retirementAssessment)p.studioRetirement={version:1,year:g.season,...retirementAssessment};
+             player.retire(p,playerStats,conditions);
             update=true;
         }
 
