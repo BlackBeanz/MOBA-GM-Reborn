@@ -140,3 +140,26 @@ test('2013 Shanghai region order and SEA bye are preserved without changing club
  A.equal(next.state.history[0].rounds.flatMap(r=>r.matches).length,6);A.equal(E.publicView(next).champion,0);
  A.throws(()=>E.create({...f,mode:'allstar2013',regions:[0,1,2,3,3]}),/five distinct regions/);
 });
+
+test('scheduled fictional World Cup runs actual V3 games, chooses explicit smaller field, and is idempotent',async()=>{
+ const {runScheduledWorldCup}=await import('../src/js/worker/core/representativeMatches.mjs'),f=fixture(4),before=JSON.stringify(f);
+ const g={season:2030,seasonSplit:'Winter',studioProject:{matchEngineVersion:3},studioRepresentativeEvents:[]};
+ const idb={cache:{teams:{getAll:async()=>f.clubs},players:{indexGetAll:async()=>f.players},champions:{getAll:async()=>f.champions},championPatch:{getAll:async()=>f.patch}}};
+ let writes=0;const league={setGameAttributes:async a=>{writes++;A.deepEqual(Object.keys(a),['studioRepresentativeEvents']);Object.assign(g,a);}};
+ const e=await runScheduledWorldCup(g,idb,league,draftOrder(),{count:16,fallbackCounts:[8,4]});
+ A.equal(e.state.finished,true);A.equal(e.scheduled,true);A.equal(e.id,'world-cup-2030');A.equal(e.squads.length,4);A.equal(e.requestedCount,16);A.equal(writes,1);
+ A.deepEqual(await runScheduledWorldCup(g,idb,league,draftOrder(),{count:16,fallbackCounts:[8,4]}),e);A.equal(writes,1);A.equal(JSON.stringify(f),before);
+ g.season=2031;const skipped=await runScheduledWorldCup(g,idb,league,draftOrder(),{count:16,fallbackCounts:[]});
+ A.ok(skipped.skippedReason);A.equal(E.publicView(skipped).finished,true);A.equal(E.publicView(skipped).champion,null);A.equal(Honors.summarize(skipped).podium.length,0);
+});
+test('fictional World Cup option replaces only Winter club invitational and preserves domestic calendar',async()=>{
+ const Engine=require('../src/editor/engine.js'),P=require('../src/editor/presets.js'),{compileModularSeason}=await import('../src/js/worker/core/modularLifecycle.mjs');
+ const p=P.make('worlds-2019'),teams=P.sampleTeams('worlds-2019');p.version=22;p.yearDriven=true;p.winterRuntime=true;p.modularOnly=true;p.matchEngineVersion=3;p.profiles[0].winterDraft=Engine.makeWinterDraft(teams);
+ const normal=Engine.competitionSchedule(p,2026,6,'Winter'),spring=Engine.competitionSchedule(p,2026,6,'Spring');
+ p.profiles[0].winterDraft.nationsCup={count:16,fallbackCounts:[8,4]};
+ Engine.assertPlayable(p);
+ const changed=Engine.competitionSchedule(p,2026,6,'Winter');A.deepEqual(changed.post,normal.pre);A.deepEqual(changed.pre,[]);A.deepEqual(Engine.competitionSchedule(p,2026,6,'Spring'),spring);
+ const compiled=compileModularSeason(p,2026,6,teams);A.equal(compiled.events.filter(e=>e.kind==='representative-competition').length,1);
+ A.ok(compiled.events.findIndex(e=>e.id==='nations-world-cup')<compiled.events.findIndex(e=>e.id==='winter-break'));
+ p.profiles[0].winterDraft.nationsCup.fallbackCounts=[16];A.throws(()=>Engine.assertPlayable(p),/smaller fallback/);
+});
