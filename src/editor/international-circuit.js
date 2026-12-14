@@ -1,6 +1,7 @@
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./live-tournament.js'));else root.StudioInternationalCircuit=factory(root.StudioEngine,root.StudioLiveTournament);})(typeof globalThis!=='undefined'?globalThis:this,function(E,L){
 'use strict';
 // Portable club-event templates. Historical inspiration, not a claim of edition-exact reconstruction.
-const E=require('./engine.js'),L=require('./live-tournament.js');
+
 const copy=v=>JSON.parse(JSON.stringify(v));
 const catalog={
  'ipl':{name:'IPL-style Invitational',size:16,prestige:4,prizes:[100000,50000,25000,15000],period:'post-Summer',kind:'club'},
@@ -51,4 +52,5 @@ function insert(project,profileId,afterId,config){
  p.edges=p.edges.filter(e=>e!==edge).concat({from:afterId,to:id},{from:id,to:edge.to});
  E.assertProject(next);return next;
 }
-module.exports={catalog,make,insert,knockout};
+return {catalog,make,insert,knockout};
+});
