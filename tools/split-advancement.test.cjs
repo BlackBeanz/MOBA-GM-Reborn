@@ -7,7 +7,7 @@ test('actual manual RPC actions use split-aware guards including Spring in phase
  let days=17,locked=false;
  const src=fs.readFileSync('src/js/worker/api/actions.js','utf8');
  const body=src.slice(src.indexOf('const finishRegularSplit ='),src.indexOf('const toolsMenu =')).replaceAll('conditions: Conditions','conditions');
- const args={...M,g,lock:{get:()=>locked},updateStatus:async()=>{},season:{getDaysLeftSchedule:async()=>days},game:{play:async(...a)=>calls.push(a)},phase:{newPhase:async p=>calls.push(['phase',p])},idb:{cache:{msiSeries:{get:async()=>{throw Error('native MSI read');}},playoffSeries:{get:async()=>{throw Error('native playoffs read');}}}}};
+ const args={RepresentativeEvents:require('../src/js/common/representativeEvents.cjs'),...M,g,lock:{get:()=>locked},updateStatus:async()=>{},season:{getDaysLeftSchedule:async()=>days},game:{play:async(...a)=>calls.push(a)},phase:{newPhase:async p=>calls.push(['phase',p])},idb:{cache:{msiSeries:{get:async()=>{throw Error('native MSI read');}},playoffSeries:{get:async()=>{throw Error('native playoffs read');}}}}};
  const menu=new Function(...Object.keys(args),body+'\nreturn playMenu;')(...Object.values(args));
  for(const [split,p] of [['Winter',1],['Spring',5],['Summer',5]]){
   g.phase=p;g.seasonSplit=split;
@@ -29,7 +29,7 @@ test('menu exposes matching split-aware RPC and actual event name',async()=>{
  const g={PHASE,phase:5,gameType:6,season:2025,seasonSplit:'Spring',bothSplits:true,GMCoachType:0,studioProject:P.make('winter-circuit')};let options=[];
  const src=fs.readFileSync('src/js/worker/util/updatePlayMenu.js','utf8');
  const body=src.slice(src.indexOf('const updatePlayMenu ='),src.indexOf('export default updatePlayMenu')).replace(/const allOptions: [\s\S]*? = \{/,'const allOptions = {');
- const args={...M,g,helpers:{leagueUrl:x=>x.join('/')},lock:{get:()=>false,unreadMessage:async()=>false,negotiationInProgress:async()=>false},local:{autoPlaySeasons:0},toUI:a=>{options=a[2].options;}};
+ const args={RepresentativeEvents:require('../src/js/common/representativeEvents.cjs'),...M,g,helpers:{leagueUrl:x=>x.join('/')},lock:{get:()=>false,unreadMessage:async()=>false,negotiationInProgress:async()=>false},local:{autoPlaySeasons:0},toUI:a=>{options=a[2].options;}};
  const run=new Function(...Object.keys(args),body+'\nreturn updatePlayMenu;')(...Object.values(args));
  // The source has a test-runtime bypass for browser workers. Shadow the global.
  await run();
