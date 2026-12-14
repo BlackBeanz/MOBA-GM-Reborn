@@ -1,6 +1,7 @@
 'use strict';
 // Standalone exhibitions. All team/game IDs below are edition-local, never database IDs.
 const T=require('../../editor/tournament.js'),C=require('../../editor/international-circuit.js'),R=require('./representativeSelection.cjs');
+const Career=require('./headCoachCareer.cjs');
 const Relay=require('./regionalRelay.cjs');
 const Identity=require('./representativeIdentity.cjs');
 const Abilities=require('./esportsAttributes.cjs'),Playstyle=require('./playerPlaystyle.cjs');
@@ -17,7 +18,7 @@ function plan(n){
  return {version:1,stages};
 }
 function allStar2013Plan(){const m=(id,name,a,b)=>({id:'m'+id,name,a,b,bestOf:3});return {version:1,stages:[{type:'graph',bestOf:3,advance:1,graph:{version:1,name:'Shanghai 2013',entrants:5,final:'m6',schedule:'ready',matches:[m(1,'Opening A','seed:1','seed:2'),m(2,'Opening B','seed:3','seed:4'),m(3,'Last chance','loss:m1','loss:m2'),m(4,'Semifinal A','win:m1','seed:5'),m(5,'Semifinal B','win:m2','win:m3'),m(6,'Grand final','win:m4','win:m5')]}}]};}
-function create({year,mode,count,players,clubs,conferences=[],divisions=[],regions,champions,patch,tuning}){
+function create({year,mode,count,players,clubs,conferences=[],divisions=[],regions,champions,patch,tuning,coaches=[]}){
  const editionMode=mode,variant=mode==='relay2017'?'rift-rivals-2017':mode==='allstar2013'?'all-star-2013':null;
  if(variant==='rift-rivals-2017')mode='relay';if(variant==='all-star-2013')mode='regional';
  if(!Number.isInteger(year)||year<1900||year>9999)throw Error('Invalid exhibition year.');
@@ -30,6 +31,7 @@ function create({year,mode,count,players,clubs,conferences=[],divisions=[],regio
  if(!relay&&eligible.length<count)throw Error('Only '+eligible.length+' complete representative teams available; choose a smaller field.');
  const byPid=new Map(players.map(p=>[p.pid,p])),names=new Map(conferences.map(c=>[String(c.cid),c.name])),clubNames=new Map(clubs.map(c=>[c.tid,c.region||c.name||c.abbrev]));
  const squads=relay?relay.squads:eligible.slice(0,count).map((e,i)=>({tid:i,key:e.key,name:mode==='regional'?names.get(e.key)||'Region '+e.key:e.key,players:e.starters.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid})),reserves:e.reserves.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid}))}));
+ if(mode==='national')for(const s of squads)s.coach=Career.representativeCoach(coaches,{mode,key:s.key,year});
  if(!relay)for(const s of squads)s.identity=Identity.identity(mode,s.name,mode==='regional'?(conferences.find(c=>String(c.cid)===s.key)?.abbrev||s.key):s.key);
  if(relay)for(const side of relay.sides)side.identity=Identity.identity('regional',side.name,conferences.find(c=>c.cid===side.cid)?.abbrev||side.cid);
  const entrants=squads.map(({tid,key,name})=>({tid,key,name,abbrev:name}));
