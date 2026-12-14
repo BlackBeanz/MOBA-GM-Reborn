@@ -52,6 +52,8 @@ function recordWave(event,results){
 }
 function publicView(event){
  const {lineup,champions,patch,tuning,state,...rest}=event;
- return copy({...rest,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
+ const groupStage=state.history.find(h=>h.type==='roundRobin')||(state.plan.stages[state.stageIndex].type==='roundRobin'?state.stage:null);
+ const groups=groupStage?(groupStage.groups||[]).map((ids,i)=>({name:'Group '+String.fromCharCode(65+i),rows:T.rank({...groupStage,records:groupStage.groupRecords||groupStage.records},ids).map(({tid,w,l,gw,gl})=>({tid,w,l,gw,gl}))})):[];
+ return copy({...rest,groups,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
 }
 module.exports={plan,create,pending,seed,recordWave,publicView};
