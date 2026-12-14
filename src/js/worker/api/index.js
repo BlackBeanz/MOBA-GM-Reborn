@@ -1194,7 +1194,7 @@ const representativeAction=async({action,mode,count,id,regions}={})=>{
         const entries=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[];
         let next,event;
         if(action==='start'){
-            if(!['national','regional','relay'].includes(mode))throw Error('Invalid representative mode.');
+            if(!['national','regional','relay','relay2017','allstar2013'].includes(mode))throw Error('Invalid representative mode.');
             if(entries.some(e=>!e.state.finished))throw Error('Finish the current representative exhibition first.');
             if(entries.some(e=>e.id===mode+'-'+g.season))throw Error('This edition already exists.');
             event=await startRepresentative(g,idb,mode,count,regions);next=entries.concat(event);
