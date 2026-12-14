@@ -69,6 +69,8 @@ async function build() {
         await fs.mkdir(flagTarget,{recursive:true});
         await fs.cp(path.join(flagPackage,'flags','4x3'),flagTarget,{recursive:true});
         await fs.copyFile(path.join(flagPackage,'LICENSE'),path.join(flagTarget,'LICENSE.txt'));
+        const flagIdentity=require('../src/js/common/representativeIdentity.cjs');
+        for(const [name] of Object.entries(flagIdentity.countries)){const code=flagIdentity.identity('national',name).flag;if(code)await fs.access(path.join(flagTarget,code+'.svg'));}
         // Package the independently developed Studio; use authoritative editor runtime modules.
         const studio=path.join(stage,'studio');
         await fs.cp(path.join(root,'experiments/reborn-studio/dist'),studio,{recursive:true});
