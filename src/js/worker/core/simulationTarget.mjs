@@ -6,7 +6,7 @@ import {nextRegularPhase} from './modularLifecycle.mjs';
 // Keep the menu and RPC admission on the same split-aware predicates.
 export function regularAdvance(g){return nextRegularPhase(g)!==null;}
 export function splitCompetitionAdvance(g){return g.studioProject?.modularOnly===true&&[g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase);}
-export function upcomingMainEvent(g){if(!splitCompetitionAdvance(g))return null;const cups=activeCups(g);if(!cups.length||cups.some(c=>c.position!=='pre'))return null;const rules=Studio.competitionSchedule(g.studioProject,g.season,g.gameType,g.seasonSplit);return rules.replaceNative?rules.post[0]||null:null;}
+export function upcomingMainEvent(g){if(!splitCompetitionAdvance(g))return null;const cups=activeCups(g);if(!cups.length)return null;if(g.seasonSplit==='Winter'&&Studio.select(g.studioProject,g.season,g.gameType)?.winterDraft?.nationsCup&&!g.studioRepresentativeEvents?.some(e=>e.id==='world-cup-'+g.season))return {competitionId:'nations-world-cup',name:'Nations World Cup'};if(cups.some(c=>c.position!=='pre'))return null;const rules=Studio.competitionSchedule(g.studioProject,g.season,g.gameType,g.seasonSplit);return rules.replaceNative?rules.post[0]||null:null;}
 export function activeCups(g){
  if (![g.PHASE.MSI,g.PHASE.PLAYOFFS].includes(g.phase)) return [];
  return [g.studioTournament,...(g.studioTournamentPeers||[])].filter(c=>c?.state&&!c.state.finished&&!c.nativeStarted&&c.year===g.season&&c.split===g.seasonSplit);
@@ -36,7 +36,7 @@ export async function targetReached(g,idb,target){
  if(!target)return false;
  if(g.lid!==target.lid||g.season!==target.year||g.seasonSplit!==target.split||g.phase!==target.phase)return true;
  if(target.kind==='representative')return !RepresentativeEvents.activeModular(g)||RepresentativeEvents.activeModular(g).id!==target.edition;
- if(target.kind==='studio-main')return activeCups(g).some(c=>Live.identity(c)===target.competitionId);
+ if(target.kind==='studio-main')return target.competitionId==='nations-world-cup'?!!g.studioRepresentativeEvents?.some(e=>e.id==='world-cup-'+g.season):activeCups(g).some(c=>Live.identity(c)===target.competitionId);
  if(target.kind==='studio'){
  const cup=activeCups(g).find(c=>Live.editionKey(c)===target.edition);
  return !cup||(target.mode==='series'&&!cup.state.stage.current.some(m=>m.id===target.seriesId&&m.winner===null));
