@@ -51,4 +51,4 @@ function insert(project,profileId,afterId,config){
  p.edges=p.edges.filter(e=>e!==edge).concat({from:afterId,to:id},{from:id,to:edge.to});
  E.assertProject(next);return next;
 }
-module.exports={catalog,make,insert};
+module.exports={catalog,make,insert,knockout};
