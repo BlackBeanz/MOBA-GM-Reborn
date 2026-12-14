@@ -29,3 +29,11 @@ test('legacy, free-agent, prospect and retired profile paths render safely',()=>
  const prospect=renderProfile({matchEngineVersion:3},{showContract:false,player:{tid:-2}});assert.match(prospect,/Scouting profile/);assert.doesNotMatch(prospect,/Asking for/);
  const retired=renderProfile({matchEngineVersion:3},{retired:true,showContract:false,player:{tid:-3}});assert.doesNotMatch(retired,/Playstyle &amp; role familiarity/);assert.match(retired,/Career history/);
 });
+
+test('representative player history renders local flag and historical team color',()=>{
+ const I=require('../src/js/common/representativeIdentity.cjs'),identity=I.identity('national','Korea');
+ const totals=Object.fromEntries(['national','regional','relay'].map(mode=>[mode,{games:0,selections:0,gold:0,silver:0,regionalTitles:0}]));
+ totals.national={games:3,selections:1,gold:1,silver:0};
+ const html=renderProfile({matchEngineVersion:3},{representativeCareer:{totals,rows:[{edition:'world-cup-2026',year:2026,event:'Nations World Cup',mode:'national',scheduled:true,team:'Korea',key:'Korea',identity,club:'Test Club',games:3,wins:3,kills:9,deaths:1,assists:12,honor:'Gold',finished:true}]}});
+ assert.match(html,/International representative career/);assert.match(html,/\/img\/flags\/kr\.svg/);assert.match(html,/representative_competitions\/world-cup-2026/);assert.match(html,/Gold/);
+});
