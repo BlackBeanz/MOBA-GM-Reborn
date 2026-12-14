@@ -10,6 +10,9 @@ function renderProfile(project,props={}){
  const stub=()=>null,components={DataTable:stub,NewWindowLink:stub,PlayerPicture:stub,SafeHtml:stub,SkillsBlock:stub,WatchBlock:stub};
  const workspace={WorkspaceHeader:({title,actions})=>element('header',null,title,actions),Metric:({label,value})=>element('div',null,label,': ',value)};
  const dependencies={'../../common':{g,helpers},'../components':components,'../util':{getCols:(...titles)=>titles.map(title=>({title})),setTitle:()=>{},toWorker:()=>{}},'../components/UnifiedPlayerHistory':()=>element('section',null,'Career history'),'../components/ManagementWorkspace':workspace};
+ const markFile=path.resolve(__dirname,'../src/js/ui/components/RepresentativeTeam.js'),markMod={exports:{}};
+ new Function('require','module','exports',transformSync(fs.readFileSync(markFile,'utf8'),{loader:'jsx',format:'cjs',target:'es2020'}).code)(createRequire(markFile),markMod,markMod.exports);
+ dependencies['../components/RepresentativeTeam']=markMod.exports;
  const mod={exports:{}};
  new Function('require','module','exports',code)(id=>Object.hasOwn(dependencies,id)?dependencies[id]:load(id),mod,mod.exports);
  const A=load('../../common/esportsAttributes.cjs'),P=load('../../common/playerPlaystyle.cjs');
