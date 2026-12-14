@@ -1,0 +1,51 @@
+name: International circuit private test build
+on:
+  push:
+    branches: ['release/international-circuit-test']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: international-circuit-test-package
+  cancel-in-progress: true
+jobs:
+  package:
+    if: github.ref == 'refs/heads/release/international-circuit-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-fund --no-audit
+          else
+            npm install --legacy-peer-deps --no-fund --no-audit
+          fi
+          node tools/check-setup.cjs stamp
+      - name: Test and compile
+        run: |
+          npm test
+          npm run build
+          REBORN_STUDIO_RUNTIME="$PWD/build/studio/runtime" node experiments/reborn-studio/tests/compatibility.cjs .
+          node tools/check-setup.cjs build
+      - name: Package verified host-ready ZIP
+        run: |
+          python3 tools/package-public-test.py
+          find dist -name '*-web.zip' -exec cp '{}' MOBA-GM-Reborn-international-test-web.zip \;
+          unzip -tq MOBA-GM-Reborn-international-test-web.zip
+          sha256sum MOBA-GM-Reborn-international-test-web.zip > MOBA-GM-Reborn-international-test-web.zip.sha256
+      - name: Deliver private prerelease asset without Actions artifact storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PRIVATE
+          tag="international-test-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "International circuit web test ($tag)" --notes "Private experimental web-ready build. Tests, Studio compatibility and archive validation passed. Not merged into main."
+          fi
+          gh release upload "$tag" MOBA-GM-Reborn-international-test-web.zip MOBA-GM-Reborn-international-test-web.zip.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets
