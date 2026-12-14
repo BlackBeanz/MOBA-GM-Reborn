@@ -60,4 +60,5 @@ function medalTable(events){
  for(const e of editions(events))for(const p of e.podium){const key=e.mode+':'+p.key;const r=rows.get(key)||{mode:e.mode,key:p.key,name:p.name,titles:0,runnerUp:0};if(['Gold','Regional champion'].includes(p.honor))r.titles++;else r.runnerUp++;rows.set(key,r);}
  return [...rows.values()].sort((a,b)=>a.mode.localeCompare(b.mode)||b.titles-a.titles||b.runnerUp-a.runnerUp||a.name.localeCompare(b.name));
 }
-module.exports={summarize,editions,career,medalTable};
+function notablePlayerIds(events){return new Set(editions(events).flatMap(e=>e.players.filter(p=>p.games>0).map(p=>p.pid)));}
+module.exports={summarize,editions,career,medalTable,notablePlayerIds};
