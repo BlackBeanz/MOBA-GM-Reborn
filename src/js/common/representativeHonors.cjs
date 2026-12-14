@@ -49,6 +49,20 @@ function summarize(event){
  }
  return {id:event.id,year:event.year,mode:event.mode,name:event.name,scheduled:event.scheduled===true,finished,podium,players:[...players.values()],games:seen.size};
 }
+// Edition-local individual awards derived only from completed, validated match evidence.
+function individualAwards(event){
+ const e=summarize(event);if(!e?.finished||!e.podium.length||!['national','regional'].includes(e.mode))return [];
+ const roles=['TOP','JGL','MID','ADC','SUP'],pool=e.players.filter(p=>p.games>=2&&roles.includes(p.role));
+ const totals=new Map();for(const p of e.players){if(!roles.includes(p.role)||p.games<=0)continue;const t=totals.get(p.role)||{games:0,kills:0,deaths:0,assists:0};for(const k of Object.keys(t))t[k]+=p[k];totals.set(p.role,t);}
+ const quality=p=>{const t=totals.get(p.role),n=t.games-p.games;if(n<2)return null;
+  const rate=(k)=>(t[k]-p[k])/n,own=(k)=>p[k]/p.games,clamp=x=>Math.max(-1,Math.min(1,x));
+  const combat= Math.log((own('kills')+own('assists')+1)/(own('deaths')+1))-Math.log((rate('kills')+rate('assists')+1)/(rate('deaths')+1));
+  return 50+30*p.games/(p.games+5)*(.75*clamp(combat)+.25*clamp(Math.log(1+own('kills')+own('assists'))-Math.log(1+rate('kills')+rate('assists'))))+5*(p.wins/p.games-.5);
+ };
+ const ranked=pool.map(p=>({...p,score:quality(p)})).filter(p=>p.score!==null).sort((a,b)=>b.score-a.score||b.games-a.games||a.pid-b.pid);
+ const award=(p,type)=>({type,pid:p.pid,name:p.name,role:p.role,team:p.team,score:Math.round(p.score*100)/100});
+ return ranked.length?[award(ranked[0],'Tournament MVP'),...roles.flatMap(role=>{const p=ranked.find(p=>p.role===role);return p?[award(p,'All-Tournament Team')]:[];})]:[];
+}
 function editions(events){
  const out=[],seen=new Set();for(const e of Array.isArray(events)?events:[]){if(seen.has(e?.id))continue;const s=summarize(e);if(s){seen.add(s.id);out.push(s);}}
  return out.sort((a,b)=>b.year-a.year||a.id.localeCompare(b.id));
@@ -75,4 +89,4 @@ function eventRows(events){
  }
  return out;
 }
-module.exports={summarize,editions,career,medalTable,notablePlayerIds,eventRows};
+module.exports={individualAwards,summarize,editions,career,medalTable,notablePlayerIds,eventRows};
