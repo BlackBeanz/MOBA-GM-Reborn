@@ -234,3 +234,20 @@ test('world cup stage uses normal simulation controls and flag assets, not phase
  const game=fs.readFileSync('src/js/worker/core/game.js','utf8'),phase=fs.readFileSync('src/js/worker/core/phase.js','utf8'),menu=fs.readFileSync('src/js/worker/util/updatePlayMenu.js','utf8'),ui=fs.readFileSync('src/js/ui/components/RepresentativeTeam.js','utf8'),build=fs.readFileSync('tools/build-reborn.cjs','utf8');
  A.match(game,/advanceModularWorldCup\(g,idb,league,draft\)/);A.doesNotMatch(phase,/await runScheduledWorldCup\(/);A.match(phase,/Finish the scheduled modular Nations World Cup/);A.match(menu,/Next World Cup matchday/);A.match(ui,/\/img\/flags\//);A.match(build,/flagPackage,'flags','4x3'/);
 });
+
+test('normal Play loop advances World Cup only, pauses and resumes before Spring',async()=>{
+ const M=await import('../src/js/worker/core/representativeMatches.mjs'),Target=await import('../src/js/worker/core/simulationTarget.mjs'),P=require('../src/editor/presets.js'),f=fixture(4);
+ const g={lid:1,season:2026,seasonSplit:'Winter',gameType:6,phase:3,PHASE:{MSI:3,PLAYOFFS:6,MIDSEASON:4},studioProject:P.make('nations-circuit'),studioRepresentativeEvents:[]};
+ const idb={cache:{teams:{getAll:async()=>f.clubs},players:{indexGetAll:async()=>f.players},champions:{getAll:async()=>f.champions},championPatch:{getAll:async()=>f.patch},flush:async()=>{}}};
+ const league={setGameAttributes:async a=>Object.assign(g,JSON.parse(JSON.stringify(a)))};
+ A.equal(await M.beginModularWorldCup(g,idb,league),false);
+ let locked=false,stopped=false,status='',errors=[],transitions=0;
+ const bad=()=>{throw Error('Club result or roster path entered');};
+ const args={...Target,RepresentativeEvents:E,advanceModularWorldCup:M.advanceModularWorldCup,nextRegularPhase:()=>null,g,idb,league,draft:draftOrder(),season:{getSchedule:async()=>[]},phase:{newPhase:async p=>{transitions++;g.phase=p;}},local:{autoPlaySeasons:0},lock:{get:k=>k==='gameSim'?locked:k==='stopGameSim'?stopped:false,set:(k,v)=>{if(k==='gameSim')locked=v;if(k==='stopGameSim')stopped=v;},canStartGames:async()=>{locked=true;return true;}},team:{checkRosterSizes:async()=>undefined},updateStatus:async s=>{status=s;},updatePlayMenu:async()=>{},updatePhase:async()=>{},toUI:async()=>{},logEvent:e=>errors.push(e),loadTeams:bad,writeGameStats:bad,writePlayerStats:bad,writeTeamStats:bad,performance,console:{error:(...e)=>errors.push(e.map(String).join(' ')),info:()=>{}},setTimeout:fn=>setImmediate(fn)};
+ const src=fs.readFileSync('src/js/worker/core/game.js','utf8'),body=src.slice(src.indexOf('async function play(numDays:'),src.lastIndexOf('export default')).replace('numDays: number, conditions: Conditions, start?: boolean = true, gidPlayByPlay?: number, target?: any','numDays, conditions, start = true, gidPlayByPlay, target');
+ const play=new Function(...Object.keys(args),body+'\nreturn play;')(...Object.values(args));
+ async function run(n,target){await play(n,{},true,undefined,target);for(let i=0;locked&&i<2000;i++)await new Promise(r=>setImmediate(r));A.equal(locked,false);A.deepEqual(errors,[]);A.equal(status,'Idle');}
+ await run(1);A.equal(g.phase,3);A.equal(transitions,0);A.equal(E.activeModular(g).matches.length,2);
+ g.studioRepresentativeEvents=JSON.parse(JSON.stringify(g.studioRepresentativeEvents));
+ await run(200,'competition');A.equal(g.phase,4);A.equal(transitions,1);A.equal(g.studioRepresentativeEvents[0].state.finished,true);A.equal(g.studioRepresentativeEvents.length,1);
+});
