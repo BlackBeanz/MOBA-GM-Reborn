@@ -64,4 +64,14 @@ function medalTable(events){
  return [...rows.values()].sort((a,b)=>a.mode.localeCompare(b.mode)||b.titles-a.titles||b.runnerUp-a.runnerUp||a.name.localeCompare(b.name));
 }
 function notablePlayerIds(events){return new Set(editions(events).flatMap(e=>e.players.filter(p=>p.games>0).map(p=>p.pid)));}
-module.exports={summarize,editions,career,medalTable,notablePlayerIds};
+// A unified history row deliberately carries names, not native club IDs.
+function eventRows(events){
+ const seen=new Set(),out=[];
+ for(const e of Array.isArray(events)?events:[]){
+  if(seen.has(e?.id))continue;const s=summarize(e);if(!s)continue;seen.add(s.id);
+  const split=['Winter','Spring','Summer'].includes(e.split)?e.split:e.scheduled&&e.id.startsWith('world-cup-')?'Winter':'Unscheduled';
+  out.push({key:'representative:'+e.id,editionId:e.id,year:e.year,split,kind:'representative',event:e.name,order:1000,championName:s.podium[0]?.name,runnerName:s.podium[1]?.name,games:s.games,clubs:e.mode==='relay'?e.squads.length:undefined,entrants:e.mode==='relay'?e.regions?.length:e.squads.length,status:e.skippedReason?'Not held':s.finished?'Completed':'In progress',skippedReason:e.skippedReason,available:true});
+ }
+ return out;
+}
+module.exports={summarize,editions,career,medalTable,notablePlayerIds,eventRows};
