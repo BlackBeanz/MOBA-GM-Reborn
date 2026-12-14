@@ -63,6 +63,12 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        // Bundle flags locally; no remote image requests are needed during a career.
+        const flagPackage=path.join(root,'node_modules','flag-icons');
+        const flagTarget=path.join(stage,'img','flags');
+        await fs.mkdir(flagTarget,{recursive:true});
+        await fs.cp(path.join(flagPackage,'flags','4x3'),flagTarget,{recursive:true});
+        await fs.copyFile(path.join(flagPackage,'LICENSE'),path.join(flagTarget,'LICENSE.txt'));
         // Package the independently developed Studio; use authoritative editor runtime modules.
         const studio=path.join(stage,'studio');
         await fs.cp(path.join(root,'experiments/reborn-studio/dist'),studio,{recursive:true});
