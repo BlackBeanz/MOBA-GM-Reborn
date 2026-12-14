@@ -6,7 +6,7 @@ const dist=path.join(__dirname,'../dist');
 const runtime=process.env.REBORN_STUDIO_RUNTIME||path.join(dist,'runtime');
 const ctx=vm.createContext({structuredClone});
 ctx.window=ctx;
-for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model']){
+for(const name of ['runtime/tournament','runtime/suite-model','runtime/ecosystem','runtime/live-tournament','runtime/engine','runtime/international-circuit','runtime/historical-international','runtime/presets','runtime/identity','runtime/roster-data','runtime/roster-model','runtime/database-compiler','model']){
   vm.runInContext(fs.readFileSync(name.startsWith('runtime/')?path.join(runtime,name.slice(8)+'.js'):path.join(dist,name+'.js'),'utf8'),ctx,{filename:name});
 }
 const run=s=>vm.runInContext(s,ctx);
