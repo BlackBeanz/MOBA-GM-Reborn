@@ -163,3 +163,40 @@ test('fictional World Cup option replaces only Winter club invitational and pres
  A.ok(compiled.events.findIndex(e=>e.id==='nations-world-cup')<compiled.events.findIndex(e=>e.id==='winter-break'));
  p.profiles[0].winterDraft.nationsCup.fallbackCounts=[16];A.throws(()=>Engine.assertPlayable(p),/smaller fallback/);
 });
+
+test('unified history includes scheduled and manual representative editions without native club IDs',()=>{
+ const H=require('../src/js/ui/components/unifiedHistory.cjs'),e=completeNational(),relay=E.create(relayFixture());
+ const world={...e,id:'world-cup-2030',name:'Nations World Cup',scheduled:true};
+ const skipped={version:1,id:'scheduled-relay2017-2030',year:2030,split:'Spring',mode:'relay',name:'Rift Rivals',scheduled:true,skippedReason:'Insufficient clubs',squads:[],matches:[],state:{finished:true}};
+ const rows=Honors.eventRows([world,world,relay,skipped]);
+ A.equal(rows.length,3);const w=rows.find(r=>r.editionId===world.id);A.equal(w.split,'Winter');A.equal(w.entrants,4);A.ok(w.championName);A.equal(w.champion,undefined);A.equal(w.prizes,undefined);
+ A.equal(rows.find(r=>r.editionId===relay.id).split,'Unscheduled');A.equal(rows.find(r=>r.editionId===skipped.id).status,'Not held');
+ A.equal(H.eventRows([],[],[],rows).length,3);A.equal(H.eventRows([],[],[],rows).filter(r=>r.kind==='representative').length,3);
+});
+test('historical presets schedule one representative edition only in starting year',async()=>{
+ const Engine=require('../src/editor/engine.js'),P=require('../src/editor/presets.js'),{compileModularSeason}=await import('../src/js/worker/core/modularLifecycle.mjs');
+ for(const [id,year,mode] of [['circuit-2013',2013,'allstar2013'],['circuit-2017',2017,'relay2017']]){
+  const p=P.make(id),teams=P.sampleTeams(id),events=compileModularSeason(p,year,6,teams).events;
+  const representative=events.filter(e=>e.kind==='representative-competition');A.equal(representative.length,1);A.equal(representative[0].id,mode);
+  A.ok(events.indexOf(representative[0])<events.findIndex(e=>e.id==='midseason'));
+  A.equal(compileModularSeason(p,year+1,6,teams).events.filter(e=>e.kind==='representative-competition').length,0);
+  p.profiles[0].representativeSchedule[0].regions[1]=p.profiles[0].representativeSchedule[0].regions[0];A.throws(()=>Engine.assertPlayable(p),/Invalid scheduled historical/);
+ }
+});
+test('scheduled historical representative events run real V3 matches exactly once and record eligibility cancellations',async()=>{
+ const {runScheduledRepresentative}=await import('../src/js/worker/core/representativeMatches.mjs');
+ const f=fixture(5),before=JSON.stringify(f);
+ const g={season:2013,seasonSplit:'Spring',studioProject:{matchEngineVersion:3},studioRepresentativeEvents:[],confs:[]};
+ const idb={cache:{teams:{getAll:async()=>f.clubs},players:{indexGetAll:async()=>f.players},champions:{getAll:async()=>f.champions},championPatch:{getAll:async()=>f.patch}}};
+ let writes=0;const league={setGameAttributes:async a=>{writes++;Object.assign(g,a);}};
+ const rule={mode:'allstar2013',split:'Spring',regions:[0,3,1,2,4]};
+ const e=await runScheduledRepresentative(g,idb,league,draftOrder(),rule);
+ A.equal(e.id,'scheduled-allstar2013-2013');A.equal(e.split,'Spring');A.equal(e.state.finished,true);A.ok(e.matches.length>=12);A.equal(writes,1);A.equal(JSON.stringify(f),before);
+ A.deepEqual(await runScheduledRepresentative(g,idb,league,draftOrder(),rule),e);A.equal(writes,1);
+ g.season=2014;const skipped=await runScheduledRepresentative(g,idb,league,draftOrder(),{...rule,regions:[0,3,1,2,999]});
+ A.ok(skipped.skippedReason);A.equal(E.publicView(skipped).finished,true);A.equal(Honors.eventRows([skipped])[0].status,'Not held');
+});
+test('representative navigation and winter history accept real edition links',()=>{
+ const nav=fs.readFileSync('src/js/ui/components/CompetitionNavigation.js','utf8'),routes=fs.readFileSync('src/js/ui/index.js','utf8'),view=fs.readFileSync('src/js/ui/views/StudioCompetitions.js','utf8'),history=fs.readFileSync('src/js/worker/views/eventHistory.js','utf8');
+ A.match(nav,/representative_competitions/);A.match(routes,/representative_competitions\/:edition/);A.match(view,/requestedRepresentative/);A.match(history,/\['Winter','Spring','Summer','Unscheduled'\]/);A.doesNotMatch(view,/<React.Fragment>/);
+});
