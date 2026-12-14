@@ -287,22 +287,27 @@ function dynamic2019(){
 // in the starting year only. Clubs are qualified from the actual roster topology.
 const circuitStarts=[
  {id:'circuit-2012',base:'worlds-2013',year:2012,edition:'ipl-2012',after:'summerPlayoffs',name:'2012 · IPL5 Circuit',sources:[2,4,4,4,2,0],label:'IPL5 after Worlds; later seasons use the base calendar.'},
+ {id:'circuit-2013',base:'worlds-2013',year:2013,representative:{mode:'allstar2013',split:'Spring',regions:[0,3,1,2,4]},name:'2013 · Shanghai All-Star Circuit',label:'Shanghai All-Stars after Spring; LMS slot represents the historical GPL region approximately.'},
  {id:'circuit-2014',base:'worlds-2014',year:2014,edition:'allstar-2014',after:'springPlayoffs',name:'2014 · All-Star Paris Circuit',sources:[1,1,1,1,1,0],label:'All-Star Paris after Spring championships.'},
  {id:'circuit-2016',base:'regional-gauntlets',year:2016,edition:'iem-2016',after:'springPlayoffs',name:'2016 · IEM Circuit',sources:[2,2,2,2,0,0],label:'IEM after Spring (calendar approximation; actual event was March).'},
+ {id:'circuit-2017',base:'worlds-2017',year:2017,representative:{mode:'relay2017',split:'Spring',regions:[0,1]},name:'2017 · Rift Rivals Circuit',label:'NA–EU Rift Rivals after MSI; other regional variants not yet scheduled.'},
  {id:'circuit-2024',base:'worlds-2023-rebuilt',year:2024,edition:'ewc-2024',after:'springPlayoffs',name:'2024 · EWC Circuit',sources:[2,2,2,2],label:'EWC after MSI; 2023 regional topology approximation.'},
  {id:'circuit-2025',base:'worlds-2025-rebuilt',year:2025,edition:'ewc-2025',after:'springPlayoffs',name:'2025 · EWC Circuit',label:'EWC after MSI: top four direct seeds, remaining six MSI clubs plus two additional clubs.'},
  {id:'circuit-2025-academy',base:'worlds-2025-rebuilt-academy',year:2025,edition:'ewc-2025',after:'springPlayoffs',name:'2025 · EWC + Academies',label:'EWC after MSI; linked development teams remain separate.'},
  {id:'nations-circuit',base:'winter-circuit',year:2025,name:'Fictional · Nations World Cup Circuit',label:'National World Cup replaces the Winter club invitational every season.'}
 ];
-for(const x of circuitStarts){const b=presets.find(p=>p.id===x.base);presets.push({...b,id:x.id,name:x.name,startYear:x.year,category:'experimental',tag:x.edition?'Historical format · alternate career':'Fictional · national teams',description:b.description+' '+x.label+' Entrants are simulated, not exact historical rosters.',calendar:x.edition?[...b.calendar.slice(0,-1),x.label,b.calendar.at(-1)]:b.calendar.map(v=>v.includes('First Stand')?'Nations World Cup · 16/8/4 nations':v)});}
+for(const x of circuitStarts){const b=presets.find(p=>p.id===x.base);presets.push({...b,id:x.id,name:x.name,startYear:x.year,category:'experimental',tag:x.edition||x.representative?'Historical format · alternate career':'Fictional · national teams',description:b.description+' '+x.label+' Entrants are simulated, not exact historical rosters.',calendar:x.edition||x.representative?[...b.calendar.slice(0,-1),x.label,b.calendar.at(-1)]:b.calendar.map(v=>v.includes('First Stand')?'Nations World Cup · 16/8/4 nations':v)});}
 function circuitPreset(x){
  const H=typeof module==='object'&&module.exports?require('./historical-international.js'):globalThis.StudioHistoricalInternational;
  const q=make(x.base),p=q.profiles[0];q.version=22;q.name=x.name;p.name=x.name;p.id=x.id;
- if(!x.edition){p.winterDraft.nationsCup={count:16,fallbackCounts:[8,4]};return E.assertPlayable(q);}
+ if(!x.edition&&!x.representative){p.winterDraft.nationsCup={count:16,fallbackCounts:[8,4]};return E.assertPlayable(q);}
  const base=JSON.parse(JSON.stringify(p));
+ if(x.representative)p.representativeSchedule=[JSON.parse(JSON.stringify(x.representative))];
+ else {
  const sources=x.edition==='ewc-2025'?[{scope:'prior',sourceId:'msi',currentYear:true,take:4},{scope:'prior',sourceId:'msi',currentYear:true,overall:true,skip:4,take:6},{scope:'conference',conference:2,division:2,take:1},{scope:'conference',conference:3,division:3,take:1}]:x.sources.flatMap((take,cid)=>take?[{scope:'conference',conference:cid,division:cid,take}]:[]);
  const config=H.make(x.edition,{sources});
  insert(p,x.after,x.edition,config);
+ }
  // The reconstructed edition is intentionally not repeated in future seasons.
  p.from=x.year;p.to=x.year;base.from=x.year+1;base.to=9999;base.id=x.id+'-continuation';base.name=x.name+' · continuation';q.profiles=[p,base];q.yearDriven=true;
  E.compileProfile(p).chain.forEach((n,i)=>{n.x=40+(i%3)*255;n.y=40+Math.floor(i/3)*174;});
