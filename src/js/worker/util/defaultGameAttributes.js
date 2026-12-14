@@ -7,6 +7,7 @@ const defaultGameAttributes: GameAttributes = {
     studioProject: null,
     studioWinterCheckpoint: null,
     studioTournament: null,
+    studioRepresentativeEvents: [],
     studioTournamentPeers: [],
     studioTournamentHistory: [],
     studioCompetitionArchive: [],
