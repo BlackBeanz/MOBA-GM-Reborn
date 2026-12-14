@@ -12,7 +12,7 @@ async function representativePreview(inputs,updateEvents,state){
   const [clubs,players]=await Promise.all([idb.cache.teams.getAll(),idb.cache.players.indexGetAll('playersByTid',[0,Infinity])]);
   const labels=new Map((g.confs||[]).map(c=>[String(c.cid),c.name]));
   const names=new Map(clubs.map(c=>[c.tid,c.region||c.name||c.abbrev]));
-  const publicRows=(mode)=>Representatives.select(players,clubs,{mode}).map(({strength,...entry})=>({...entry,label:mode==='regional'?labels.get(entry.key)||'Region '+entry.key:entry.key,identity:Identity.identity(mode,mode==='regional'?labels.get(entry.key)||'Region '+entry.key:entry.key,mode==='regional'?(g.confs||[]).find(c=>String(c.cid)===entry.key)?.abbrev||entry.key:entry.key),starters:(entry.starters||[]).map(p=>({...p,club:names.get(p.clubTid)||'Club #'+p.clubTid}))}));
+  const publicRows=(mode)=>Representatives.select(players,clubs,{mode,reserveCount:2,...(mode==='regional'?{allStarYear:g.season}:{})}).map(({strength,...entry})=>({...entry,label:mode==='regional'?labels.get(entry.key)||'Region '+entry.key:entry.key,identity:Identity.identity(mode,mode==='regional'?labels.get(entry.key)||'Region '+entry.key:entry.key,mode==='regional'?(g.confs||[]).find(c=>String(c.cid)===entry.key)?.abbrev||entry.key:entry.key),starters:(entry.starters||[]).map(p=>({...p,club:names.get(p.clubTid)||'Club #'+p.clubTid})),reserves:(entry.reserves||[]).map(p=>({...p,club:names.get(p.clubTid)||'Club #'+p.clubTid}))}));
   return {representativePreview:{regional:publicRows('regional'),national:publicRows('national'),relay:Relay.options(players,clubs,g.divs,g.confs)}};
  }
 }
