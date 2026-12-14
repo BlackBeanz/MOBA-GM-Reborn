@@ -1,5 +1,6 @@
 // @flow
 
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
 import {PHASE, g, helpers} from '../../common';
 import {local, lock, toUI} from '../util';
 import {selectCup,selectSeries,regularAdvance,splitCompetitionAdvance,upcomingMainEvent} from '../core/simulationTarget.mjs';
@@ -119,6 +120,8 @@ const updatePlayMenu = async () => {
         if(main)allOptions.untilMainEvent.label='Until '+main.name;
         keys = ['day', 'dayLive', ...(selectSeries(g,cup) ? ['currentSeries'] : []), 'currentCompetition', ...(main?['untilMainEvent']:[]), splitCompetitionAdvance(g)?'throughSplitCompetitions':g.phase === g.PHASE.MSI ? 'throughMSI' : 'throughPlayoffs'];
     }
+    const representative=RepresentativeEvents.activeModular(g);
+    if(representative&&!unreadMessage){allOptions.day.label='Next World Cup matchday';allOptions.currentCompetition.label='Finish Nations World Cup';keys=['day','currentCompetition','throughSplitCompetitions'];}
     if (lock.get('gameSim')) {
         keys = ["stop"];
     }
