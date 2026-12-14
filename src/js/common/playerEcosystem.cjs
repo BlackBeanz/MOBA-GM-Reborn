@@ -38,7 +38,7 @@ function career(p,year,{games=0}={}){
  const played=games>0;
  return {...old,lastYear:year,lastGames:Math.max(0,finite(games)),activeYears:finite(old.activeYears)+Number(played),idleYears:played?0:Math.max(finite(old.idleYears)+1,p.tid===-1?finite(p.yearsFreeAgent)+1:0)};
 }
-function retirement(p,year,state){
+function retirementAssessment(p,year,state){
  const a=age(p,year),r=p.ratings?.at(-1)||{},ovr=finite(r.ovr,50),pot=finite(r.pot,ovr),prev=p.ratings?.findLast(x=>x.season<year),trend=prev?clamp(ovr-finite(prev.ovr,ovr),-15,15):0,idle=finite(state?.idleYears),played=finite(state?.lastGames)>0;
  const load=finite(p.studioHealth?.careerMatches)>0?clamp(finite(p.studioHealth?.careerHighLoad)/p.studioHealth.careerMatches,0,1):0;
  // Young inactive players can leave the scene, but do not automatically retire after two free-agent seasons.
@@ -46,10 +46,14 @@ function retirement(p,year,state){
  const inactivity=idle>=2?(a<23?.012:.055)*(idle-1):0;
  const ability=a>=24?clamp((50-ovr)*.0015+(50-pot)*.001-trend*.003,-.06,.11):0;
  const health=a>=25?load*.08:0;
- return clamp(ageRisk+inactivity+ability+health-(played&&ovr>=65?.025:0),0,.90);
+ const protection=played&&ovr>=65?.025:0;
+ const reasons=[['Age and longevity',ageRisk],['Limited competitive opportunities',inactivity],['Declining competitive ability',Math.max(0,ability)],['Accumulated workload',health]].sort((a,b)=>b[1]-a[1]);
+ return {probability:clamp(ageRisk+inactivity+ability+health-protection,0,.90),reason:reasons[0][1]>0?reasons[0][0]:'Personal decision',age:a,overall:ovr,idleYears:idle,components:{ageRisk,inactivity,ability,health,protection}};
+}
+function retirement(p,year,state){return retirementAssessment(p,year,state).probability;
 }
 const aspirations={competition:'Competitive success',security:'Contract security',earnings:'Earnings',development:'Career development',home:'Regional loyalty'};
 function ambition(p){if(Object.hasOwn(aspirations,p.studioAmbition))return p.studioAmbition;const a=String(p.userID||p.firstName||'')+':'+String(p.lastName||'')+':'+String(p.born?.year||0);let h=2166136261;for(let i=0;i<a.length;i++)h=Math.imul(h^a.charCodeAt(i),16777619);return Object.keys(aspirations)[(h>>>0)%5];}
 function preferredTerm(p,years){const a=ambition(p);return a==='security'?3:a==='development'?1:clamp(finite(years,2),1,3);}
 function preference(p,{reputation=0,region,age:years}={}){const a=ambition(p);if(a==='competition')return .12*(clamp(reputation,0,100)/100-.5);if(a==='home')return region&&p.born?.loc===region ? .12 : region ? -.08 : 0;if(a==='development')return Number.isFinite(years)&&years<=23 ? .03 : 0;return 0;}
-module.exports={active,windows,key,intakeCount,age,prospect,ready,generated,supplyScale,potentialDrift,preferredEliteTerm,career,retirement,aspirations,ambition,preferredTerm,preference};
+module.exports={active,windows,key,intakeCount,age,prospect,ready,generated,supplyScale,potentialDrift,preferredEliteTerm,career,retirement,retirementAssessment,aspirations,ambition,preferredTerm,preference};
