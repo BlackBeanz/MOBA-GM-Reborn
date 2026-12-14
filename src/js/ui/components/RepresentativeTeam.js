@@ -13,8 +13,9 @@ export function RepresentativeMark({team,mode='national',size=24,compact=false})
 export function RepresentativeSeries({rows=[],teams,mode,regions=[]}){
  const lookup=new Map(teams.map(t=>[t.tid,t]));
  const mark=tid=>{const t=lookup.get(tid);if(mode==='relay'&&t){const region=regions[t.regionIndex];return <RepresentativeMark team={{...region,name:t.name}} mode="regional"/>;}return <RepresentativeMark team={t} mode={mode}/>;};
- return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,225px),1fr))',gap:12}}>{rows.map(m=><div key={m.id} style={{border:'1px solid #8885',borderRadius:6,padding:10,minWidth:0}}>
-  <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}><small>{m.label||'Series'}</small><small>BO{m.bestOf}</small></div>
+ const rounds=new Map();for(const m of rows){const label=m.label||'Series';if(!rounds.has(label))rounds.set(label,[]);rounds.get(label).push(m);}
+ return <div style={{display:'flex',flexWrap:'wrap',gap:16,alignItems:'stretch'}}>{[...rounds].map(([label,matches])=><div key={label} style={{flex:'1 1 225px',minWidth:0}}><h5 style={{marginBottom:12}}>{label}</h5><div style={{display:'flex',flexDirection:'column',justifyContent:'space-around',gap:12}}>{matches.map(m=><div key={m.id} style={{border:'1px solid #8885',borderRadius:6,padding:10,minWidth:0}}>
+  <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}><small>{m.winner!==null?'Completed':'In progress'}</small><small>BO{m.bestOf}</small></div>
   {[[m.a,m.aWins],[m.b,m.bWins]].map(([tid,score])=><div key={tid} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:4}}>{mark(tid)}<strong>{score}{m.winner===tid?' ✓':''}</strong></div>)}
- </div>)}</div>;
+ </div>)}</div></div>)}</div>;
 }
