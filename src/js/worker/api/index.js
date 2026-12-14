@@ -1,3 +1,5 @@
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
+import {startRepresentative,advanceRepresentative} from '../core/representativeMatches.mjs';
 import {startCoachSeason} from '../core/headCoachCareer.mjs';
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
@@ -1181,6 +1183,28 @@ const enableCoachCareers=async()=>{
     }catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
     finally{lock.set('newPhase',false);}
 };
+const representativeAction=async({action,mode,count,id}={})=>{
+    if(g.studioProject?.matchEngineVersion!==3)throw Error('Representative exhibitions require the V3 match engine.');
+    if(g.gameOver||lock.get('gameSim')||lock.get('newPhase')||local.autoPlaySeasons>0)throw Error('Pause simulation and autoplay first.');
+    const lid=g.lid,cache=idb.cache;
+    lock.set('newPhase',true);
+    try{
+        const entries=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[];
+        let next,event;
+        if(action==='start'){
+            if(!['national','regional'].includes(mode))throw Error('Invalid representative mode.');
+            if(entries.some(e=>!e.state.finished))throw Error('Finish the current representative exhibition first.');
+            if(entries.some(e=>e.id===mode+'-'+g.season))throw Error('This edition already exists.');
+            event=await startRepresentative(g,idb,mode,count);next=entries.concat(event);
+        }else if(action==='advance'){
+            const current=entries.find(e=>e.id===id);if(!current||current.state.finished)throw Error('No active representative exhibition.');
+            event=await advanceRepresentative(current,draft);next=entries.map(e=>e.id===id?event:e);
+        }else throw Error('Invalid representative action.');
+        if(g.lid!==lid||idb.cache!==cache)throw Error('League changed during representative simulation.');
+        await league.setGameAttributes({studioRepresentativeEvents:next});await cache.flush();
+        return RepresentativeEvents.publicView(event);
+    }finally{if(g.lid===lid&&idb.cache===cache)lock.set('newPhase',false);}
+};
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
 const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
 
@@ -2037,6 +2061,7 @@ export default {
     updateBudget,
 	updateTeamCoachSelections,
     enableCoachCareers,
+    representativeAction,
     saveTeamCoachPlan,
     saveTeamTrainingPlan,
     updateGameAttributes,
