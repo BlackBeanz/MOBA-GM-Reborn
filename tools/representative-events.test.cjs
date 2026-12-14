@@ -1,0 +1,47 @@
+'use strict';
+const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs');
+const E=require('../src/js/common/representativeEvents.cjs'),R=require('../src/js/common/representativeSelection.cjs');
+function fixture(n=4){
+ const clubs=[],players=[],champions=[],patch=[];
+ for(let i=0;i<n;i++)for(let j=0;j<5;j++){
+  const tid=i*5+j;clubs.push({tid,cid:i,region:'Club '+tid});
+  players.push({pid:tid,tid,userID:'P'+tid,born:{country:'Nation '+i},ratings:[{season:2030,pos:R.roles[j],ovr:65+i+j,pot:80}],contract:{amount:70000,exp:2032},injury:{type:'Healthy',gamesRemaining:0},championAverage:65});
+ }
+ for(let i=0;i<40;i++){const name='Champion '+i,role=R.roles[i%5];champions.push({name,nameReal:name,hid:i,role,lane:role,ratings:{early:0,mid:0,late:0,counter:{},synergy:{}}});patch.push({champion:name,cpid:i,rank:.5,role});}
+ return {year:2030,mode:'national',count:n,clubs,players,champions,patch};
+}
+function draftOrder(){
+ const s=fs.readFileSync('src/js/worker/core/draft.js','utf8'),start=s.indexOf('async function setDraftOrder('),end=s.indexOf('return drafted;',start);
+ return {setDraftOrder:new Function(s.slice(start,end+'return drafted;'.length).replace('conditions: Conditions','conditions')+'}\nreturn setDraftOrder;')()};
+}
+test('locked selections and champion patch remain separate from live club objects, and reject incomplete fields',()=>{
+ const f=fixture(),before=JSON.stringify(f),e=E.create(f);
+ A.equal(e.squads.length,4);A.equal(new Set(e.squads.flatMap(s=>s.players.map(p=>p.pid))).size,20);
+ A.equal(JSON.stringify(f),before);f.players[0].tid=999;f.champions[0].name='Changed';A.equal(e.squads.flatMap(s=>s.players).find(p=>p.pid===0).clubTid,0);A.equal(e.champions[0].name,'Champion 0');
+ A.equal(E.publicView(e).lineup,undefined);A.equal(E.publicView(e).patch,undefined);A.equal(E.publicView(e).champions,undefined);
+ A.throws(()=>E.create({...f,count:8}),/complete representative teams/);
+});
+test('reject invalid wave atomically, preserve deterministic resume and reject duplicate results',()=>{
+ const e=E.create(fixture()),before=JSON.stringify(e),fixtures=E.pending(e);
+ const results=fixtures.map(m=>({gid:m.gid,matchFlow:{engineVersion:3,goldDiff10:0,goldDiff15:0,goldDiffEnd:0},team:[m.homeTid,m.awayTid].map((tid,i)=>({id:tid,stat:{pts:1-i},player:e.squads.find(s=>s.tid===tid).players.map(p=>({id:p.pid,posPlayed:p.role,stat:{gs:1,fg:1,fga:1,fgp:1}}))}))}));
+ A.throws(()=>E.recordWave(e,results.slice(1)),/Incomplete/);
+ const invalid=JSON.parse(JSON.stringify(results));invalid[0].team[0].player[0].id=999;A.throws(()=>E.recordWave(e,invalid),/lineup mismatch/);A.equal(JSON.stringify(e),before);
+ const next=E.recordWave(e,results);A.equal(next.matches.length,fixtures.length);A.equal(JSON.stringify(e),before);
+ A.deepEqual(E.pending(JSON.parse(JSON.stringify(next))),E.pending(next));A.throws(()=>E.recordWave(next,results),/Invalid representative match result/);
+});
+test('real V3 representative matches run a complete Nations Cup and reload deterministically',async()=>{
+ const {advanceRepresentative}=await import('../src/js/worker/core/representativeMatches.mjs');
+ const f=fixture(8),before=JSON.stringify(f),draft=draftOrder(),first=E.create(f);
+ let e=await advanceRepresentative(first,draft);
+ A.deepEqual(await advanceRepresentative(JSON.parse(JSON.stringify(first)),draft),e);
+ A.equal(first.matches.length,0);
+ let waves=1;while(!e.state.finished){A.ok(++waves<100);e=await advanceRepresentative(JSON.parse(JSON.stringify(e)),draft);}
+ A.equal(e.state.qualified.length,1);A.ok(e.matches.length>=18);A.equal(new Set(e.matches.map(m=>m.gid)).size,e.matches.length);
+ A.ok(e.matches.every(m=>m.sides.every(s=>s.players.length===5&&s.players.every(p=>p.champion&&Number.isFinite(p.kills)))));
+ A.equal(e.lineup,undefined);A.equal(e.patch,undefined);A.equal(E.publicView(e).champion,e.state.qualified[0]);A.equal(JSON.stringify(f),before);
+});
+test('representative API writes only its separate edition attribute, and normal league defaults reset it',()=>{
+ const src=fs.readFileSync('src/js/worker/api/index.js','utf8'),raw=src.slice(src.indexOf('const representativeAction='),src.indexOf('const saveTeamCoachPlan ='));
+ A.match(raw,/lock.set\('newPhase',true\)/);A.match(raw,/setGameAttributes\(\{studioRepresentativeEvents:next\}\)/);A.match(raw,/cache.flush\(\)/);A.doesNotMatch(raw,/players\.put|teams\.put|teamSeasons\.put|games\.put|schedule\.put/);
+ A.match(fs.readFileSync('src/js/worker/util/defaultGameAttributes.js','utf8'),/studioRepresentativeEvents: \[\]/);
+});
