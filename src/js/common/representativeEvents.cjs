@@ -61,6 +61,7 @@ function recordWave(event,results){
 }
 function publicView(event){
  const {lineup,champions,patch,tuning,state,...rest}=event;
+ if(event.skippedReason)return copy({...rest,groups:[],finished:true,champion:null,stage:0,stages:[],stageLabel:null,pending:[],history:[]});
  if(event.variant==='rift-rivals-2017')return copy({...rest,groups:event.regions.map(r=>({name:r.name,rows:r.tids.map(tid=>({tid,w:state.groupWins[tid],l:Math.min(state.wave,6)-state.groupWins[tid]})).sort((a,b)=>b.w-a.w||a.tid-b.tid)})),finished:state.finished,champion:state.finished?state.finalTids[state.winner]:null,winningRegion:state.winner===null?null:event.regions[state.winner].name,relayScore:state.finalScore,stage:state.stageIndex+1,stages:['Cross-region groups','Grand final'],stageLabel:state.stageIndex===0?'Cross-region group stage':'Best-of-five final',pending:pending(event),history:[]});
  if(event.mode==='relay')return copy({...rest,groups:[],finished:state.finished,champion:null,winningRegion:state.winner===null?null:event.regions[state.winner].name,relayScore:state.score,stage:state.stageIndex+1,stages:['Club relay','Tiebreak'],stageLabel:state.stageIndex===0?'Four club matches':'Top-seed decider',pending:pending(event),history:[]});
  const groupStage=state.history.find(h=>h.type==='roundRobin')||(state.plan.stages[state.stageIndex].type==='roundRobin'?state.stage:null);
