@@ -70,6 +70,9 @@ function publicView(event){
  if(event.mode==='relay')return copy({...rest,groups:[],finished:state.finished,champion:null,winningRegion:state.winner===null?null:event.regions[state.winner].name,relayScore:state.score,stage:state.stageIndex+1,stages:['Club relay','Tiebreak'],stageLabel:state.stageIndex===0?'Four club matches':'Top-seed decider',pending:pending(event),history:[]});
  const groupStage=state.history.find(h=>h.type==='roundRobin')||(state.plan.stages[state.stageIndex].type==='roundRobin'?state.stage:null);
  const groups=groupStage?(groupStage.groups||[]).map((ids,i)=>({name:'Group '+String.fromCharCode(65+i),rows:T.rank({...groupStage,records:groupStage.groupRecords||groupStage.records},ids).map(({tid,w,l,gw,gl})=>({tid,w,l,gw,gl}))})):[];
- return copy({...rest,groups,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
+ const bracketStages=state.history.filter(h=>h.type==='graph'||h.type==='singleElimination');
+ if(!state.finished&&['graph','singleElimination'].includes(state.plan.stages[state.stageIndex].type))bracketStages.push({...state.stage,index:state.stageIndex});
+ const seen=new Set(),series=bracketStages.flatMap(h=>[...(h.rounds||[]).flatMap(r=>(r.matches||[]).map(m=>({...m,label:m.graphName||r.label||'Round '+(r.round+1)}))),...(h.current||[]).map(m=>({...m,label:m.graphName||h.label||'Round '+(h.round+1)}))]).filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;}).map(({id,a,b,aWins,bWins,bestOf,winner,label})=>({id,a,b,aWins,bWins,bestOf,winner,label}));
+ return copy({...rest,groups,series,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
 }
 module.exports={plan,create,pending,seed,recordWave,publicView,activeModular};
