@@ -18,7 +18,7 @@ export async function preflight(g,idb){
  const {pre,post}=rules(g),cs=[...pre,...post];if(!cs.length)return;const teams=await entrants(g,idb),earlier=new Map();
  for(const [order,c] of cs.entries()){
   const state=Live.preflight(c,teams,{year:g.season,split:g.seasonSplit,archive:archiveFor(g),order},earlier);
-  const stages=state.plan.stages;earlier.set(Live.identity(c),{type:stages.at(-1).type,finalEntrants:stages.length===1?state.teams.length:stages.at(-2).advance});
+  const stages=state.plan.stages;earlier.set(Live.identity(c),{type:stages.at(-1).type,entrants:state.teams.length,finalEntrants:stages.length===1?state.teams.length:stages.at(-2).advance});
  }
 }
 async function launch(g,idb,season,league,rule,order,position,flush=true){
