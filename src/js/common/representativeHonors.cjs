@@ -30,9 +30,12 @@ function summarize(event){
   const winner=event.state.winner,regions=event.regions;
   if([0,1].includes(winner)&&Array.isArray(regions)&&regions.length===2){
    const score=[0,0];for(const m of event.matches)score[squads.get(m.winner)?.regionIndex]++;
-   if(score.every((n,i)=>n===event.state.score?.[i])&&score[winner]>score[1-winner]){
+   const historical=event.variant==='rift-rivals-2017';
+   const final=event.state.finalTids,finalGames=event.matches.filter(m=>m.seriesId===19),finalScore=regions.map(r=>finalGames.filter(m=>r.tids.includes(m.winner)).length);
+   const justified=historical?Array.isArray(final)&&final.length===2&&final.every((tid,i)=>regions[i].tids.includes(tid))&&finalGames.every(m=>final.includes(m.homeTid)&&final.includes(m.awayTid))&&finalScore[winner]===3&&finalScore[1-winner]<3&&finalScore.every((n,i)=>n===event.state.finalScore?.[i]):score[winner]>score[1-winner];
+   if(score.every((n,i)=>n===event.state.score?.[i])&&justified){
     podium=[winner,1-winner].map((i,j)=>({key:String(regions[i].cid),name:regions[i].name,honor:j?'Regional runner-up':'Regional champion'}));
-    for(const p of players.values())if(p.games>0&&[0,1].includes(p.regionIndex))p.honor=p.regionIndex===winner?'Regional champion':'Regional runner-up';
+    for(const p of players.values())if(p.games>0&&[0,1].includes(p.regionIndex)&&(!historical||final.includes(p.tid)))p.honor=p.regionIndex===winner?'Regional champion':'Regional runner-up';
    }
   }
  }else if(complete){
