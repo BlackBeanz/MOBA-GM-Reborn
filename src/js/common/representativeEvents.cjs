@@ -62,7 +62,7 @@ function recordWave(event,results){
  if(next.state.finished){delete next.lineup;delete next.champions;delete next.patch;delete next.tuning;}
  return next;
 }
-function activeModular(g){return (Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).find(e=>e?.scheduled&&e.id==='world-cup-'+g.season&&e.year===g.season&&g.seasonSplit==='Winter'&&!e.state?.finished)||null;}
+function activeModular(g){if(g.PHASE&&g.phase!==g.PHASE.MSI)return null;return (Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).find(e=>e?.scheduled&&e.id==='world-cup-'+g.season&&e.year===g.season&&g.seasonSplit==='Winter'&&!e.state?.finished)||null;}
 function publicView(event){
  const {lineup,champions,patch,tuning,state,...rest}=event;
  if(event.skippedReason)return copy({...rest,groups:[],finished:true,champion:null,stage:0,stages:[],stageLabel:null,pending:[],history:[]});
