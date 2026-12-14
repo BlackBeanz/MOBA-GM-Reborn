@@ -10,7 +10,7 @@ import {organizationSettings,developmentPriority,trainingTarget,matchReadiness} 
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
-import {runScheduledWorldCup} from './representativeMatches.mjs';
+import {runScheduledWorldCup,runRepresentativeWindow} from './representativeMatches.mjs';
 import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
@@ -659,6 +659,7 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
         return [liveGameSim||local.autoPlaySeasons>0?undefined:helpers.leagueUrl(['event_history',g.season,'Winter']),['playerMovement']];
     }
 
+    if(isModularOnly(g.studioProject))await runRepresentativeWindow(g,idb,league,draft);
     await season.doAwardsMSI(conditions);
 
     const teams = await idb.getCopies.teamsPlus({
@@ -838,6 +839,7 @@ console.log(g.confs);
 }
 
 async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean = false) {
+    if(isModularOnly(g.studioProject))await runRepresentativeWindow(g,idb,league,draft);
     // Capture final competitive strength before retirements, transfers or roster changes.
     try { await recordRankings(g,idb,league); } catch (error) { console.warn('[Power rankings] Annual snapshot unavailable',error); }
 
