@@ -34,16 +34,36 @@ function create({year,mode,count,players,clubs,conferences=[],divisions=[],regio
  if(relay)for(const side of relay.sides)side.identity=Identity.identity('regional',side.name,conferences.find(c=>c.cid===side.cid)?.abbrev||side.cid);
  const entrants=squads.map(({tid,key,name})=>({tid,key,name,abbrev:name}));
  const lineup=squads.map(s=>({id:s.tid,cid:s.tid,did:s.tid,tier:1,won:0,lost:0,healthRank:15,player:s.players.map(p=>playerInput(byPid.get(p.pid),p)),stat:{...zeros(),ptsQtrs:[0]}}));
+ const reserveInputs=Object.fromEntries(squads.filter(s=>s.reserves?.length).map(s=>[s.tid,s.reserves.map(p=>playerInput(byPid.get(p.pid),p))]));
  const champRows=(champions||[]).map(({name,nameReal,hid,role,lane,ratings})=>({name,nameReal,hid,role,lane,ratings:{early:ratings?.early,mid:ratings?.mid,late:ratings?.late,counter:ratings?.counter,synergy:ratings?.synergy}}));
  const champNames=new Set(champRows.map(c=>c.name)),patchRows=(patch||[]).filter(r=>champNames.has(r.champion)&&Number.isInteger(r.cpid)).map(({champion,cpid,rank,role})=>({champion,cpid,rank,role}));
  if(new Set(patchRows.map(r=>r.champion)).size<20)throw Error('At least 20 distinct champions with patch data are required.');
- return copy({version:1,id:editionMode+'-'+year,year,mode,...(variant?{variant}:{}),name:variant==='rift-rivals-2017'?'Rift Rivals 2017 NA–EU rules':historicalAllStar?'All-Star Shanghai 2013 rules':relay?'Rift Rivals-style relay':mode==='national'?'Nations Cup exhibition':'Regional All-Star exhibition',squads,...(relay?{regions:relay.sides}:{}),state:relay?(variant==='rift-rivals-2017'?Relay.state2017():Relay.state()):T.start(format,entrants),matches:[],lineup,champions:champRows,patch:patchRows,tuning});
+ return copy({version:1,id:editionMode+'-'+year,year,mode,...(variant?{variant}:{}),name:variant==='rift-rivals-2017'?'Rift Rivals 2017 NA–EU rules':historicalAllStar?'All-Star Shanghai 2013 rules':relay?'Rift Rivals-style relay':mode==='national'?'Nations Cup exhibition':'Regional All-Star exhibition',squads,...(relay?{regions:relay.sides}:{}),state:relay?(variant==='rift-rivals-2017'?Relay.state2017():Relay.state()):T.start(format,entrants),matches:[],lineup,reserveInputs,champions:champRows,patch:patchRows,tuning});
 }
 function pending(event){
  if(!event||event.version!==1)throw Error('Unsupported representative edition.');
  return (event.mode==='relay'?(event.variant==='rift-rivals-2017'?Relay.pending2017(event):Relay.pending(event)):T.pending(event.state)).map((m,i)=>({...m,gid:event.matches.length+i+1}));
 }
 function seed(event,gid){let h=2166136261;for(const ch of event.id+':'+gid)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;}
+// Deterministic, edition-local rotation. Never change club rosters or the original call-up list.
+function matchLineup(event,team,gid){
+ const result=copy(team),s=event.squads.find(s=>s.tid===team.id);
+ if(event.mode==='relay'||!s?.reserves?.length||gid<2)return result;
+ const candidates=event.reserveInputs?.[team.id]||[],cap=event.mode==='regional'?2:5;
+ const games=event.matches.filter(m=>m.homeTid===team.id||m.awayTid===team.id).length;
+ // Rotate one reserve every third team appearance, if the active club cap permits.
+ if(games%3!==2)return result;
+ for(let offset=0;offset<candidates.length;offset++){
+  const reserve=candidates[(Math.floor(games/3)+offset)%candidates.length],i=result.player.findIndex(p=>p.pos===reserve.pos);
+  if(i<0)continue;
+  const slots=s.players.map(p=>p.pid===result.player[i].id?s.reserves.find(q=>q.pid===reserve.id):p);
+  if(slots.some(p=>!p))continue;
+  const counts=new Map();for(const p of slots)counts.set(p.clubTid,(counts.get(p.clubTid)||0)+1);
+  if([...counts.values()].some(n=>n>cap))continue;
+  result.player[i]=copy(reserve);break;
+ }
+ return result;
+}
 function recordWave(event,results){
  const fixtures=pending(event);
  if(!fixtures.length||!Array.isArray(results)||results.length!==fixtures.length)throw Error('Incomplete representative match wave.');
@@ -52,19 +72,20 @@ function recordWave(event,results){
   const r=results[i],teams=r?.team;
   if(r?.gid!==m.gid||r.matchFlow?.engineVersion!==3||!['goldDiff10','goldDiff15','goldDiffEnd'].every(k=>Number.isFinite(r.matchFlow[k]))||teams?.length!==2||teams[0].id!==m.homeTid||teams[1].id!==m.awayTid||!([0,1].includes(teams[0].stat?.pts)&&[0,1].includes(teams[1].stat?.pts))||teams[0].stat.pts+teams[1].stat.pts!==1)throw Error('Invalid representative match result.');
   const sides=teams.map(t=>{
-   const expected=squads.get(t.id).players;
+   const squad=squads.get(t.id),base=event.lineup?.find(q=>q.id===t.id);
+   const expected=base?matchLineup(event,base,m.gid).player.map(p=>({pid:p.id,role:p.pos})):squad.players;
    if(t.player?.length!==5||new Set(t.player.map(p=>p.id)).size!==5||!expected.every(p=>t.player.some(q=>q.id===p.pid&&q.stat?.gs===1&&q.posPlayed===p.role)))throw Error('Representative lineup mismatch.');
    return {tid:t.id,players:expected.map(p=>{const q=t.player.find(q=>q.id===p.pid),s=q.stat;if(!['fg','fga','fgp'].every(k=>Number.isFinite(s[k])&&s[k]>=0))throw Error('Invalid representative player stats.');return {pid:p.pid,role:p.role,kills:s.fg,deaths:s.fga,assists:s.fgp,champion:s.champPicked||null};})};
   });
   return {gid:m.gid,seriesId:m.id,homeTid:m.homeTid,awayTid:m.awayTid,winner:teams.find(t=>t.stat.pts===1).id,minutes:Number.isFinite(r.matchFlow.minutes)?r.matchFlow.minutes:null,sides};
  });
  if(next.mode==='relay'){(next.variant==='rift-rivals-2017'?Relay.record2017:Relay.record)(next,records);next.matches.push(...records);}else for(const r of records){T.record(next.state,r.seriesId,r.winner);next.matches.push(r);}
- if(next.state.finished){delete next.lineup;delete next.champions;delete next.patch;delete next.tuning;}
+ if(next.state.finished){delete next.lineup;delete next.reserveInputs;delete next.champions;delete next.patch;delete next.tuning;}
  return next;
 }
 function activeModular(g){if(g.PHASE&&g.phase!==g.PHASE.MSI)return null;return (Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).find(e=>e?.scheduled&&e.id==='world-cup-'+g.season&&e.year===g.season&&g.seasonSplit==='Winter'&&!e.state?.finished)||null;}
 function publicView(event){
- const {lineup,champions,patch,tuning,state,...rest}=event;
+ const {lineup,reserveInputs,champions,patch,tuning,state,...rest}=event;
  if(event.skippedReason)return copy({...rest,groups:[],finished:true,champion:null,stage:0,stages:[],stageLabel:null,pending:[],history:[]});
  if(event.variant==='rift-rivals-2017')return copy({...rest,groups:event.regions.map(r=>({name:r.name,rows:r.tids.map(tid=>({tid,w:state.groupWins[tid],l:Math.min(state.wave,6)-state.groupWins[tid]})).sort((a,b)=>b.w-a.w||a.tid-b.tid)})),finished:state.finished,champion:state.finished?state.finalTids[state.winner]:null,winningRegion:state.winner===null?null:event.regions[state.winner].name,relayScore:state.finalScore,stage:state.stageIndex+1,stages:['Cross-region groups','Grand final'],stageLabel:state.stageIndex===0?'Cross-region group stage':'Best-of-five final',pending:pending(event),history:[]});
  if(event.mode==='relay')return copy({...rest,groups:[],finished:state.finished,champion:null,winningRegion:state.winner===null?null:event.regions[state.winner].name,relayScore:state.score,stage:state.stageIndex+1,stages:['Club relay','Tiebreak'],stageLabel:state.stageIndex===0?'Four club matches':'Top-seed decider',pending:pending(event),history:[]});
@@ -75,4 +96,4 @@ function publicView(event){
  const seen=new Set(),series=bracketStages.flatMap(h=>[...(h.rounds||[]).flatMap(r=>(r.matches||[]).map(m=>({...m,label:m.graphName||r.label||'Round '+(r.round+1)}))),...(h.current||[]).map(m=>({...m,label:m.graphName||h.label||'Round '+(h.round+1)}))]).filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;}).map(({id,a,b,aWins,bWins,bestOf,winner,label})=>({id,a,b,aWins,bWins,bestOf,winner,label}));
  return copy({...rest,bracketState:state,groups,series,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
 }
-module.exports={plan,create,pending,seed,recordWave,publicView,activeModular};
+module.exports={plan,create,pending,seed,recordWave,publicView,activeModular,matchLineup};
