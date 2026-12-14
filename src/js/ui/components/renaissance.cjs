@@ -53,6 +53,8 @@ function timeline(project,year,gameType,engine) {
         const steps=[];
         for(const n of chain){
             if(n.type==='spring'&&winterEnabled(project,year)&&profile.winterDraft){steps.push({id:'winter-regular-season',label:'Winter regular season',detail:profile.winterDraft.rounds+' meeting(s)'},{id:'winter-regionals',label:'Winter domestic championships',detail:'Regional competitions'},{id:'winter-international',label:profile.winterDraft.nationsCup?'Nations World Cup':profile.winterDraft.international.name,detail:profile.winterDraft.nationsCup?'Scheduled national-team tournament · '+profile.winterDraft.nationsCup.count+' teams requested':'International club competition'});}
+            const boundary=n.type==='midseason'?'Spring':n.type==='awards'?'Summer':null;
+            if(boundary)for(const rule of profile.representativeSchedule||[])if(rule.split===boundary)steps.push({id:'representative-'+rule.mode,label:rule.mode==='allstar2013'?'All-Star Shanghai':'Rift Rivals NA–EU',detail:'Scheduled representative competition'});
             const rule=n.extraTournament;
             if(rule?.parallelGroup){const last=steps.at(-1);if(last?.parallelGroup===rule.parallelGroup){last.label+=' / '+rule.name;last.detail=`Concurrent group · ${++last.count} events`;continue;}steps.push({id:n.id,label:rule.name,detail:'Concurrent group · 1 event',parallelGroup:rule.parallelGroup,count:1});continue;}
             steps.push({id:n.id,label:n.type==='competition'||n.replaceNative?rule.name:engine.titles[n.type],detail:n.type==='roundRobin'?`${n.rounds} meeting(s) · ${n.scope}`:n.type==='freeAgency'?`${n.days} days`:n.replaceNative?'Studio championship · replaces native':n.type==='competition'?'Studio competition':null});
