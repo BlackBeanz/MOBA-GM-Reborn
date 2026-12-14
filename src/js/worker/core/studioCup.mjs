@@ -4,6 +4,7 @@ import Sharing from '../../common/revenueSharing.cjs';
 import Studio from '../../../editor/engine.js';
 import {competitionRules} from './modularLifecycle.mjs';
 import Live from '../../../editor/live-tournament.js';
+import {beginModularWorldCup} from './representativeMatches.mjs';
 import {prepareMatchWrites} from './competitionMatches.mjs';
 function latest(g){return Live.current(g.studioTournament,g.season,g.seasonSplit);}
 export function active(g){const c=latest(g);return c?.position==='pre'&&c.nativeStarted?null:c;}
@@ -46,7 +47,7 @@ export async function scheduleDay(g,idb,season,league){
    const over=await season.newSchedulePlayoffsDay();await league.setGameAttributes({studioTournament:{...c,nativeStarted:true},studioTournamentPeers:[]});await idb.cache.flush();
    if(!over)return false;return post.length?launch(g,idb,season,league,post[0],pre.length,'post'):true;
   }
-  return post[next-pre.length]?launch(g,idb,season,league,post[next-pre.length],next,'post'):true;
+  return post[next-pre.length]?launch(g,idb,season,league,post[next-pre.length],next,'post'):beginModularWorldCup(g,idb,league);
  }
  return nativeDay(g,idb,season,league,pre,post);
 }
@@ -97,7 +98,8 @@ export async function saveDay(g,idb,season,league,results,captureMatches=false,u
  const sorted=next.slice().sort((a,b)=>(a.order??0)-(b.order??0));const primary=sorted.find(c=>!c.state.finished)||sorted.at(-1),peers=sorted.filter(c=>c!==primary);
  const attrs={studioTournament:primary,studioTournamentPeers:peers};if(completed.length)Object.assign(attrs,{studioCareerLedger:ledger,studioTournamentHistory:history,studioCompetitionArchive:archive});
  await season.setSchedule(Live.groupFixtures(sorted));await league.setGameAttributes(attrs);await updateHealth();await idb.cache.flush();
- if(primary.state.finished){const {pre,post}=rules(g);if(primary.position==='pre'||post[(primary.order??0)+1-pre.length])return scheduleDay(g,idb,season,league);}return primary.state.finished;
+ if(primary.state.finished){const {pre,post}=rules(g);if(primary.position==='pre'||post[(primary.order??0)+1-pre.length])return scheduleDay(g,idb,season,league);
+  return beginModularWorldCup(g,idb,league);}return primary.state.finished;
 }
 // Build a transient toast from the pre-matchday edition, even when saving
 // the result launches a successor event or changes the primary competition.
