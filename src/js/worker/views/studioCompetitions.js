@@ -1,6 +1,7 @@
 // View selection and read-only representative scouting; no game state writes.
 import {g} from '../../common';
 import {idb} from '../db';
+import Relay from '../../common/regionalRelay.cjs';
 import RepresentativeEvents from '../../common/representativeEvents.cjs';
 import Representatives from '../../common/representativeSelection.cjs';
 async function representativePreview(inputs,updateEvents,state){
@@ -10,7 +11,7 @@ async function representativePreview(inputs,updateEvents,state){
   const labels=new Map((g.confs||[]).map(c=>[String(c.cid),c.name]));
   const names=new Map(clubs.map(c=>[c.tid,c.region||c.name||c.abbrev]));
   const publicRows=(mode)=>Representatives.select(players,clubs,{mode}).map(({strength,...entry})=>({...entry,label:mode==='regional'?labels.get(entry.key)||'Region '+entry.key:entry.key,starters:(entry.starters||[]).map(p=>({...p,club:names.get(p.clubTid)||'Club #'+p.clubTid}))}));
-  return {representativePreview:{regional:publicRows('regional'),national:publicRows('national')}};
+  return {representativePreview:{regional:publicRows('regional'),national:publicRows('national'),relay:Relay.options(players,clubs,g.divs,g.confs)}};
  }
 }
 function representativeEditions(){return {representativeEvents:(Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).map(RepresentativeEvents.publicView)};}
