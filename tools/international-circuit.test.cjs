@@ -40,3 +40,13 @@ test('role feasibility prevents star picks blocking club cap; incomplete countri
  A.equal(R.select(players,clubs,{mode:'regional',keys:[0],perClub:1})[0].eligible,false);
  A.throws(()=>R.select([...players,players[0]],clubs,{mode:'national'}),/Duplicate player/);
 });
+
+test('representative preview is read-only and strips internal strength before reaching UI',async()=>{
+ const fs=require('node:fs'),src=fs.readFileSync('src/js/worker/views/studioCompetitions.js','utf8').replace(/^import .*;$/gm,'').replace(/export default[\s\S]*$/,'');
+ const players=R.roles.map((r,i)=>p(i,i%3,r,75)),clubs=[{tid:0,cid:1,region:'A'},{tid:1,cid:1,region:'B'},{tid:2,cid:1,region:'C'}];
+ let reads=0;const g={studioProject:{matchEngineVersion:3},confs:[{cid:1,name:'Region A'}]};
+ const idb={cache:{teams:{getAll:async()=>{reads++;return clubs;}},players:{indexGetAll:async()=>{reads++;return players;}}}};
+ const run=new Function('g','idb','Representatives',src+'\nreturn representativePreview;')(g,idb,R);
+ const out=await run({},['firstRun'],{});A.equal(out.representativePreview.regional[0].label,'Region A');A.equal(out.representativePreview.regional[0].eligible,true);A.equal(out.representativePreview.regional[0].strength,undefined);A.equal(out.representativePreview.national[0].starters[0].club,'A');
+ A.equal(await run({},[],out),undefined);A.deepEqual(await run({split:'Winter'},['firstRun'],{}),{representativePreview:null});A.equal(reads,2);
+});
