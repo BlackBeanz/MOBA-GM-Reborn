@@ -45,3 +45,37 @@ test('representative API writes only its separate edition attribute, and normal 
  A.match(raw,/lock.set\('newPhase',true\)/);A.match(raw,/setGameAttributes\(\{studioRepresentativeEvents:next\}\)/);A.match(raw,/cache.flush\(\)/);A.doesNotMatch(raw,/players\.put|teams\.put|teamSeasons\.put|games\.put|schedule\.put/);
  A.match(fs.readFileSync('src/js/worker/util/defaultGameAttributes.js','utf8'),/studioRepresentativeEvents: \[\]/);
 });
+
+function relayFixture(){
+ const f=fixture(8);
+ f.clubs=Array.from({length:8},(_,tid)=>({tid,cid:tid<4?10:20,did:tid<4?1:2,region:'Club '+tid,winp:1-(tid%4)*.1}));
+ for(const p of f.players)p.tid=Math.floor(p.pid/5);
+ return {...f,mode:'relay',regions:[10,20],divisions:[{did:1,studioTier:1},{did:2,studioTier:1}],conferences:[{cid:10,name:'Region A'},{cid:20,name:'Region B'}]};
+}
+function fakeWave(e,winningSides){
+ return E.pending(e).map((m,i)=>({gid:m.gid,matchFlow:{engineVersion:3,goldDiff10:0,goldDiff15:0,goldDiffEnd:0},team:[m.homeTid,m.awayTid].map(tid=>({id:tid,stat:{pts:Number((tid<4?0:1)===winningSides[i])},player:e.squads.find(s=>s.tid===tid).players.map(p=>({id:p.pid,posPlayed:p.role,stat:{gs:1,fg:1,fga:1,fgp:1}}))}))}));
+}
+test('relay gives all eight clubs one game, schedules a decider only at 2–2 and crowns a region',()=>{
+ const e=E.create(relayFixture()),before=JSON.stringify(e),wave=E.pending(e);
+ A.equal(wave.length,4);A.equal(new Set(wave.flatMap(m=>[m.homeTid,m.awayTid])).size,8);
+ const tied=E.recordWave(e,fakeWave(e,[0,1,0,1]));
+ A.deepEqual(tied.state.score,[2,2]);A.equal(tied.state.finished,false);A.equal(E.pending(tied).length,1);
+ A.deepEqual([E.pending(tied)[0].homeTid,E.pending(tied)[0].awayTid],[4,0]);
+ const final=E.recordWave(JSON.parse(JSON.stringify(tied)),fakeWave(tied,[1]));
+ A.equal(final.state.finished,true);A.equal(E.publicView(final).winningRegion,'Region B');A.equal(E.publicView(final).champion,null);A.deepEqual(final.state.score,[2,3]);A.equal(final.matches.length,5);A.equal(final.lineup,undefined);A.equal(JSON.stringify(e),before);
+ const sweep=E.recordWave(e,fakeWave(e,[0,0,0,0]));A.equal(sweep.state.finished,true);A.equal(sweep.matches.length,4);A.deepEqual(sweep.state.score,[4,0]);
+});
+test('regional relay qualification excludes academy and lower-tier clubs and rejects invalid regions',()=>{
+ const Relay=require('../src/js/common/regionalRelay.cjs'),f=relayFixture();
+ A.deepEqual(Relay.options(f.players,f.clubs,f.divisions,f.conferences).map(r=>[r.cid,r.count,r.eligible]),[[10,4,true],[20,4,true]]);
+ A.deepEqual(E.create(f).squads.map(s=>s.clubTid),[0,1,2,3,4,5,6,7]);
+ A.throws(()=>E.create({...f,regions:[10,10]}),/distinct regions/);
+ f.clubs[3].parentTid=0;A.throws(()=>E.create(f),/fewer than four eligible premier clubs/);
+ delete f.clubs[3].parentTid;f.divisions[0].studioTier=2;A.throws(()=>E.create(f),/fewer than four eligible premier clubs/);
+});
+test('real V3 regional relay completes with separate club player attribution',async()=>{
+ const {advanceRepresentative}=await import('../src/js/worker/core/representativeMatches.mjs'),f=relayFixture(),before=JSON.stringify(f);
+ let e=E.create(f),draft=draftOrder();e=await advanceRepresentative(e,draft);if(!e.state.finished)e=await advanceRepresentative(JSON.parse(JSON.stringify(e)),draft);
+ A.equal(e.state.finished,true);A.ok([4,5].includes(e.matches.length));A.ok(E.publicView(e).winningRegion);A.equal(JSON.stringify(f),before);
+ A.ok(e.matches.every(m=>m.sides.every(s=>s.players.every(p=>e.squads.find(q=>q.tid===s.tid).players.some(q=>q.pid===p.pid)))));
+});
