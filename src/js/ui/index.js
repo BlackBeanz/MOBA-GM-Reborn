@@ -110,6 +110,9 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid/studio_competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
     page('/l/:lid/winter_championships', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({split:'Winter'})}));
     page('/l/:lid/representative_competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({representative:true})}));
+    page('/l/:lid/representative_teams', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:()=>({representative:true,teamDirectory:true})}));
+    page('/l/:lid/representative_teams/:mode/:key', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({representative:true,teamDirectory:true,teamMode:ctx.params.mode,teamKey:ctx.params.key})}));
+    page('/l/:lid/representative_competitions/:edition/team/:tid', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({representative:true,representativeEdition:ctx.params.edition,representativeTid:ctx.params.tid})}));
     page('/l/:lid/representative_competitions/:edition', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({representative:true,representativeEdition:ctx.params.edition})}));
     page('/l/:lid/competitions', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions}));
     page('/l/:lid/competitions/:edition', initView({id:'studioCompetitions', inLeague:true, Component:StudioCompetitions, get:ctx=>({edition:ctx.params.edition})}));
