@@ -14,8 +14,7 @@ export async function advanceRepresentative(event,draft){
   const fixture={gid:m.gid,homeTid:m.homeTid,awayTid:m.awayTid};
   const game={...fixture,matchEngineVersion:3,champions:{drafted:await draft.setDraftOrder([],fixture)},matchTuning:Studio.resolveMatchTuning(event.tuning,{}, {},event.mode+'-exhibition')};
   // Fast simulation mutates team inputs. Clone for each game and leave the snapshot intact.
-  const clone=t=>JSON.parse(JSON.stringify(t));
-  results.push(runMatch(makeJob(game,clone(home),clone(away),Events.seed(event,m.gid)),pool));
+  results.push(runMatch(makeJob(game,Events.matchLineup(event,home,m.gid),Events.matchLineup(event,away,m.gid),Events.seed(event,m.gid)),pool));
  }
  return Events.recordWave(event,results);
 }
