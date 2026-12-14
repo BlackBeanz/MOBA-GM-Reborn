@@ -22,6 +22,6 @@ function identity(mode,name,key=name){
 function resolve(mode,team){
  const fallback=identity(mode,team?.name,team?.key);
  const saved=team?.identity;
- return saved&&validColor(saved.color)&&saved.flag===fallback.flag&&saved.short===fallback.short?saved:fallback;
+ return saved&&validColor(saved.color)&&(saved.flag===null||typeof saved.flag==='string'&&/^[a-z]{2}(?:-[a-z]{3})?$/.test(saved.flag))&&typeof saved.short==='string'&&/^[A-Z0-9—]{1,3}$/.test(saved.short)?saved:fallback;
 }
 module.exports={identity,resolve,countries,regions};
