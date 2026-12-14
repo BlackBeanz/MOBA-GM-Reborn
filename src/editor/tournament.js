@@ -10,6 +10,8 @@ function graphOrder(b){
  const map=new Map(),done=new Set(),active=new Set(),used=new Set(),out=[];
  for(const m of b.matches){if(!m||typeof m.id!=='string'||!/^m[0-9]{1,8}$/.test(m.id)||map.has(m.id)||typeof m.name!=='string'||!m.name.trim()||m.name.length>100||!int(m.bestOf,1,9)||m.bestOf%2!==1)fail('Invalid series ID, name or best-of');map.set(m.id,m);}
  if(!map.has(b.final))fail('Select a championship final');
+ // An awarded game is a series score advantage, never a simulated match or player stat.
+ for(const m of b.matches)if(m.startAdvantage!==undefined&&(m.id!==b.final||b.reset||!int(m.startAdvantage,1,Math.floor(m.bestOf/2))))fail('Starting game advantage requires a non-reset final and a playable odd best-of');
  for(const m of b.matches)if(m.condition!==undefined){const c=m.condition;if(!c||typeof c!=='object'||Array.isArray(c)||!map.has(c.match)||c.match===m.id||!['a','b'].includes(c.winner)||m.id===b.final||map.get(c.match).condition!==undefined||c.match===b.final&&b.reset)fail('Conditional series require an always-played source, A/B winner and a non-final target');}
 
  if(b.schedule!==undefined&&b.schedule!=='ready')fail('Graph schedule must be ready or omitted');
@@ -51,7 +53,7 @@ function graphRound(s){const t=s.stage,b=s.plan.stages[s.stageIndex].graph,g=t.g
  // supply the winner-side predicate. The final is always played.
  for(const m of ordered.matches)if(m.condition&&available(m)&&g.results[m.condition.match].side!==m.condition.winner){g.results[m.id]={winner:resolve(m.a),loser:resolve(m.b),round:depth.get(m.id),skipped:true};}
  const ready=ordered.matches.filter(available),poolNodes=new Set(ordered.reseedPools.flat()),matches=[];
- const add=(m,a,b)=>matches.push({...game(s,a,b),bestOf:m.bestOf,graphId:m.id,graphName:m.name});
+ const add=(m,a,b)=>matches.push({...game(s,a,b),bestOf:m.bestOf,graphId:m.id,graphName:m.name,...(m.startAdvantage?{aWins:m.startAdvantage,startAdvantage:m.startAdvantage}:{})});
  for(const m of ready)if(!poolNodes.has(m.id))add(m,resolve(m.a),resolve(m.b));
  // The whole reseed pool consumes its inputs together; no member can start
  // before every port is resolved. All pool members have equal dependency depth.
