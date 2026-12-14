@@ -1,3 +1,4 @@
+import RepresentativeHonors from '../../common/representativeHonors.cjs';
 import RepresentativeEvents from '../../common/representativeEvents.cjs';
 import {startRepresentative,advanceRepresentative} from '../core/representativeMatches.mjs';
 import {startCoachSeason} from '../core/headCoachCareer.mjs';
@@ -119,6 +120,7 @@ const deleteOldData = async (options: {
     playerStatsUnnotable: boolean,
     playerStats: boolean,
 }) => {
+    const representativeNotable=options.retiredPlayersUnnotable||options.playerStatsUnnotable?RepresentativeHonors.notablePlayerIds(g.studioRepresentativeEvents):new Set();
     await idb.league.tx(["games", "teams", "teamSeasons", "teamStats", "players", "playerStats"], "readwrite", (tx) => {
         if (options.boxScores) {
             tx.games.clear();
@@ -156,7 +158,7 @@ const deleteOldData = async (options: {
             const toDelete = [];
 
             tx.players.index('tid').iterate(PLAYER.RETIRED, (p) => {
-                if (!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
+                if (!representativeNotable.has(p.pid)&&!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
                     toDelete.push(p.pid);
                     tx.players.delete(p.pid);
                 }
@@ -182,7 +184,7 @@ const deleteOldData = async (options: {
             const toDelete = [];
 
             tx.players.iterate((p) => {
-                if (!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
+                if (!representativeNotable.has(p.pid)&&!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
                     p.ratings = [p.ratings[p.ratings.length - 1]];
                     toDelete.push(p.pid);
                 }
