@@ -26,7 +26,7 @@ export async function startRepresentative(g,idb,mode,count,regions){
   const suffix=['Winter','Spring','Summer'].includes(g.seasonSplit)?g.seasonSplit:'Summer';
   entrants=await Promise.all(clubs.map(async c=>{if(!regions?.includes(c.cid))return c;const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',c.tid+','+g.season);const w=row?.['won'+suffix]??row?.won??0,l=row?.['lost'+suffix]??row?.lost??0;return {...c,winp:w+l?w/(w+l):0};}));
  }
- return Events.create({year:g.season,mode,count,players,clubs:entrants,conferences:g.confs,divisions:g.divs,regions,champions,patch,tuning:g.studioProject?.matchTuning});
+ return {...Events.create({year:g.season,mode,count,players,clubs:entrants,conferences:g.confs,divisions:g.divs,regions,champions,patch,tuning:g.studioProject?.matchTuning}),split:g.seasonSplit};
 }
 
 // Opt-in fictional calendar only. Run between Winter and Spring without touching the
@@ -42,9 +42,9 @@ export async function runScheduledWorldCup(g,idb,league,draft,options={}){
  const [clubs,players,champions,patch]=await Promise.all([idb.cache.teams.getAll(),idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),idb.cache.champions.getAll(),idb.cache.championPatch.getAll()]);
  const eligible=Selection.select(players,clubs,{mode:'national'}).filter(e=>e.eligible).length,count=fields.find(n=>eligible>=n);
  let event;
- if(!count)event={version:1,id,year,mode:'national',name:'Nations World Cup',scheduled:true,requestedCount:options.count,eligibleCount:eligible,skippedReason:'Insufficient complete national squads for the configured fields',squads:[],matches:[],state:{finished:true}};
+ if(!count)event={version:1,id,year,mode:'national',name:'Nations World Cup',split:'Winter',scheduled:true,requestedCount:options.count,eligibleCount:eligible,skippedReason:'Insufficient complete national squads for the configured fields',squads:[],matches:[],state:{finished:true}};
  else {
-  event={...Events.create({year,mode:'national',count,players,clubs,conferences:g.confs,divisions:g.divs,champions,patch,tuning:g.studioProject?.matchTuning}),id,name:'Nations World Cup',scheduled:true,requestedCount:options.count,eligibleCount:eligible};
+  event={...Events.create({year,mode:'national',count,players,clubs,conferences:g.confs,divisions:g.divs,champions,patch,tuning:g.studioProject?.matchTuning}),id,name:'Nations World Cup',split:'Winter',scheduled:true,requestedCount:options.count,eligibleCount:eligible};
   for(let wave=0;!event.state.finished;wave++){if(wave>=200)throw Error('Scheduled World Cup exceeded match wave limit');event=await advanceRepresentative(event,draft);}
  }
  await league.setGameAttributes({studioRepresentativeEvents:[...entries,event]});
