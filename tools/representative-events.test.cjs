@@ -118,3 +118,25 @@ test('player and competition workspaces expose representative honors, and option
  A.match(ui,/International representative career/);A.match(hub,/Representative honors history/);
  A.equal((api.match(/!representativeNotable.has\(p.pid\)&&!Live.preservePlayer/g)||[]).length,2);
 });
+
+function historicalWave(e,choose){return E.pending(e).map(m=>({gid:m.gid,matchFlow:{engineVersion:3,goldDiff10:0,goldDiff15:0,goldDiffEnd:0},team:[m.homeTid,m.awayTid].map(tid=>({id:tid,stat:{pts:Number(tid===choose(m))},player:e.squads.find(s=>s.tid===tid).players.map(p=>({id:p.pid,posPlayed:p.role,stat:{gs:1,fg:1,fga:1,fgp:1}}))}))}));}
+test('2017 NA-EU rules play 18 cross-region matches then a best-of-five final with independent score',()=>{
+ let e=E.create({...relayFixture(),mode:'relay2017'});const pairs=new Map();
+ for(let w=0;w<6;w++){
+  const fixtures=E.pending(e);A.equal(fixtures.length,3);A.equal(new Set(fixtures.flatMap(m=>[m.homeTid,m.awayTid])).size,6);
+  for(const m of fixtures){const key=[m.homeTid,m.awayTid].sort((a,b)=>a-b).join(':');pairs.set(key,(pairs.get(key)||0)+1);}
+  e=E.recordWave(e,historicalWave(e,m=>Math.min(m.homeTid,m.awayTid)));
+ }
+ A.equal(pairs.size,9);A.ok([...pairs.values()].every(n=>n===2));A.equal(e.matches.length,18);A.deepEqual(e.state.finalTids,[0,3]);A.deepEqual(e.state.finalScore,[0,0]);A.equal(E.pending(e)[0].bestOf,5);
+ while(!e.state.finished)e=E.recordWave(e,historicalWave(e,m=>Math.max(m.homeTid,m.awayTid)));
+ A.equal(e.matches.length,21);A.deepEqual(e.state.score,[18,3]);A.equal(E.publicView(e).winningRegion,'Region B');A.equal(Honors.medalTable([e])[0].name,'Region B');
+ const finalist=e.squads[3].players[0].pid,other=e.squads[4].players[0].pid;
+ A.equal(Honors.career([e],finalist).totals.relay.regionalTitles,1);A.equal(Honors.career([e],other).totals.relay.regionalTitles,0);
+});
+test('2013 Shanghai region order and SEA bye are preserved without changing club rosters',()=>{
+ const f=fixture(5),regions=[4,0,3,1,2],e=E.create({...f,mode:'allstar2013',regions});
+ A.deepEqual(e.squads.map(s=>Number(s.key)),regions);A.equal(E.pending(e).length,2);A.ok(E.pending(e).every(m=>m.homeTid!==4&&m.awayTid!==4));
+ let next=e;while(!next.state.finished)next=E.recordWave(next,historicalWave(next,m=>Math.min(m.homeTid,m.awayTid)));
+ A.equal(next.state.history[0].rounds.flatMap(r=>r.matches).length,6);A.equal(E.publicView(next).champion,0);
+ A.throws(()=>E.create({...f,mode:'allstar2013',regions:[0,1,2,3,3]}),/five distinct regions/);
+});
