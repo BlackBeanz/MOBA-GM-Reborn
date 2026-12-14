@@ -2,6 +2,7 @@
 // Standalone exhibitions. All team/game IDs below are edition-local, never database IDs.
 const T=require('../../editor/tournament.js'),C=require('../../editor/international-circuit.js'),R=require('./representativeSelection.cjs');
 const Relay=require('./regionalRelay.cjs');
+const Identity=require('./representativeIdentity.cjs');
 const Abilities=require('./esportsAttributes.cjs'),Playstyle=require('./playerPlaystyle.cjs');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const zeros=()=>Object.fromEntries(['gs','min','fg','fga','fgp','tp','ft','fta','trb','drb','tov','stl','pf','oppTw','firstBlood','riftKills','pts','courtTime','benchTime'].map(k=>[k,0]));
@@ -29,6 +30,8 @@ function create({year,mode,count,players,clubs,conferences=[],divisions=[],regio
  if(!relay&&eligible.length<count)throw Error('Only '+eligible.length+' complete representative teams available; choose a smaller field.');
  const byPid=new Map(players.map(p=>[p.pid,p])),names=new Map(conferences.map(c=>[String(c.cid),c.name])),clubNames=new Map(clubs.map(c=>[c.tid,c.region||c.name||c.abbrev]));
  const squads=relay?relay.squads:eligible.slice(0,count).map((e,i)=>({tid:i,key:e.key,name:mode==='regional'?names.get(e.key)||'Region '+e.key:e.key,players:e.starters.map(p=>({...p,club:clubNames.get(p.clubTid)||'Club #'+p.clubTid}))}));
+ if(!relay)for(const s of squads)s.identity=Identity.identity(mode,s.name,mode==='regional'?(conferences.find(c=>String(c.cid)===s.key)?.abbrev||s.key):s.key);
+ if(relay)for(const side of relay.sides)side.identity=Identity.identity('regional',side.name,conferences.find(c=>c.cid===side.cid)?.abbrev||side.cid);
  const entrants=squads.map(({tid,key,name})=>({tid,key,name,abbrev:name}));
  const lineup=squads.map(s=>({id:s.tid,cid:s.tid,did:s.tid,tier:1,won:0,lost:0,healthRank:15,player:s.players.map(p=>playerInput(byPid.get(p.pid),p)),stat:{...zeros(),ptsQtrs:[0]}}));
  const champRows=(champions||[]).map(({name,nameReal,hid,role,lane,ratings})=>({name,nameReal,hid,role,lane,ratings:{early:ratings?.early,mid:ratings?.mid,late:ratings?.late,counter:ratings?.counter,synergy:ratings?.synergy}}));
@@ -59,6 +62,7 @@ function recordWave(event,results){
  if(next.state.finished){delete next.lineup;delete next.champions;delete next.patch;delete next.tuning;}
  return next;
 }
+function activeModular(g){return (Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[]).find(e=>e?.scheduled&&e.id==='world-cup-'+g.season&&e.year===g.season&&g.seasonSplit==='Winter'&&!e.state?.finished)||null;}
 function publicView(event){
  const {lineup,champions,patch,tuning,state,...rest}=event;
  if(event.skippedReason)return copy({...rest,groups:[],finished:true,champion:null,stage:0,stages:[],stageLabel:null,pending:[],history:[]});
@@ -68,4 +72,4 @@ function publicView(event){
  const groups=groupStage?(groupStage.groups||[]).map((ids,i)=>({name:'Group '+String.fromCharCode(65+i),rows:T.rank({...groupStage,records:groupStage.groupRecords||groupStage.records},ids).map(({tid,w,l,gw,gl})=>({tid,w,l,gw,gl}))})):[];
  return copy({...rest,groups,finished:state.finished,champion:state.finished?state.qualified[0]:null,stage:state.stageIndex+1,stages:state.plan.stages.map(s=>s.type),stageLabel:state.stage?.label||null,pending:pending(event),history:state.history});
 }
-module.exports={plan,create,pending,seed,recordWave,publicView};
+module.exports={plan,create,pending,seed,recordWave,publicView,activeModular};
