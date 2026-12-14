@@ -24,6 +24,14 @@ function fit(c,o,region,year){const w=Board.weights[o.mandate]||Board.weights.es
  return w.competition*(.5*c.tactical+.25*attributes(c).drafting+.25*attributes(c).adaptability)+w.finance*(.75*c.financial+.25*attributes(c).scouting)+w.development*(.6*c.development+.2*attributes(c).manManagement+.2*attributes(c).discipline)+(region&&region===c.region?5:0)+(track-50)*.30+clamp((finite(c.reputation,50)-50)*.12,-6,6)- Math.min(4,c.dismissals)+hash(c.id,o.tid,year)%100/100;}
 function retirementEligible(c,year){return Number.isInteger(c.bornYear)&&year-c.bornYear>=70;}
 function retireCoach(c,year){if(c.retiredYear!=null)return c;return {...leave(c,year,'retired'),retiredYear:year,availableYear:year+1};}
+// Representative appointment is an edition snapshot, not a second club employment contract.
+function representativeCoach(coaches,{mode,key,year}){
+ if(!['national','regional'].includes(mode))return null;
+ const available=(coaches||[]).filter(c=>c.retiredYear==null&&!retirementEligible(c,year)&&String(mode==='national'?c.country??'':c.region??'')===String(key));
+ const score=c=>{const a=attributes(c);return .4*finite(a.tactical,50)+.25*finite(a.drafting,50)+.2*finite(a.adaptability,50)+.1*finite(a.manManagement,50)+.05*finite(c.reputation,50);};
+ const c=available.sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
+ return c?{id:c.id,name:c.name,style:c.style,clubTid:c.tid,score:Math.round(score(c))}:null;
+}
 function strategy(o){return o?.mandate==='rebuilding'?'rebuilding':o?.mandate==='contender'?'contending':null;}
 function policy(c,o){if(!c||!o)return null;return {mandate:o.mandate,strategy:strategy(o),style:c.style,...attributes(c)};}
 function contract(c,year,tier=1){const a=attributes(c),quality=Object.values(a).reduce((n,v)=>n+finite(v,50),0)/8;const salary=Math.round((8000+quality*220)/Math.max(1,finite(tier,1))/500)*500;return {start:year,end:year+1+hash(c.id,year,'term')%2,salary};}
@@ -64,4 +72,4 @@ function assess(o,{record,competition,margin,youth,development,cash}){
  a.actual={...a.actual,developmentExposure:development?.exposure??null,trainedProspects:development?.prospects??null,cash:Number.isFinite(cash)?cash:null,debtPenalty};
  return a;
 }
-module.exports={retirementEligible,retireCoach,contract,renew,attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
+module.exports={representativeCoach,retirementEligible,retireCoach,contract,renew,attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
