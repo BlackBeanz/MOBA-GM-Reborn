@@ -56,6 +56,7 @@ export function compileModularSeason(project,year,gameType,teams){
   if(!schedule||!competition.replaceNative)fail('Unexpected native fallback for '+split);
   events.push({id:split.toLowerCase()+'-regular',kind:'regular-season',split,fixtures:schedule.fixtures,counts:schedule.counts});
   for(const [order,rule] of [...competition.pre,...competition.post].entries())events.push({id:split.toLowerCase()+'-competition-'+order,kind:'competition',split,order,position:order<competition.pre.length?'pre':order===competition.pre.length?'replacement':'post',rule:copy(rule)});
+  if(split==='Winter'&&profile.winterDraft.nationsCup)events.push({id:'nations-world-cup',kind:'representative-competition',split,rule:copy(profile.winterDraft.nationsCup)});
   if(split==='Winter')events.push({id:'winter-break',kind:'management-break',split:'Winter',days:profile.winterDraft.breakDays});
   if(split==='Spring')events.push({id:'midseason',kind:'management-break',split:'Spring'});
  }
