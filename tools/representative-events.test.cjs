@@ -79,3 +79,42 @@ test('real V3 regional relay completes with separate club player attribution',as
  A.equal(e.state.finished,true);A.ok([4,5].includes(e.matches.length));A.ok(E.publicView(e).winningRegion);A.equal(JSON.stringify(f),before);
  A.ok(e.matches.every(m=>m.sides.every(s=>s.players.every(p=>e.squads.find(q=>q.tid===s.tid).players.some(q=>q.pid===p.pid)))));
 });
+
+const Honors=require('../src/js/common/representativeHonors.cjs');
+function completeNational(){
+ let e=E.create(fixture(4));
+ while(!e.state.finished){const fixtures=E.pending(e);const wave=fixtures.map(m=>({gid:m.gid,matchFlow:{engineVersion:3,goldDiff10:0,goldDiff15:0,goldDiffEnd:0},team:[m.homeTid,m.awayTid].map(tid=>({id:tid,stat:{pts:Number(tid===Math.min(m.homeTid,m.awayTid))},player:e.squads.find(s=>s.tid===tid).players.map(p=>({id:p.pid,posPlayed:p.role,stat:{gs:1,fg:2,fga:1,fgp:3}}))}))}));e=E.recordWave(e,wave);}
+ return e;
+}
+test('representative career distinguishes selection, appearances and earned final medals',()=>{
+ const e=completeNational(),before=JSON.stringify(e),winner=e.state.qualified[0],pid=e.squads.find(s=>s.tid===winner).players[0].pid;
+ const summary=Honors.summarize(e),row=Honors.career([e],pid);
+ A.equal(summary.podium[0].honor,'Gold');A.equal(summary.podium[1].honor,'Silver');
+ A.equal(row.totals.national.gold,1);A.equal(row.totals.national.selections,1);A.equal(row.rows[0].kills,row.rows[0].games*2);
+ A.equal(row.rows[0].wins,row.rows[0].games);A.equal(Honors.career([e,e],pid).totals.national.gold,1);
+ A.deepEqual(Honors.career([JSON.parse(JSON.stringify(e))],pid),row);A.equal(JSON.stringify(e),before);
+ const start=E.create(fixture(4)),chosen=start.squads[0].players[0].pid,t=Honors.career([start],chosen).totals.national;
+ A.equal(t.selections,1);A.equal(t.games,0);A.equal(t.gold,0);A.equal(Honors.notablePlayerIds([start]).size,0);
+});
+test('relay honors belong to all participating players on the winning region, not only decider club',()=>{
+ let e=E.create(relayFixture());e=E.recordWave(e,fakeWave(e,[0,1,0,1]));
+ A.deepEqual(Honors.summarize(e).podium,[]);
+ e=E.recordWave(e,fakeWave(e,[1]));
+ const p=e.squads.find(s=>s.tid===7).players[0].pid,career=Honors.career([e],p);
+ A.equal(career.totals.relay.regionalTitles,1);A.equal(career.totals.relay.games,1);A.equal(career.totals.national.gold,0);
+ A.equal(Honors.medalTable([e])[0].name,'Region B');A.equal(Honors.notablePlayerIds([e]).size,40);
+});
+test('invalid or duplicated match evidence does not create extra appearances or medals',()=>{
+ const e=completeNational(),p=e.squads[0].players[0].pid,base=Honors.career([e],p);
+ const duplicate={...e,matches:[...e.matches,e.matches[0]]};
+ A.equal(Honors.career([duplicate],p).totals.national.games,base.totals.national.games);A.deepEqual(Honors.summarize(duplicate).podium,[]);
+ const bad=JSON.parse(JSON.stringify(e));bad.matches[0].sides[0].players[0].pid=999999;
+ A.deepEqual(Honors.summarize(bad).podium,[]);
+ A.deepEqual(Honors.career(undefined,p).rows,[]);
+});
+test('player and competition workspaces expose representative honors, and optional cleanup retains participants',()=>{
+ const worker=fs.readFileSync('src/js/worker/views/player.js','utf8'),ui=fs.readFileSync('src/js/ui/views/Player.js','utf8'),hub=fs.readFileSync('src/js/ui/views/StudioCompetitions.js','utf8'),api=fs.readFileSync('src/js/worker/api/index.js','utf8');
+ A.match(worker,/RepresentativeHonors.career\(g.studioRepresentativeEvents,inputs.pid\)/);
+ A.match(ui,/International representative career/);A.match(hub,/Representative honors history/);
+ A.equal((api.match(/!representativeNotable.has\(p.pid\)&&!Live.preservePlayer/g)||[]).length,2);
+});
