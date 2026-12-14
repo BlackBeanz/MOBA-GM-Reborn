@@ -1,5 +1,6 @@
 'use strict';
 // Read-only career index derived from edition evidence; no native awards or stats writes.
+const Identity=require('./representativeIdentity.cjs');
 const modes=['national','regional','relay'];
 const id=n=>Number.isSafeInteger(n)&&n>=0;
 const validStat=n=>Number.isFinite(n)&&n>=0;
@@ -9,7 +10,7 @@ function summarize(event){
  for(const s of event.squads){
   if(!id(s.tid)||squads.has(s.tid)||!Array.isArray(s.players))return null;
   squads.set(s.tid,s);
-  for(const p of s.players){if(!id(p.pid)||players.has(p.pid))return null;players.set(p.pid,{pid:p.pid,name:p.name,role:p.role,clubTid:p.clubTid,club:p.club,tid:s.tid,team:s.name,key:s.key,regionIndex:s.regionIndex,games:0,wins:0,kills:0,deaths:0,assists:0,honor:null});}
+  for(const p of s.players){if(!id(p.pid)||players.has(p.pid))return null;players.set(p.pid,{pid:p.pid,name:p.name,role:p.role,clubTid:p.clubTid,club:p.club,tid:s.tid,team:s.name,key:s.key,identity:Identity.resolve(event.mode==='national'?'national':'regional',event.mode==='relay'?event.regions?.[s.regionIndex]:s),regionIndex:s.regionIndex,games:0,wins:0,kills:0,deaths:0,assists:0,honor:null});}
  }
  const seen=new Set(),teamStats=new Map([...squads.keys()].map(tid=>[tid,{games:0,wins:0}]));
  for(const m of event.matches){
@@ -34,7 +35,7 @@ function summarize(event){
    const final=event.state.finalTids,finalGames=event.matches.filter(m=>m.seriesId===19),finalScore=regions.map(r=>finalGames.filter(m=>r.tids.includes(m.winner)).length);
    const justified=historical?Array.isArray(final)&&final.length===2&&final.every((tid,i)=>regions[i].tids.includes(tid))&&finalGames.every(m=>final.includes(m.homeTid)&&final.includes(m.awayTid))&&finalScore[winner]===3&&finalScore[1-winner]<3&&finalScore.every((n,i)=>n===event.state.finalScore?.[i]):score[winner]>score[1-winner];
    if(score.every((n,i)=>n===event.state.score?.[i])&&justified){
-    podium=[winner,1-winner].map((i,j)=>({key:String(regions[i].cid),name:regions[i].name,honor:j?'Regional runner-up':'Regional champion'}));
+    podium=[winner,1-winner].map((i,j)=>({key:String(regions[i].cid),name:regions[i].name,identity:Identity.resolve('regional',regions[i]),honor:j?'Regional runner-up':'Regional champion'}));
     for(const p of players.values())if(p.games>0&&[0,1].includes(p.regionIndex)&&(!historical||final.includes(p.tid)))p.honor=p.regionIndex===winner?'Regional champion':'Regional runner-up';
    }
   }
@@ -42,7 +43,7 @@ function summarize(event){
   const final=event.state.history?.at(-1),series=final?.rounds?.flatMap(r=>r.matches||[]).find(m=>m.id===final.graphFinal);
   const winner=event.state.qualified?.[0],runner=series?.a===winner?series?.b:series?.a;
   if(series?.winner===winner&&squads.has(winner)&&squads.has(runner)&&winner!==runner&&teamStats.get(winner).wins>0&&teamStats.get(runner).games>0){
-   podium=[winner,runner].map((tid,i)=>({key:squads.get(tid).key,name:squads.get(tid).name,honor:i?'Silver':'Gold'}));
+   podium=[winner,runner].map((tid,i)=>({key:squads.get(tid).key,name:squads.get(tid).name,identity:Identity.resolve(event.mode,squads.get(tid)),honor:i?'Silver':'Gold'}));
    for(const p of players.values())if(p.games>0)p.honor=p.tid===winner?'Gold':p.tid===runner?'Silver':null;
   }
  }
@@ -60,7 +61,7 @@ function career(events,pid){
 }
 function medalTable(events){
  const rows=new Map();
- for(const e of editions(events))for(const p of e.podium){const scope=e.scheduled?'scheduled':'exhibition',key=scope+':'+e.mode+':'+p.key;const r=rows.get(key)||{scope,mode:e.mode,key:p.key,name:p.name,titles:0,runnerUp:0};if(['Gold','Regional champion'].includes(p.honor))r.titles++;else r.runnerUp++;rows.set(key,r);}
+ for(const e of editions(events))for(const p of e.podium){const scope=e.scheduled?'scheduled':'exhibition',key=scope+':'+e.mode+':'+p.key;const r=rows.get(key)||{scope,mode:e.mode,key:p.key,name:p.name,identity:p.identity,titles:0,runnerUp:0};if(['Gold','Regional champion'].includes(p.honor))r.titles++;else r.runnerUp++;rows.set(key,r);}
  return [...rows.values()].sort((a,b)=>a.scope.localeCompare(b.scope)||a.mode.localeCompare(b.mode)||b.titles-a.titles||b.runnerUp-a.runnerUp||a.name.localeCompare(b.name));
 }
 function notablePlayerIds(events){return new Set(editions(events).flatMap(e=>e.players.filter(p=>p.games>0).map(p=>p.pid)));}
@@ -70,7 +71,7 @@ function eventRows(events){
  for(const e of Array.isArray(events)?events:[]){
   if(seen.has(e?.id))continue;const s=summarize(e);if(!s)continue;seen.add(s.id);
   const split=['Winter','Spring','Summer'].includes(e.split)?e.split:e.scheduled&&e.id.startsWith('world-cup-')?'Winter':'Unscheduled';
-  out.push({key:'representative:'+e.id,editionId:e.id,year:e.year,split,kind:'representative',scheduled:e.scheduled===true,event:e.name,order:1000,championName:s.podium[0]?.name,runnerName:s.podium[1]?.name,games:s.games,clubs:e.mode==='relay'?e.squads.length:undefined,entrants:e.mode==='relay'?e.regions?.length:e.squads.length,status:e.skippedReason?'Not held':s.finished?'Completed':'In progress',skippedReason:e.skippedReason,available:true});
+  out.push({key:'representative:'+e.id,editionId:e.id,year:e.year,split,kind:'representative',scheduled:e.scheduled===true,event:e.name,order:1000,mode:e.mode,championName:s.podium[0]?.name,championIdentity:s.podium[0]?.identity,runnerName:s.podium[1]?.name,runnerIdentity:s.podium[1]?.identity,games:s.games,clubs:e.mode==='relay'?e.squads.length:undefined,entrants:e.mode==='relay'?e.regions?.length:e.squads.length,status:e.skippedReason?'Not held':s.finished?'Completed':'In progress',skippedReason:e.skippedReason,available:true});
  }
  return out;
 }
