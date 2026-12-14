@@ -16,4 +16,4 @@ async function representativePreview(inputs,updateEvents,state){
  }
 }
 function representativeEditions(){const events=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[];return {representativeEvents:events.map(RepresentativeEvents.publicView),representativeHonors:Honors.medalTable(events)};}
-export default {runBefore:[inputs=>({requestedEdition:typeof inputs.edition==='string'?inputs.edition:null,requestedSplit:inputs.split==='Winter'?'Winter':null}),representativePreview,representativeEditions]};
+export default {runBefore:[inputs=>({requestedEdition:typeof inputs.edition==='string'?inputs.edition:null,requestedSplit:inputs.split==='Winter'?'Winter':null,representativeOnly:inputs.representative===true,requestedRepresentative:typeof inputs.representativeEdition==='string'?inputs.representativeEdition:null}),representativePreview,representativeEditions]};
