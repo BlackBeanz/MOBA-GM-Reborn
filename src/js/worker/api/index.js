@@ -1183,7 +1183,7 @@ const enableCoachCareers=async()=>{
     }catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
     finally{lock.set('newPhase',false);}
 };
-const representativeAction=async({action,mode,count,id}={})=>{
+const representativeAction=async({action,mode,count,id,regions}={})=>{
     if(g.studioProject?.matchEngineVersion!==3)throw Error('Representative exhibitions require the V3 match engine.');
     if(g.gameOver||lock.get('gameSim')||lock.get('newPhase')||local.autoPlaySeasons>0)throw Error('Pause simulation and autoplay first.');
     const lid=g.lid,cache=idb.cache;
@@ -1192,10 +1192,10 @@ const representativeAction=async({action,mode,count,id}={})=>{
         const entries=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[];
         let next,event;
         if(action==='start'){
-            if(!['national','regional'].includes(mode))throw Error('Invalid representative mode.');
+            if(!['national','regional','relay'].includes(mode))throw Error('Invalid representative mode.');
             if(entries.some(e=>!e.state.finished))throw Error('Finish the current representative exhibition first.');
             if(entries.some(e=>e.id===mode+'-'+g.season))throw Error('This edition already exists.');
-            event=await startRepresentative(g,idb,mode,count);next=entries.concat(event);
+            event=await startRepresentative(g,idb,mode,count,regions);next=entries.concat(event);
         }else if(action==='advance'){
             const current=entries.find(e=>e.id===id);if(!current||current.state.finished)throw Error('No active representative exhibition.');
             event=await advanceRepresentative(current,draft);next=entries.map(e=>e.id===id?event:e);
