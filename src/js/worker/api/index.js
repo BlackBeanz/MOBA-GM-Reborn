@@ -1199,7 +1199,7 @@ const representativeAction=async({action,mode,count,id,regions}={})=>{
             if(entries.some(e=>e.id===mode+'-'+g.season))throw Error('This edition already exists.');
             event=await startRepresentative(g,idb,mode,count,regions);next=entries.concat(event);
         }else if(action==='advance'){
-            const current=entries.find(e=>e.id===id);if(!current||current.state.finished)throw Error('No active representative exhibition.');
+            const current=entries.find(e=>e.id===id);if(!current||current.state.finished||current.scheduled)throw Error('Use normal season advancement for scheduled representative competitions.');
             event=await advanceRepresentative(current,draft);next=entries.map(e=>e.id===id?event:e);
         }else throw Error('Invalid representative action.');
         if(g.lid!==lid||idb.cache!==cache)throw Error('League changed during representative simulation.');
