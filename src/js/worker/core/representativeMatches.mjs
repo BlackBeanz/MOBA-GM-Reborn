@@ -29,6 +29,27 @@ export async function startRepresentative(g,idb,mode,count,regions){
  return {...Events.create({year:g.season,mode,count,players,clubs:entrants,conferences:g.confs,divisions:g.divs,regions,champions,patch,tuning:g.studioProject?.matchTuning}),split:g.seasonSplit};
 }
 
+// Historical representative events use a separate id from manual exhibitions.
+export async function runScheduledRepresentative(g,idb,league,draft,rule){
+ const year=g.season,split=g.seasonSplit,id='scheduled-'+rule.mode+'-'+year;
+ if(split!==rule.split||!['allstar2013','relay2017'].includes(rule.mode))throw Error('Invalid scheduled representative transition');
+ const entries=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[],existing=entries.find(e=>e.id===id);
+ if(existing){if(!existing.state?.finished)throw Error('Incomplete scheduled representative checkpoint');return existing;}
+ let event;
+ try{event=await startRepresentative(g,idb,rule.mode,rule.mode==='allstar2013'?5:6,rule.regions);}
+ catch(error){
+  // Eligibility shortages can cancel an event; programming or match errors must surface.
+  if(!/^(Only \d+ complete representative teams available|Region \d+ has fewer than (three|four) eligible premier clubs)/.test(String(error.message)))throw error;
+  event={version:1,id,year,split,mode:rule.mode==='allstar2013'?'regional':'relay',name:rule.mode==='allstar2013'?'All-Star Shanghai 2013 rules':'Rift Rivals 2017 NA–EU rules',scheduled:true,skippedReason:error.message,squads:[],matches:[],state:{finished:true}};
+ }
+ event={...event,id,year,split,scheduled:true};
+ for(let wave=0;!event.state.finished;wave++){if(wave>=200)throw Error('Scheduled representative event exceeded match wave limit');event=await advanceRepresentative(event,draft);}
+ await league.setGameAttributes({studioRepresentativeEvents:[...entries,event]});return event;
+}
+export async function runRepresentativeWindow(g,idb,league,draft){
+ const p=Studio.select(g.studioProject,g.season,g.gameType);
+ for(const rule of p?.representativeSchedule||[])if(rule.split===g.seasonSplit)await runScheduledRepresentative(g,idb,league,draft,rule);
+}
 // Opt-in fictional calendar only. Run between Winter and Spring without touching the
 // club schedule or awarding club prizes. Commit a single complete edition, so a
 // failed phase retry never leaves a partially written national tournament.
