@@ -10,6 +10,7 @@ import {organizationSettings,developmentPriority,trainingTarget,matchReadiness} 
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
+import {runScheduledWorldCup} from './representativeMatches.mjs';
 import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
@@ -649,6 +650,8 @@ console.log(g.confs);
 
 async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean = false) {
     if(g.seasonSplit==='Winter'&&isModularOnly(g.studioProject)){
+        const nations=studio.select(g.studioProject,g.season,g.gameType)?.winterDraft?.nationsCup;
+        if(nations)await runScheduledWorldCup(g,idb,league,draft,nations);
         await freeAgents.autoSign();
         await league.setGameAttributes({seasonSplit:'Spring'});
         const players=await idb.cache.players.indexGetAll('playersByTid',[PLAYER.FREE_AGENT,Infinity]);
