@@ -1,7 +1,8 @@
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./tournament.js'),require('./live-tournament.js'),require('./international-circuit.js'));else root.StudioHistoricalInternational=factory(root.StudioTournament,root.StudioLiveTournament,root.StudioInternationalCircuit);})(typeof globalThis!=='undefined'?globalThis:this,function(T,L,C){
 'use strict';
 // Source-backed historical formats. Entrant IDs belong to the imported roster;
 // results are simulated, never imported as predetermined winners.
-const T=require('./tournament.js'),L=require('./live-tournament.js'),C=require('./international-circuit.js');
+
 const entries={
  'ipl-2012':{year:2012,name:'IPL 5',size:16,source:'https://lol.fandom.com/wiki/IGN_ProLeague_Season_5',window:'post-Summer',status:'format reconstructed; exact draw and historical prizes not assigned'},
  'allstar-2014':{year:2014,name:'All-Star Paris Invitational',size:5,source:'https://www.gamespot.com/articles/all-star-invitational-format-and-schedule/1100-6437623/',window:'post-Spring',status:'club invitational; challenge events separate'},
@@ -58,4 +59,5 @@ function make(id,{sources,prizes}={}){
  const config={competitionId:id,name:e.name,prestige:4,selection:{scope:'pool',limit:e.size,perConference:0,sources:JSON.parse(JSON.stringify(sources))},plan:{version:1,stages:stages(id)},...((prizes??historicPrizes)!==undefined?{prizes:prizes??historicPrizes}:{})};
  L.validate(config);T.start(config.plan,Array.from({length:e.size},(_,tid)=>({tid})));return config;
 }
-module.exports={entries,make,stages};
+return {entries,make,stages};
+});
