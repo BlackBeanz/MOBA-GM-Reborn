@@ -39,7 +39,7 @@ export function RepresentativeCurrentRoster({preview,mode,teamKey,editions=[]}){
 }
 export class RepresentativeResults extends React.Component{
  constructor(p){super(p);this.state={tab:'bracket'};}
- render(){const {edition:e}=this.props,{tab}=this.state,p=adapter(e),tabs=[['overview','Overview'],['bracket','Bracket / standings'],['matches','Matches'],['teams','Teams'],['statistics','Statistics']];
+ render(){const {edition:e}=this.props,{tab}=this.state,p=adapter(e),tabs=[['overview','Overview'],['bracket','Bracket / standings'],['matches','Matches'],['teams','Teams'],['statistics','Statistics'],['honors','Honors']];
  if(e.skippedReason)return <p className="text-muted">Not held: {e.skippedReason}</p>;
  const cup=e.bracketState?{name:e.name,year:e.year,split:e.split||'Exhibition',state:e.bracketState}:null;
  return <div><Tabs tabs={tabs} active={tab} onChange={tab=>this.setState({tab})}/>
@@ -47,6 +47,7 @@ export class RepresentativeResults extends React.Component{
  {!cup&&['overview','bracket'].includes(tab)?<div><h3>Regional relay</h3><p>{e.regions.map((r,i)=><span key={r.cid}><RepresentativeMark team={r} mode="regional"/> {e.relayScore[i]} {i===0?' – ':''}</span>)}</p>{(e.groups||[]).map(group=><div key={group.name}><h4>{group.name}</h4><table className="table table-hover rb-standing-table"><thead><tr><th>Team</th><th>W</th><th>L</th></tr></thead><tbody>{group.rows.map(r=><tr key={r.tid}><td>{p.link(r.tid)}</td><td>{r.w}</td><td>{r.l}</td></tr>)}</tbody></table></div>)}{e.finished?<p>Winner: {e.winningRegion}</p>:null}</div>:null}
  {tab==='matches'?<section><h4>Individual games</h4><GameList edition={e} rows={e.matches} participant={p}/></section>:null}
  {tab==='teams'||tab==='overview'?<section><h4>Entrants</h4><div className="table-responsive"><table className="table table-hover rb-standing-table"><thead><tr><th>Team</th><th>Games</th><th>Record</th><th>Roster</th></tr></thead><tbody>{e.squads.map(t=>{const r=Model.teamRecord(e,t.tid);return <tr key={t.tid}><td>{p.link(t.tid)}</td><td>{r.games}</td><td>{r.wins}–{r.losses}</td><td><a href={representativeTeamUrl(e.id,t.tid)}>View lineup ↗</a></td></tr>;})}</tbody></table></div></section>:null}
+ {tab==='honors'?<section><h4>Edition honors</h4>{e.podium?.length?<table className="table table-condensed"><thead><tr><th>Placement</th><th>Team / region</th></tr></thead><tbody>{e.podium.map((row,i)=><tr key={i}><td>{row.honor}</td><td><RepresentativeMark team={row} mode={modeOf(e)}/></td></tr>)}</tbody></table>:<p>No completed honors for this edition.</p>}</section>:null}
  {tab==='statistics'?<div>{e.squads.map(t=><section key={t.tid}><h4>{p.link(t.tid)}</h4><RosterTable players={Model.teamRecord(e,t.tid).players} stats/></section>)}</div>:null}
  </div>;
  }
