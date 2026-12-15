@@ -239,11 +239,12 @@ async function newPhaseRegularSeason() {
   if (g.season > g.startingSeason && (g.autoDeleteUnnotableRetiredPlayers || g.studioCareerLedger?.length)) {
     const ledger=g.studioCareerLedger;
     Live.honorIndex(ledger);
+    const representativeNotables=new Set((g.studioRepresentativeEvents||[]).flatMap(e=>(e.matches||[]).flatMap(m=>(m.sides||[]).flatMap(s=>(s.players||[]).map(p=>p.pid)))));
     await idb.cache.flush();
     await idb.league.tx(["players"], "readwrite", tx => {
       tx.players.index("tid").iterate(PLAYER.RETIRED, p => {
-        if (Live.inductCompetitionPlayer(p,ledger,g.season)) tx.players.put(p);
-        if (g.autoDeleteUnnotableRetiredPlayers && !Live.preservePlayer(p,ledger,g.userTid,g.userTids||[])) tx.players.delete(p.pid);
+        if (g.studioProject?.matchEngineVersion!==3 && Live.inductCompetitionPlayer(p,ledger,g.season)) tx.players.put(p);
+        if (g.autoDeleteUnnotableRetiredPlayers && !p.studioLegacy?.eligible && !representativeNotables.has(p.pid) && !Live.preservePlayer(p,ledger,g.userTid,g.userTids||[])) tx.players.delete(p.pid);
       });
     });
     await idb.cache.fill();
