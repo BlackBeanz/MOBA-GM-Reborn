@@ -6,7 +6,7 @@ const attrs=f=>Object.fromEntries((Array.isArray(f?.gameAttributes)?f.gameAttrib
 const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 function inspect(file){
  const a=attrs(file),teams=file?.teams;
- if(!Array.isArray(teams)||teams.length<2||teams.length>256)fail('Select a roster with 2–256 clubs.');
+ if(!Array.isArray(teams)||teams.length<2||teams.length>512)fail('Select a roster with 2–512 clubs.');
  const sorted=teams.slice().sort((x,y)=>x.tid-y.tid);
  if(sorted.some((t,i)=>t.tid!==i||!int(t.cid,0,999)||!int(t.did,0,999)||typeof t.region!=='string'))fail('Roster needs contiguous team IDs and valid conference/division IDs.');
  const map=new Map(),divMap=new Map();
