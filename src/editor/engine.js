@@ -4,7 +4,7 @@
   else root.StudioEngine = factory(root.StudioLiveTournament,root.StudioEcosystem);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Live, Eco) {
   'use strict';
-  const VERSION = 22, MAX_MATCHES = 50000, MAX_TEAMS = 256;
+  const VERSION = 22, MAX_MATCHES = 50000, MAX_TEAMS = 512;
   const anchors = {
     single: ['start','summer','summerPlayoffs','awards','resign','freeAgency','end'],
     double: ['start','spring','springPlayoffs','midseason','summer','summerPlayoffs','awards','resign','freeAgency','end'],
@@ -34,7 +34,7 @@
     for(const n of p.nodes){
       if(!isObject(n)||!validId(n.id)||map.has(n.id)||!Object.hasOwn(titles,n.type)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.x<0||n.y<0||n.x>10000||n.y>10000) fail('Invalid or duplicate node');
       if(n.type==='roundRobin'&&(!integer(n.rounds,1,8)||!['conference','division','all','crossConference'].includes(n.scope)||!(n.conference===null||integer(n.conference,0,999)))) fail('Round robin needs 1–8 meetings, a valid scope and optional conference ID');
-      if(n.type==='roundRobin'&&n.teamIds!==undefined&&(!Array.isArray(n.teamIds)||n.teamIds.length<2||n.teamIds.length>MAX_TEAMS||new Set(n.teamIds).size!==n.teamIds.length||n.teamIds.some(id=>!integer(id,0,1000000))))fail('Explicit team selection requires 2–256 unique IDs');
+      if(n.type==='roundRobin'&&n.teamIds!==undefined&&(!Array.isArray(n.teamIds)||n.teamIds.length<2||n.teamIds.length>MAX_TEAMS||new Set(n.teamIds).size!==n.teamIds.length||n.teamIds.some(id=>!integer(id,0,1000000))))fail('Explicit team selection requires 2–512 unique IDs');
       if(n.extraTournament?.parallelGroup!==undefined&&n.type!=='competition')fail('Parallel groups are for standalone competition nodes only');
       if(n.extraTournament!==undefined){if(!['springPlayoffs','summerPlayoffs','competition'].includes(n.type))fail('Cup can only attach to a playoff node');Live.validate(n.extraTournament);}
       if(n.replaceNative!==undefined&&(!['springPlayoffs','summerPlayoffs'].includes(n.type)||n.replaceNative!==true||!n.extraTournament?.competitionId))fail('Replacement requires a playoff anchor with a configured competition and stable ID');
