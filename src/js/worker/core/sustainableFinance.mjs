@@ -11,8 +11,10 @@ export function budgetProjection(g,club,row){if(!Economy.active(g))return null;c
  const division=(g.divs||[]).find(d=>d.did===club?.did);
  const independentRegional=!!club&&club.parentTid==null&&(division?.studioTier||1)>1;
  const championshipInvestment=!!club&&club.parentTid==null&&(division?.studioTier||1)===1;
- const limits=Economy.payrollBudget(plan,{cash:row?.cash,prizes,shared,cap:g.salaryCap,minContract:g.minContract||15000,minimum:g.minRosterSize||6,independentRegional,championshipInvestment,strategy:club?.strategy,winRate:Board.record(row).winRate});
- return {...limits,income:plan.income,operating:plan.operating,prizes,shared};}
+ const offseason=g.phase===g.PHASE?.FREE_AGENCY||g.phase===g.PHASE?.RESIGN_PLAYERS;
+ const titleWindow=championshipInvestment&&offseason?Economy.championshipWindow(g.studioCareerLedger,club.tid,g.season):null;
+ const limits=Economy.payrollBudget(plan,{cash:row?.cash,prizes,shared,cap:g.salaryCap,minContract:g.minContract||15000,minimum:g.minRosterSize||6,independentRegional,championshipInvestment,strategy:club?.strategy,winRate:Board.record(row).winRate,titleWindow:!!titleWindow});
+ return {...limits,championshipWindow:titleWindow,income:plan.income,operating:plan.operating,prizes,shared};}
 export function clubBudget(g,club,row){return budgetProjection(g,club,row)?.budget??teamBudget(row?.hype,g.salaryCap,g.minContract,g.minRosterSize);}
 export async function openFinance(g,idb,team){if(!Economy.active(g))return;const clubs=await idb.cache.teams.getAll();for(const club of clubs){const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',club.tid+','+g.season);if(!row||row.studioFinance)continue;const payroll=(await team.getPayroll(club.tid))[0];if(Economy.open(row,financePlan(g,club,row),payroll))await idb.cache.teamSeasons.put(row);}}
 export async function sampleFinance(g,idb,team,results){if(!Economy.active(g))return;const byTid=new Map();for(const r of results)for(const t of r.team||[]){if(!Number.isInteger(t.id))continue;const ids=byTid.get(t.id)||[];ids.push(r.gid);byTid.set(t.id,ids);}
