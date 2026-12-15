@@ -21,7 +21,8 @@ function generated(year,rng=Math.random){
 function supplyScale(teams,minimum,freeAgents,year){
  const young=freeAgents.filter(p=>age(p,year)<=23&&age(p,year)>=17).length;
  const capacity=Math.max(1,teams*Math.max(5,minimum||6));
- return clamp(1/(1+Math.max(0,young/capacity-.5)),.25,1);
+ const pressure=Math.max(young/capacity,freeAgents.length/capacity*.65);
+ return clamp(1-pressure/.65,0,1);
 }
 function potentialDrift(age,noise){return Math.round(finite(noise))-(age<=23?0:age<=25?1:2);}
 function preferredEliteTerm(p,year){
