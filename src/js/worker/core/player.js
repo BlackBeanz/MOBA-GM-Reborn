@@ -3,6 +3,7 @@
 import Ecosystem from '../../../editor/ecosystem.js';
 import Market from '../../common/transferCalibration.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
+import Legacy from '../../common/esportsLegacy.cjs';
 import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Playstyle from '../../common/playerPlaystyle.cjs';
@@ -3175,6 +3176,7 @@ function contractSeasonsRemaining(exp: number, numGamesRemaining: number): numbe
  * @return {boolean} Hall of Fame worthy?
  */
  function madeHof(p: Player, playerStats: PlayerStats[]): boolean {
+    if(nativeAbilities())return Legacy.evaluate(p,playerStats,g.studioCareerLedger,g.studioRepresentativeEvents,g.season).eligible;
     if (Live.competitionHof(g.studioCareerLedger,p.pid).eligible) return true;
         var df, ewa, ewas, fudgeSeasons, i, mins, pers, prls, pos, va;
 	//	var kills,assists,deaths,gp,kda;
@@ -3495,6 +3497,7 @@ function retire(p: Player, playerStats: PlayerStats[], conditions: Conditions, r
 //	console.log(p);
 
     // Add to Hall of Fame?
+    if(nativeAbilities())p.studioLegacy=Legacy.evaluate(p,playerStats,g.studioCareerLedger,g.studioRepresentativeEvents,g.season);
     if (!p.hof && madeHof(p, playerStats)) {
         p.hof = true;
         p.awards.push({season: g.season, type: "Inducted into the Hall of Fame"});
