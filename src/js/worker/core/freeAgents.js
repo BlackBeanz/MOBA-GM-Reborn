@@ -1,7 +1,7 @@
 import Academy from '../../common/academyAffiliations.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {reviewAcademies} from './academy.mjs';
-import {clubBudget} from './sustainableFinance.mjs';
+import {clubBudget,budgetProjection} from './sustainableFinance.mjs';
 // @flow
 
 import Market from '../../common/transferCalibration.cjs';
@@ -70,7 +70,10 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
-        const upgradeWindow=identity.nativeIdentity&&offseason&&[21,14,7,1,0].includes(g.daysLeft);
+        const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
+        const projection=identity.nativeIdentity?budgetProjection(g,clubByTid.get(tid),clubRecord):null;
+        const titlePush=!!(projection?.championshipWindow&&projection.investmentAllowance>0);
+        const upgradeWindow=identity.nativeIdentity&&offseason&&(titlePush||[21,14,7,1,0].includes(g.daysLeft));
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&!upgradeWindow&&!vacancyOnly&&roster.length>=minimum&&(!Market.active(g)||!Market.vacancyCount(roster,minimum))&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
@@ -78,11 +81,12 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         // For user affiliates, automatic signing is a safety net for incomplete squads,
         // not an independent upgrade strategy.
         if(parent&&Academy.controlled(parent,g.userTids)&&local.autoPlaySeasons===0&&roster.length>=minimum&&Academy.coverage(roster,minimum))continue;
-        const budget=g.studioProject?.matchEngineVersion===3?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
+        const budget=projection?.budget??teamBudget(t.seasonAttrs?.hype,cap,minContract,minimum);
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
-        const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         settings.vacancyOnly=vacancyOnly;
+        settings.titlePush=titlePush&&!rosterRepair&&!vacancyOnly;
+        settings.normalBudget=projection?budget-projection.investmentAllowance:budget;
         if(identity.nativeIdentity&&emergency)settings.repairCeiling=Market.repairCeiling(roster,payroll,settings);
         let changed=false,hasBid=reservations.length>0,eliteBid=false;
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
@@ -109,7 +113,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
                 const start=g.season+1,preferred=Talent.preferredEliteTerm(p,start);
                 const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
                 const raw=Weekly.rivalBid(choice,{...settings,budget:budget-reserve,cap:cap-reserve},payroll,preferred,start);
-                const amount=raw?.amount??choice.amount,years=Market.marketTerm(p,amount,preferred,g);
+                const baseAmount=raw?.amount??choice.amount;
+                const amount=settings.titlePush&&choice.transformational?Math.max(baseAmount,Math.min(maxContract,Math.floor((Math.min(budget,cap)-payroll-reserve)/50)*50,Math.round(choice.amount*1.20/50)*50)):baseAmount,years=Market.marketTerm(p,amount,preferred,g);
                 const bid={tid,amount,years,exp:start+years-1,reference:Market.referenceFor(p,g)};
                 const ambition=Talent.ambition(p),reference=Market.referenceFor(p,g);
                 const context={preferredYears:preferred,market:reference,mood:p.freeAgentMood?.[tid],reputation:settings.reputation,clubAppeal:Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},ambition).score,preference:Talent.preference(p,{reputation:settings.reputation,region:settings.region,age:Talent.age(p,g.season)}),salaryWeight:ambition==='earnings'?1.3:1};
