@@ -49,7 +49,8 @@ function review(c,assessment){if(!c.board||c.reviews.some(r=>r.year===c.board.ob
   r={...r,confidence,delta:confidence-c.board.confidence,dismissed};
   board={...board,confidence,poorReviews:poor,reviews:[...board.reviews.slice(0,-1),r]};
  }
- return {coach:{...c,board,reviews:[...c.reviews,{...r,tid:c.tid}].slice(-40)},dismissed:r.dismissed,changed:true};}
+ const reputation=r.provisional||!Number.isFinite(r.score)?finite(c.reputation,50):clamp(Math.round(finite(c.reputation,50)*.85+r.score*.15),0,100);
+ return {coach:{...c,reputation,board,reviews:[...c.reviews,{...r,tid:c.tid}].slice(-40)},dismissed:r.dismissed,changed:true};}
 // Annual ratings develop after board review. Score recorded training exposure now,
  // rather than pretending roster age or future rating growth is an outcome.
 function developmentOutcome(roster,year,target,games){
@@ -72,4 +73,8 @@ function assess(o,{record,competition,margin,youth,development,cash}){
  a.actual={...a.actual,developmentExposure:development?.exposure??null,trainedProspects:development?.prospects??null,cash:Number.isFinite(cash)?cash:null,debtPenalty};
  return a;
 }
-module.exports={representativeCoach,retirementEligible,retireCoach,contract,renew,attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
+function coachOfYear(coaches,year){
+ const rows=(coaches||[]).flatMap(c=>(c.reviews||[]).filter(r=>r.year===year&&!r.provisional&&!r.dismissed&&Number.isFinite(r.score)).map(r=>({id:c.id,name:c.name,tid:r.tid,year,score:r.score})));
+ return rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)||a.tid-b.tid)[0]||null;
+}
+module.exports={coachOfYear,representativeCoach,retirementEligible,retireCoach,contract,renew,attributes,developmentOutcome,assess,active,hash,candidate,fromPlayer,fit,strategy,policy,appoint,leave,begin,review};
