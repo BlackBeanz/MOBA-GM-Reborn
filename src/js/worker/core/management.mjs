@@ -81,14 +81,17 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(imported&&imports>=5-localRequired)continue;
         let amount=marketQuote(settings.nativeIdentity?Market.currentAsk(p,settings):p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
+        const readinessGain=settings.nativeIdentity?starterScore(p,role(p),evaluationSettings)-(evaluationSettings.incumbentScores[role(p)]??0):0;
+        const transformational=!!settings.titlePush&&Market.ovr(p)>=80&&readinessGain>=6;
         const ceiling=emergency&&(short||natural)?(settings.nativeIdentity?(settings.repairCeiling??Market.repairCeiling(roster,payroll,{minimum,minContract,budget,cap:finite(cap,Infinity)})):Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2))):budget;
         const minimumReserve=settings.nativeIdentity?Market.vacancyReserve(p,roster,minimum,minContract):0;
         if(payroll+amount+minimumReserve>ceiling)continue;
+        if(settings.titlePush&&!transformational&&!short&&!natural&&payroll+amount+minimumReserve>(settings.normalBudget??budget))continue;
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
-        if(atTarget&&!developmentSigning&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if(atTarget&&!developmentSigning&&!transformational&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
-        const score=recruitmentScore(p,roster,amount,evaluationSettings);
-        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
+        const score=recruitmentScore(p,roster,amount,evaluationSettings)+(transformational?20+readinessGain*.5:0);
+        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural,transformational};
     }
     return best;
 }
