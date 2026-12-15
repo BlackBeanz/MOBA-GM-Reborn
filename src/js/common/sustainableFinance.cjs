@@ -24,7 +24,7 @@ function plan({hype=.5,reputation=0,tier=1,budget={},minContract=15000,minimum=6
  for(const k of staffKeys)expenses[k]=Math.max(0,Math.round(finite(budget[k]?.amount)));
  return {revenues,expenses,income:total(revenues),operating:total(expenses)};
 }
-function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=15000,minimum=6,independentRegional=false}={}){
+function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=15000,minimum=6,independentRegional=false,championshipInvestment=false,strategy,winRate}={}){
  const floor=Math.max(5,minimum)*minContract;
  const sustainable=Math.max(floor,(p.income-p.operating)*.97);
  // Prize income is volatile: commit only part to recurring wages. Reserve draw is deliberately bounded.
@@ -34,8 +34,14 @@ function payrollBudget(p,{cash=0,prizes=0,shared=0,cap=Infinity,minContract=1500
  // Independent regional clubs in debt retain part of discretionary recurring income.
  // Never treat transfer receipts as annual earnings or reduce the minimum roster floor.
  const available=Math.max(floor,sustainable+prizeAllowance+reserveAllowance);
- const recoveryReserve=independentRegional&&Number.isFinite(cash)&&cash<0?Math.min(Math.max(0,-cash),.20*Math.max(0,available-floor)):0;
- return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),recoveryReserve:Math.round(recoveryReserve),budget:Math.round(Math.min(finite(cap,Infinity),Math.max(floor,available-recoveryReserve)))};
+ const recoveryReserve=(independentRegional||championshipInvestment)&&Number.isFinite(cash)&&cash<0?Math.min(Math.max(0,-cash),.20*Math.max(0,available-floor)):0;
+ // A funded premier club can gamble on a title bid. No projected prize is booked as revenue.
+ const eligible=championshipInvestment&&Number.isFinite(cash)&&cash>=Math.max(floor,p.operating*.5)&&(strategy==='contending'||Number.isFinite(winRate)&&winRate<.45);
+ const creditLimit=eligible?Math.round(Math.max(0,p.income-p.operating)*.35):0;
+ // Cash already contains prior prize receipts: do not add the usual prize or reserve allowances again.
+ const riskCeiling=eligible?Math.max(floor,p.income-p.operating)+Math.min(cash+creditLimit,p.income*1.25):0;
+ const normalBudget=Math.max(floor,available-recoveryReserve),budget=Math.round(Math.min(finite(cap,Infinity),Math.max(normalBudget,riskCeiling)));
+ return {sustainable:Math.round(sustainable),prizeAllowance:Math.round(prizeAllowance),reserveAllowance:Math.round(reserveAllowance),recoveryReserve:Math.round(recoveryReserve),investmentAllowance:Math.max(0,budget-Math.round(Math.min(finite(cap,Infinity),normalBudget))),creditLimit,investmentEligible:eligible,budget};
 }
 // Starting contracts are negotiated from the same sustainable envelope as AI renewals.
 // Preserve the salary floor and relative wage premiums; no extra prize assumptions.
