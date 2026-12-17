@@ -90,6 +90,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         let payroll=(await team.getPayroll(tid))[0]+reservations.reduce((n,p)=>n+p.contract.amount,0);
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         settings.vacancyOnly=vacancyOnly;
+        settings.flexibleOffers=identity.nativeIdentity&&offseason&&!rosterRepair;
+        settings.protectedPids=held;
         settings.titlePush=titlePush&&!rosterRepair&&!vacancyOnly;
         settings.normalBudget=projection?budget-projection.investmentAllowance:budget;
         if(identity.nativeIdentity&&emergency)settings.repairCeiling=Market.repairCeiling(roster,payroll,settings);
