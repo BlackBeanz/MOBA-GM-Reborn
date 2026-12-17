@@ -23,6 +23,20 @@ function askFloor(p,settings={}){
  return Math.max(settings.minContract||15000,Math.round(ref*factor/50)*50);
 }
 function currentAsk(p,settings={}){return Math.max(finite(p.contract?.amount,settings.minContract||15000),askFloor(p,settings));}
+// Late-market reservation wage is distinct from the public asking wage.
+ // No early lowballing; concessions require observed time without employment.
+function affordableOffer(p,quote,room,settings={}){
+ const min=settings.minContract||15000;
+ if(!Number.isFinite(quote)||quote<min||!Number.isFinite(room)||room<min)return null;
+ if(room>=quote)return quote;
+ if(!settings.flexibleOffers||p.tid!==-1||settings.protectedOffer)return null;
+ const wait=Math.max(0,finite(p.studioMarketWait)),idle=Math.max(0,finite(p.yearsFreeAgent));
+ if(wait<14&&idle<1)return null;
+ const factor=idle>=1?.60:wait>=35?.70:wait>=21?.82:.92;
+ const floor=Math.max(min,askFloor(p,settings),quote*factor);
+ const amount=Math.floor(room/50)*50;
+ return amount>=floor?amount:null;
+}
 // Short discounted contracts preserve future bargaining power without blocking emergency employment.
 function termAllowed(amount,years,reference,elite=true){return !elite||years===1||!Number.isFinite(reference)||amount>=reference*.65;}
 function marketTerm(p,amount,years,settings={}){
@@ -119,4 +133,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,termAllowed,marketTerm,finalizeContract,vacancyCount,vacancyReserve,repairCeiling,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,affordableOffer,termAllowed,marketTerm,finalizeContract,vacancyCount,vacancyReserve,repairCeiling,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
