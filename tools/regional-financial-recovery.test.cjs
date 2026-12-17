@@ -26,7 +26,7 @@ test('live budget projection distinguishes independent regional clubs, academies
  const g={studioProject:{matchEngineVersion:3},season:2030,divs:[{did:0,studioTier:1},{did:1,studioTier:2}],minContract:15000,minRosterSize:6,salaryCap:1000000,studioCareerLedger:[]};
  const row={cash:-60000,hype:.5,pop:1};
  const regional=budgetProjection(g,{tid:1,did:1},row),academy=budgetProjection(g,{tid:1,did:1,parentTid:0},row),premier=budgetProjection(g,{tid:0,did:0},row);
- A.ok(regional.recoveryReserve>0);A.equal(academy.recoveryReserve,0);A.equal(premier.recoveryReserve,0);
+ A.ok(regional.recoveryReserve>0);A.equal(academy.recoveryReserve,0);A.ok(premier.recoveryReserve>0);A.equal(premier.investmentAllowance,0);
  A.equal(regional.budget,academy.budget-regional.recoveryReserve);
  const funded=budgetProjection(g,{tid:1,did:1},{...row,cash:10000,studioTransferFeesReceived:70000});
  A.equal(funded.recoveryReserve,0);A.equal(funded.prizes,0);
