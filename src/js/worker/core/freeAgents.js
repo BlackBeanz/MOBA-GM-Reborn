@@ -5,6 +5,7 @@ import {clubBudget,budgetProjection} from './sustainableFinance.mjs';
 // @flow
 
 import Market from '../../common/transferCalibration.cjs';
+import Race from '../../common/championshipRace.cjs';
 import {marketContexts,affordableAsk} from './transferCalibration.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
@@ -46,8 +47,11 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
     const tids=hasAffiliates?FamilyAI.groups(clubs,order).flat():order;
     if(premierPriority){const tier=tid=>(g.divs||[]).find(d=>d.did===clubByTid.get(tid)?.did)?.studioTier||1;tids.sort((a,b)=>tier(a)-tier(b));}
     const familyRosters=new Map();
-    if(hasAffiliates){
+    const raceActive=Market.active(g)&&g.phase===g.PHASE.FREE_AGENCY&&!rosterRepair&&!vacancyOnly;
+    let raceRows=[];
+    if(hasAffiliates||raceActive){
         const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]);
+        if(raceActive)raceRows=Race.snapshot(clubs,rows,g.divs,g.season);
         for(const p of rows){const list=familyRosters.get(p.tid)||[];list.push(p);familyRosters.set(p.tid,list);}
         for(const [tid,rows] of reserved)familyRosters.set(tid,(familyRosters.get(tid)||[]).concat(rows));
     }
@@ -72,7 +76,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
         const projection=identity.nativeIdentity?budgetProjection(g,clubByTid.get(tid),clubRecord):null;
-        const titlePush=!!(projection?.championshipWindow&&projection.investmentAllowance>0);
+        const rivalPressure=raceActive?Race.response(raceRows,tid):null;
+        const titlePush=!!((projection?.championshipWindow||rivalPressure)&&projection?.investmentAllowance>0);
         const upgradeWindow=identity.nativeIdentity&&offseason&&(titlePush||[21,14,7,1,0].includes(g.daysLeft));
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&!upgradeWindow&&!vacancyOnly&&roster.length>=minimum&&(!Market.active(g)||!Market.vacancyCount(roster,minimum))&&Math.random()<.8*g.daysLeft/30)continue;
