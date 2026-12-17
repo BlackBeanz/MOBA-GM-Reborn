@@ -19,7 +19,7 @@ test('entry distribution is bounded and exceptional recruits remain rare',()=>{
  assert.ok(exceptional>150&&exceptional<350);assert.ok(high>900&&high<1400);
 });
 test('intake contracts when the unsigned young player pool is excessive',()=>{
- const rows=Array.from({length:2672},()=>({born:{year:2012}}));assert.equal(T.supplyScale(244,6,[],2031),1);assert.ok(T.supplyScale(244,6,rows,2031)<.5);assert.equal(T.supplyScale(244,6,rows.concat(rows,rows),2031),.25);
+ const rows=Array.from({length:2672},()=>({born:{year:2012}}));assert.equal(T.supplyScale(244,6,[],2031),1);assert.ok(T.supplyScale(244,6,rows,2031)<.5);assert.equal(T.supplyScale(244,6,rows.concat(rows,rows),2031),0);assert.ok(T.supplyScale(244,6,rows.slice(0,200),2031)>0);
 });
 test('potential is not systematically eroded in the main development years',()=>{
  assert.equal(T.potentialDrift(19,0),0);assert.equal(T.potentialDrift(23,0),0);assert.equal(T.potentialDrift(25,0),-1);assert.equal(T.potentialDrift(28,0),-2);
