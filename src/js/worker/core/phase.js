@@ -1,4 +1,5 @@
 import Replacement from '../../common/starterReplacement.cjs';
+import Race from '../../common/championshipRace.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 // @flow
 
@@ -1314,7 +1315,8 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
-        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract,score:retainScore(p,roster,contract.amount,settings)};});
+        const lifecycle=identity.nativeIdentity&&club&&club.parentTid==null&&((g.divs||[]).find(d=>d.did===club.did)?.studioTier||1)===1?Race.lifecycle(roster,g.studioCareerLedger,tid,g.season):null;
+        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract,score:retainScore(p,roster,contract.amount,settings)+Race.retentionPriority(p,lifecycle)};});
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         for(const {p,contract:ask} of candidates){
             const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
