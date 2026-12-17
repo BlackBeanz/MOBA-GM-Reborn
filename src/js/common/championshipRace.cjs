@@ -22,4 +22,19 @@ function response(rows,tid){
  if(!rival)return null;
  return {rivalTid:rival.tid,gap:Math.round((rival.mean-own.mean)*10)/10,arrivals:rival.arrivals.slice()};
 }
-module.exports={strength,snapshot,response};
+// Evaluate the five strongest natural-role players, not the age of reserves.
+function lifecycle(roster,ledger,tid,year){
+ const starters=roles.map(role=>(roster||[]).filter(p=>Market.role(p)===role).sort((a,b)=>Market.ovr(b)-Market.ovr(a)||a.pid-b.pid)[0]).filter(Boolean);
+ const recent=(Array.isArray(ledger)?ledger:[]).filter(e=>e?.year===year&&e.prestige===5&&e.placements?.length>=2&&e.champion?.tid===e.placements[0]);
+ const champion=recent.some(e=>e.champion.tid===tid);
+ const finalist=recent.some(e=>e.placements[1]===tid);
+ const mean=strength(roster).mean;
+ const veterans=starters.filter(p=>Number.isInteger(p.born?.year)&&year-p.born.year>=26).length;
+ const aging=starters.length===5&&mean>=75&&veterans>=3;
+ return {mode:champion?'dynasty':finalist?'revenge':aging?'lastDance':'ordinary',champion,finalist,aging,mean,veterans,starterPids:starters.map(p=>p.pid)};
+}
+function retentionPriority(p,state){
+ if(!state?.starterPids.includes(p.pid))return 0;
+ return state.mode==='dynasty'?18:state.mode==='revenge'?12:state.mode==='lastDance'?10:0;
+}
+module.exports={strength,snapshot,response,lifecycle,retentionPriority};
