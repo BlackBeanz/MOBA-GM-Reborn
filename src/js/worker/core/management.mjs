@@ -85,8 +85,13 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         const transformational=!!settings.titlePush&&Market.ovr(p)>=80&&readinessGain>=6;
         const ceiling=emergency&&(short||natural)?(settings.nativeIdentity?(settings.repairCeiling??Market.repairCeiling(roster,payroll,{minimum,minContract,budget,cap:finite(cap,Infinity)})):Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2))):budget;
         const minimumReserve=settings.nativeIdentity?Market.vacancyReserve(p,roster,minimum,minContract):0;
-        if(payroll+amount+minimumReserve>ceiling)continue;
-        if(settings.titlePush&&!transformational&&!short&&!natural&&payroll+amount+minimumReserve>(settings.normalBudget??budget))continue;
+        const spendingLimit=settings.titlePush&&!transformational&&!short&&!natural?Math.min(ceiling,settings.normalBudget??budget):ceiling;
+        const room=Math.min(spendingLimit,finite(cap,Infinity))-payroll-minimumReserve;
+        if(amount>room){
+            const offer=settings.nativeIdentity?Market.affordableOffer(p,amount,room,{...settings,protectedOffer:settings.protectedPids?.has(p.pid)}):null;
+            if(offer===null)continue;
+            amount=offer;
+        }
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
         if(atTarget&&!developmentSigning&&!transformational&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
