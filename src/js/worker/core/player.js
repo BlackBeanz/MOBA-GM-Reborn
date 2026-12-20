@@ -519,7 +519,7 @@ function setContract(
     if(signed&&!preserveInitial&&Market.active(g)){
         contract=Market.finalizeContract(p,contract,start,g);
         if(Market.ovr(p)>=75)p.studioLastSigning={season:start,tid:p.tid,amount:contract.amount,exp:contract.exp,reference:Market.referenceFor(p,g),ovr:Market.ovr(p)};
-        p.studioMarketWait=0;p.yearsFreeAgent=0;
+        p.studioMarketWait=0;p.yearsFreeAgent=0;delete p.studioEliteMarket;
     }
     p.contract = contract;
 
