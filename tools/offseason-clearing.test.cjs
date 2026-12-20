@@ -31,7 +31,8 @@ test('late market schedule clears essential vacancies before general recruitment
  const src=fs.readFileSync('src/js/worker/core/freeAgents.js','utf8');
  A.ok(src.indexOf('await autoSign({vacancyOnly:true})')<src.indexOf('await contractNegotiation.resolveWeekly(g.daysLeft)'));
  A.match(src,/if\(g.daysLeft===0\)\{if\(Market.active\(g\)\)await autoSign\(\{vacancyOnly:true\}\);await autoSign\(\);\}/);
- A.match(src,/const pool=vacancyOnly\?eligible.filter\(p=>!held.has\(p.pid\)\)/);
+ A.match(src,/if\(vacancyOnly\)return !held.has\(p.pid\)/);
+ A.match(src,/if\(w&&\(!canBid\|\|eliteBid\|\|w.bids.length>=Elite.MAX_BIDS/);
 });
 
 test('full-roster replacement plans require confirmed expiry and retain all payroll',()=>{
