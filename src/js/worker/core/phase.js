@@ -20,7 +20,8 @@ import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDema
 import {finishYear} from './simMetrics.mjs';
 import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
-import {marketContexts,wantsMarket} from './transferCalibration.mjs';
+import {marketContexts,wantsMarket,projectedMarket} from './transferCalibration.mjs';
+import Pricing from '../../common/marketPricing.cjs';
 import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
@@ -1238,12 +1239,15 @@ async function newPhaseResignPlayers(conditions: Conditions) {
 
     // Re-sign players on user's team, and some AI players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const renewalMarket=Talent.active(g)&&!g.alwaysKeep&&local.autoPlaySeasons===0&&players.some(p=>g.userTids.includes(p.tid)&&p.contract.exp<=g.season&&Market.ovr(p)>=75)?await marketContexts(g,idb,{renewal:true}):[];
     for (const p of players) {
         if (p.contract.exp <= g.season && g.userTids.includes(p.tid) && local.autoPlaySeasons === 0) {
             const tid = p.tid;
 
             // Add to free agents first, to generate a contract demand, then open negotiations with player
             await player.addToFreeAgents(p, g.PHASE.RESIGN_PLAYERS, baseMoods);
+            const own=renewalMarket.find(c=>c.tid===tid);
+            if(own&&Market.ovr(p)>=75){p.contract.amount=Pricing.renewalAsk(p,p.contract.amount,projectedMarket(p,renewalMarket,g,own),g);await idb.cache.players.put(p);}
             const error = await contractNegotiation.create(p.pid, true, tid);
             if (error !== undefined && error) {
                 logEvent({
@@ -1316,7 +1320,10 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
         const lifecycle=identity.nativeIdentity&&club&&club.parentTid==null&&((g.divs||[]).find(d=>d.did===club.did)?.studioTier||1)===1?Race.lifecycle(roster,g.studioCareerLedger,tid,g.season):null;
-        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract,score:retainScore(p,roster,contract.amount,settings)+Race.retentionPriority(p,lifecycle)};});
+        const ownMarket=market.find(c=>c.tid===tid);
+        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);
+            if(identity.nativeIdentity&&!g.alwaysKeep&&ownMarket&&Market.ovr(p)>=75)contract.amount=Pricing.renewalAsk(p,contract.amount,projectedMarket(p,market,g,ownMarket),g);
+            return {p,contract,score:retainScore(p,roster,contract.amount,settings)+Race.retentionPriority(p,lifecycle)};});
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         for(const {p,contract:ask} of candidates){
             const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
@@ -1338,7 +1345,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
                 retained.push(p);payroll+=contract.amount;
                 logEvent({type:'reSigned',text:`The <a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(contract.amount/1000,'K')}/year through ${contract.exp}.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                 await idb.cache.players.put(p);
-            }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
+             }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(identity.nativeIdentity&&!g.alwaysKeep&&ownMarket&&Market.ovr(p)>=75){p.contract.amount=Pricing.renewalAsk(p,p.contract.amount,projectedMarket(p,market,g,ownMarket),g);await idb.cache.players.put(p);}if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
         byTeam.set(tid,retained);
     }
