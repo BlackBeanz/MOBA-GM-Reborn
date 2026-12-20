@@ -11,6 +11,7 @@ import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import Weekly from '../../common/weeklyNegotiations.cjs';
 import Elite from '../../common/eliteMarket.cjs';
+import Pricing from '../../common/marketPricing.cjs';
 import {organizationSettings,trainingTarget,matchReadiness} from './organizationStrategy.mjs';
 import {chooseRecruit, marketQuote, teamBudget, reputationScore, regionalStarterOverride} from './management.mjs';
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -220,9 +221,35 @@ async function decreaseDemands() {
     const players = await idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT);
     const v3=Market.active(g),offseason=g.phase===g.PHASE.FREE_AGENCY;
     const reprice=v3&&players.some(p=>((p.studioMarketWait||0)+1)%7===0);
-    const contexts=reprice?await marketContexts(g,idb):null;
+    const live=new Map(),reservations=[];
+    const held=v3&&offseason?await contractNegotiation.protectedPids():new Set();
+    if(v3&&offseason){
+        const windows=players.map(p=>({p,w:Elite.read(p,g.season)})).filter(({p,w})=>w&&!held.has(p.pid)&&!Elite.due(w,g.daysLeft));
+        if(windows.length){
+            const clubs=new Map((await idb.cache.teams.getAll()).map(t=>[t.tid,t]));
+            for(const {p,w} of windows){
+                const bids=[];
+                for(const bid of w.bids)if(await eligibleRival(p.pid,bid)){
+                    bids.push({...bid,organizationTid:Academy.root(clubs.get(bid.tid))??bid.tid});
+                    reservations.push({p,bid});
+                }
+                live.set(p.pid,bids);
+            }
+        }
+        // Existing user negotiations retain their fixed quotes; their AI rival bids still occupy club funds.
+        if(reprice&&held.size){
+            const byPid=new Map(players.map(p=>[p.pid,p]));
+            for(const [pid,n] of await contractNegotiation.rivalMarket()){
+                const p=byPid.get(pid);if(p)for(const bid of n.weekly.rivals||[])reservations.push({p,bid});
+            }
+        }
+    }
+    const contexts=reprice?await marketContexts(g,idb,{reservations}):null;
     for (const p of players) {
-        if(v3){p.studioMarketWait=(p.studioMarketWait||0)+1;p.contract.amount=Math.max(Market.askFloor(p,g),Market.demand(p.contract.amount,g.minContract||15000,{wait:p.studioMarketWait,idle:p.yearsFreeAgent,offseason,affordable:contexts&&p.studioMarketWait%7===0?affordableAsk(p,contexts,g):null}));}
+        if(v3){
+            p.studioMarketWait=(p.studioMarketWait||0)+1;
+            if(!held.has(p.pid))p.contract.amount=Pricing.nextAsk(p,g,{affordable:contexts&&p.studioMarketWait%7===0?affordableAsk(p,contexts,g):null,bids:live.get(p.pid)||[]});
+        }
         else p.contract.amount=Math.max(g.minContract||15000,Math.round(p.contract.amount*.985));
 
         if (g.phase !== g.PHASE.FREE_AGENCY) {
