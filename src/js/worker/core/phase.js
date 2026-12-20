@@ -22,7 +22,8 @@ import {recordRankings} from './powerRankings.mjs';
 import Market from '../../common/transferCalibration.cjs';
 import {marketContexts,wantsMarket,projectedMarket} from './transferCalibration.mjs';
 import Pricing from '../../common/marketPricing.cjs';
-import {openFinance,closeFinance,clubBudget} from './sustainableFinance.mjs';
+import {openFinance,closeFinance,clubBudget,budgetProjection} from './sustainableFinance.mjs';
+import Risk from '../../common/investmentRisk.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -1311,8 +1312,12 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const expiring=roster.filter(p=>p.contract.exp<=g.season);
         if(!expiring.length)continue;
         const retained=roster.filter(p=>p.contract.exp>g.season);
-        let payroll=(await team.getPayroll(tid))[0]-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
-        const budget=Talent.active(g)?clubBudget(g,await idb.cache.teams.get(tid),await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season)):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
+        const [actualPayroll,contracts=[]]=await team.getPayroll(tid);
+        let payroll=actualPayroll-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
+        const record=Talent.active(g)?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
+        const projection=Talent.active(g)?budgetProjection(g,clubByTid.get(tid),record):null;
+        const budget=projection?.budget??(Talent.active(g)?clubBudget(g,clubByTid.get(tid),record):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize));
+        const released=contracts.filter(c=>c.released);
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
         const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
         const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
@@ -1331,7 +1336,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
-            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));contract.exp=g.season+Market.marketTerm(p,contract.amount,years,g)-1;}
+            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));const preferred=Market.marketTerm(p,contract.amount,years,g);const term=projection?.investmentRisk?Risk.affordableTerm({start:g.season+1,roster:retained,released,candidate:p,amount:contract.amount,years:preferred,risk:projection.investmentRisk}):preferred;contract.exp=g.season+term-1;}
             // Reserve optional renewal vacancies only after minimum role coverage and target size.
             // Each candidate can be reserved once across clubs; no guaranteed contracts are terminated.
             const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid);
