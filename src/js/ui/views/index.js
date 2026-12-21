@@ -76,3 +76,5 @@ export {default as TradingBlock} from './TradingBlock';
 export {default as Transactions} from './Transactions';
 export {default as UpcomingFreeAgents} from './UpcomingFreeAgents';
 export {default as WatchList} from './WatchList';
+
+export {default as SeasonPreview} from './SeasonPreview';

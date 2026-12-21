@@ -4,7 +4,7 @@ const roles=['TOP','JGL','MID','ADC','SUP'];
 const p=(pid,tid,pos,ovr,amount=40000)=>({pid,tid,ratings:[{pos,ovr,pot:ovr,MMR:2200+9*ovr,region:'NA'}],born:{year:2005,loc:'NA'},studioAmbition:'competition',contract:{amount,exp:2032},gamesUntilTradable:0});
 const settings={season:2030,strategy:'contending',minimum:6,maximum:10,region:'NA',minContract:15000,maxContract:999000,cap:1e9,hype:.6};
 const context=(tid,tier,cash,mid,extra=[])=>({tid,tier,cash,minimum:6,settings,roster:[...roles.map((r,i)=>p(tid*100+i,tid,r,r==='MID'?mid:55)),p(tid*100+5,tid,'TOP',40),...extra]});
-test('only independent regional sellers with legal surplus list contracted talent',()=>{
+test('healthy premier clubs do not list talent; independent regional sellers require legal surplus',()=>{
  const seller=context(2,2,100000,80,[p(206,2,'MID',74)]);
  A.ok(T.listings(seller,2030).some(x=>x.pid===202));
  A.deepEqual(T.listings({...seller,controlled:true},2030),[]);
@@ -74,4 +74,29 @@ test('repeated transfer settlements conserve treasury and cumulative fee history
   A.throws(()=>M.settleCash(fees.map(cash=>({cash})),second));
   A.deepEqual(second,before);
  }
+});
+
+test('indebted premier teams list expensive replaceable stars, not irreplaceable starters',()=>{
+ const seller=context(2,1,-200000,90,[p(206,2,'MID',72),p(207,2,'ADC',65)]);
+ seller.roster[2].contract.amount=180000;
+ const listing=T.listings(seller,2030);
+ A.equal(listing[0].pid,202);
+ A.ok(!listing.some(x=>x.pid===201));
+ A.deepEqual(T.listings({...seller,cash:0},2030),[]);
+ A.deepEqual(T.listings({...seller,controlled:true},2030),[]);
+ A.deepEqual(T.listings({...seller,affiliate:true},2030),[]);
+ A.ok(!T.listings(seller,2030,p=>p.pid===202).some(x=>x.pid===202));
+ const weak={...seller,roster:seller.roster.map(p=>p.pid===206?{...p,ratings:[{pos:'MID',ovr:49}]}:p)};
+ A.ok(!T.listings(weak,2030).some(x=>x.pid===202));
+});
+test('recovering premier listing allows a real same-tier sale when the offer benefits both clubs',async()=>{
+ const M=await import('../src/js/worker/core/transferMarket.mjs');
+ const seller=context(2,1,-100000,80,[p(206,2,'MID',79)]),buyer=context(0,1,100000,25);
+ seller.settings={...seller.settings,transferRecovery:1,economicBudget:250000};
+ const listing=T.listings(seller,2030).find(x=>x.pid===202);
+ const bid=M.listedPurchase(buyer,seller,listing,2030);
+ A.ok(bid);A.deepEqual(bid.offer[1].pids,[202]);
+ A.equal(M.listedPurchase(buyer,{...seller,cash:100000},listing,2030),null);
+ const after=M.settleCash(bid.offer,[{cash:buyer.cash},{cash:seller.cash}]);
+ A.equal(after[0].cash+after[1].cash,0);A.ok(after[1].cash>seller.cash);
 });

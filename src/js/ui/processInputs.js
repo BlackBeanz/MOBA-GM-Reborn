@@ -118,7 +118,7 @@ const history = (ctx) => {
     let season = helpers.validateSeason(ctx.params.season);
 
     // If playoffs aren't over, season awards haven't been set
-    if (g.phase <= g.PHASE.PLAYOFFS) {
+    if (ctx.params.season === undefined && g.phase <= g.PHASE.PLAYOFFS && g.season > g.startingSeason) {
         // View last season by default
         if (season === g.season) {
             season -= 1;
@@ -403,6 +403,7 @@ export default {
     freeAgents,
     gameLog,
     history,
+    seasonPreview: ctx => ({season:helpers.validateSeason(ctx.params.season)}),
     historyMSI,
     leaders: validateSeason,
     leagueFinances: validateSeason,

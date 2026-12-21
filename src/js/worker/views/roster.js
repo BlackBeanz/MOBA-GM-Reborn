@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import {assignmentWindow} from '../core/academy.mjs';
 import {clubCoach} from '../core/headCoachCareer.mjs';
@@ -99,7 +100,7 @@ async function updateRoster(
             if(family.length>1){
                 const managed=Academy.controlled(club,g.userTids||[g.userTid]);
                 const rows=await Promise.all(family.map(async t=>({tid:t.tid,abbrev:t.abbrev,name:t.name||t.region,
-                    parent:t.parentTid==null,players:(await idb.cache.players.indexGetAll('playersByTid',t.tid)).map(p=>({pid:p.pid,name:p.userID||[p.firstName,p.lastName].filter(Boolean).join(' '),role:Academy.role(p),amount:p.contract?.amount}))})));
+                    parent:t.parentTid==null,players:(await idb.cache.players.indexGetAll('playersByTid',t.tid)).map(p=>({pid:p.pid,name:Identity.label(p),role:Academy.role(p),amount:p.contract?.amount}))})));
                 vars.academy={parentTid:family[0].tid,managed,window:assignmentWindow(g)&&!g.gameOver,clubs:rows};
                 vars.showTradeFor=club.parentTid==null&&vars.showTradeFor;
             }

@@ -24,6 +24,7 @@ import {marketContexts,wantsMarket,projectedMarket} from './transferCalibration.
 import Pricing from '../../common/marketPricing.cjs';
 import {openFinance,closeFinance,clubBudget,budgetProjection} from './sustainableFinance.mjs';
 import Risk from '../../common/investmentRisk.cjs';
+import SeasonPages from '../../common/seasonPages.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -217,6 +218,8 @@ async function newPhasePreseason(conditions: Conditions) {
     await idb.cache.championPatch.put(cp);
   }
 
+    const preview=SeasonPages.preview(players,await idb.cache.teams.getAll(),g.season,g.studioSeasonClosingRoster);
+    await league.setGameAttributes({studioSeasonPreviews:SeasonPages.upsert(g.studioSeasonPreviews,preview)});
     if (local.autoPlaySeasons > 0) {
         local.autoPlaySeasons -= 1;
     }
@@ -225,7 +228,7 @@ async function newPhasePreseason(conditions: Conditions) {
         toUI(['emit', 'showAd', 'modal', local.autoPlaySeasons], conditions);
     }
 
-    return [undefined, ["playerMovement"]];
+    return [local.autoPlaySeasons>0?undefined:helpers.leagueUrl(["season_preview",g.season]), ["playerMovement"]];
 }
 
 async function newPhaseRegularSeason() {
@@ -279,6 +282,8 @@ if (g.autoDeleteOldBoxScores != undefined) {
         const nagged = await idb.meta.attributes.get('nagged');
     }
 
+    const preview=SeasonPages.preview(await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),teams,g.season,g.studioSeasonClosingRoster);
+    await league.setGameAttributes({studioSeasonPreviews:SeasonPages.upsert(g.studioSeasonPreviews,preview)});
     return [undefined, ["playerMovement"]];
 }
 
@@ -1101,6 +1106,8 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     let policyEras=[];
     try {policyEras=Identity.validateRegionalPolicyEras(g.studioRegionalPolicyEras??[]);} catch (err) {console.warn('Ignoring invalid regional policy eras:',err.message);}
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const closing=SeasonPages.closingRoster(players,g.season);
+    const former=new Map(closing.rows.map(r=>[r[0],r[1]]));
     for (const p of players) {
         let update = false;
 
@@ -1155,6 +1162,10 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         }
     }
 
+    const oldRecap=(g.studioSeasonRecaps||[]).find(r=>r.year===g.season);
+    const retired=new Map((oldRecap?.retired||[]).map(p=>[p.pid,p]));
+    for(const p of players)if(p.retiredYear===g.season)retired.set(p.pid,SeasonPages.retiredPlayer(p,g.season,former.get(p.pid)??p.statsTids?.at(-1)));
+    await league.setGameAttributes({studioSeasonClosingRoster:closing,studioSeasonRecaps:SeasonPages.upsert(g.studioSeasonRecaps,{year:g.season,retired:[...retired.values()]})});
     const releasedPlayers = await idb.cache.releasedPlayers.getAll();
     for (const rp of releasedPlayers) {
         if (rp.contract.exp <= g.season && typeof rp.rid === 'number') {
@@ -1174,7 +1185,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     // Don't redirect if we're viewing a live game now
     let url;
     if (!liveGameSim) {
-        url = local.autoPlaySeasons > 0 ? undefined : helpers.leagueUrl(["event_history",g.season,"Summer"]);
+        url = local.autoPlaySeasons > 0 ? undefined : helpers.leagueUrl(["history",g.season]);
 
 ////////        url = helpers.leagueUrl(["history_All_MSI"]);
 //        url = helpers.leagueUrl(["history_MSI"]);
@@ -1322,7 +1333,8 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
         const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
-        const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
+        const recovery=projection?.investmentRisk?.mode==='recovery';
+        const target=identity.nativeIdentity?(recovery?Math.max(5,g.minRosterSize||5):trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10)):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
         const lifecycle=identity.nativeIdentity&&club&&club.parentTid==null&&((g.divs||[]).find(d=>d.did===club.did)?.studioTier||1)===1?Race.lifecycle(roster,g.studioCareerLedger,tid,g.season):null;
         const ownMarket=market.find(c=>c.tid===tid);
@@ -1335,11 +1347,11 @@ async function newPhaseFreeAgency(conditions: Conditions) {
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
-            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
+            const worthKeeping=needsRole||retained.length<(g.minRosterSize||5)||!recovery&&(p.value>=45||prospect);
             if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));const preferred=Market.marketTerm(p,contract.amount,years,g);const term=projection?.investmentRisk?Risk.affordableTerm({start:g.season+1,roster:retained,released,candidate:p,amount:contract.amount,years:preferred,risk:projection.investmentRisk}):preferred;contract.exp=g.season+term-1;}
             // Reserve optional renewal vacancies only after minimum role coverage and target size.
             // Each candidate can be reserved once across clubs; no guaranteed contracts are terminated.
-            const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid);
+            const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid)&&!recovery;
             const upgradeSettings={...settings,tid,minimum:Math.max(5,g.minRosterSize||5),maximum:g.maxRosterSize||10,budget,cap:Number.isFinite(g.salaryCap)?g.salaryCap:budget,maxContract:g.maxContract||999000,minContract:g.minContract||15000,upgradeWindow:true,regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,settings.region,g.season)??g.importRestriction};
             const upgrade=identity.nativeIdentity&&!g.alwaysKeep&&independent&&retained.length>=target&&contract?Replacement.renewalUpgrade({incumbent:p,retained,pool:players.filter(q=>!plannedUpgradePids.has(q.pid)),payroll,budget,cap:upgradeSettings.cap,minimum:upgradeSettings.minimum,maximum:upgradeSettings.maximum,season:g.season,quote:q=>chooseRecruit([q],retained,payroll,upgradeSettings)?.amount}):null;
             const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);

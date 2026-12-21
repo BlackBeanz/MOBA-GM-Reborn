@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import classNames from 'classnames';
 import Health from '../../common/playerHealth.cjs';
 import Development from '../../common/developmentSlots.cjs';
@@ -46,9 +47,9 @@ const handleRelease = async p => {
 
     let releaseMessage;
     if (justDrafted) {
-        releaseMessage = `Are you sure you want to release ${p.name}?  He will become a free agent and no longer take up a roster spot on your team. Because you just drafted him and the regular season has not started yet, you will not have to pay his contract.`;
+        releaseMessage = `Are you sure you want to release ${Identity.label(p)}?  He will become a free agent and no longer take up a roster spot on your team. Because you just drafted him and the regular season has not started yet, you will not have to pay his contract.`;
     } else {
-        releaseMessage = `Are you sure you want to release ${p.name}?  He will become a free agent and no longer take up a roster spot on your team, but you will still have to pay his salary (and have it count against the salary cap) until his contract expires in ${p.contract.exp}.`;
+        releaseMessage = `Are you sure you want to release ${Identity.label(p)}?  He will become a free agent and no longer take up a roster spot on your team, but you will still have to pay his salary (and have it count against the salary cap) until his contract expires in ${p.contract.exp}.`;
     }
 
     if (window.confirm(releaseMessage)) {
@@ -241,7 +242,7 @@ class AcademyPanel extends React.Component {
         const destinations=source?clubs.filter(t=>t.tid!==source.tid&&(t.parent||source.parent)):[];
         const destination=destinations.find(t=>String(t.tid)===s.destination);
         const disabled=!academy.managed||!academy.window||gamesInProgress||s.busy;
-        const selectPlayer=(rows,value,onChange,placeholder)=><select className="form-control" disabled={disabled||!rows.length} value={value} onChange={onChange}><option value="">{placeholder}</option>{rows.map(p=><option key={p.pid} value={p.pid}>{p.role} · {p.name}</option>)}</select>;
+        const selectPlayer=(rows,value,onChange,placeholder)=><select className="form-control" disabled={disabled||!rows.length} value={value} onChange={onChange}><option value="">{placeholder}</option>{rows.map(p=><option key={p.pid} value={p.pid}>{p.role} · {Identity.label(p)}</option>)}</select>;
         return <section className="rb-panel">
             <div className="rb-section-head"><h2>Academy &amp; senior squads</h2><small>{academy.managed?'Parent-controlled':'Affiliated organization'}</small></div>
             <div className="rb-form-strip">{clubs.map(t=><a className="rb-role" key={t.tid} href={helpers.leagueUrl(['roster',t.abbrev,season])}>{t.parent?'Senior':'Academy'} · {t.name} · {t.players.length} players</a>)}</div>

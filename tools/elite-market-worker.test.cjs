@@ -18,7 +18,7 @@ function fixture(){
  const idb={getCopies:{teamsPlus:async()=>clubs},cache:{players:{indexGetAll:async(_index,key)=>[...rows.values()].filter(p=>Array.isArray(key)?p.tid>=0:p.tid===key),get:async pid=>rows.get(pid),put:async p=>rows.set(p.pid,p)},teams:{getAll:async()=>clubs,get:async tid=>clubs.find(t=>t.tid===tid)},teamSeasons:{indexGet:async(_index,key)=>({tid:Number(key.split(',')[0]),hype:.5})},markDirtyIndexes:()=>{}}};
  const team={getPayroll:async tid=>[[...rows.values()].filter(p=>p.tid===tid).reduce((s,p)=>s+p.contract.amount,0)],rosterAutoSort:async()=>{}};
  const projection=(_g,t)=>({budget:budgets[t.tid],investmentAllowance:50000,championshipWindow:true,investmentRisk:risks[t.tid]});
- const deps={g,idb,team,Market,Weekly,Elite,Risk,Academy:{controlled:()=>false,coverage:()=>true},Race:{snapshot:()=>[],response:()=>null},FamilyAI:{},Talent:{preferredEliteTerm:()=>2,ambition:()=> 'earnings',preference:()=>0,age:()=>25},organizationSettings:()=>({nativeIdentity:true}),trainingTarget:()=>5,matchReadiness:()=>0,regionalStarterOverride:()=>undefined,budgetProjection:projection,clubBudget:(_g,t)=>budgets[t.tid],reputationScore:()=>50,chooseRecruit:(pool,roster,payroll,s)=>{const amount=s.tid===1?100000:150000;return pool.some(p=>p.pid===99)&&s.budget-payroll>=amount?{player:pool.find(p=>p.pid===99),amount,transformational:true,natural:false}:null;},local:{autoPlaySeasons:0},random:{shuffle:()=>{}},PLAYER:{FREE_AGENT:-1},contractNegotiation:{protectedPids:async()=>new Set()},player:{setContract:(p,c)=>{p.contract=c;},addStatsRow:async()=>{}},helpers:{leagueUrl:()=>'',formatCurrency:String},logEvent:e=>events.push(e)};
+ const deps={Identity:require('../src/js/common/playerIdentity.cjs'),g,idb,team,Market,Weekly,Elite,Risk,Academy:{controlled:()=>false,coverage:()=>true},Race:{snapshot:()=>[],response:()=>null},FamilyAI:{},Talent:{preferredEliteTerm:()=>2,ambition:()=> 'earnings',preference:()=>0,age:()=>25},organizationSettings:()=>({nativeIdentity:true}),trainingTarget:()=>5,matchReadiness:()=>0,regionalStarterOverride:()=>undefined,budgetProjection:projection,clubBudget:(_g,t)=>budgets[t.tid],reputationScore:()=>50,chooseRecruit:(pool,roster,payroll,s)=>{const amount=s.tid===1?100000:150000;return pool.some(p=>p.pid===99)&&s.budget-payroll>=amount?{player:pool.find(p=>p.pid===99),amount,transformational:true,natural:false}:null;},local:{autoPlaySeasons:0},random:{shuffle:()=>{}},PLAYER:{FREE_AGENT:-1},contractNegotiation:{protectedPids:async()=>new Set()},player:{setContract:(p,c)=>{p.contract=c;},addStatsRow:async()=>{}},helpers:{leagueUrl:()=>'',formatCurrency:String},logEvent:e=>events.push(e)};
  const autoSign=new Function(...Object.keys(deps),worker+'\nreturn autoSign;')(...Object.values(deps));
  const advance=async day=>{g.daysLeft=day;await autoSign();};
  return {rows,budgets,events,advance,risks};
@@ -49,4 +49,10 @@ test('worker offers a financially possible term and revalidates the guarantee at
  // The annual payroll budget is unchanged, but the longer guarantee now exceeds its runway.
  f.risks[2]=unsafe;await f.advance(22);
  assert.equal(f.rows.get(99).tid,1);assert.equal(f.rows.get(99).contract.exp,2026);
+});
+
+test('recovery mode stops discretionary recruitment when natural-role coverage is complete',async()=>{
+ const f=fixture();f.risks[1]=Risk.profile({cash:-100000,net:100000,minimum:5});
+ await f.advance(25);
+ assert.equal(f.rows.get(99).tid,-1);assert.equal(f.rows.get(99).studioEliteMarket,undefined);
 });

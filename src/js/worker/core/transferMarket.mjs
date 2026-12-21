@@ -74,7 +74,7 @@ export function partnerFit(a,b){
 // A listing fixes the asset being sold, invites independent bids, and never bypasses roster legality.
 export function listedPurchase(buyer,seller,listing,season,untradable=()=>false){
  const p=seller.roster.find(p=>p.pid===listing.pid&&p.tid===seller.tid);
- if(!p||buyer.tid===seller.tid||buyer.tier!==1||seller.tier<=1||untradable(p)||p.contract.exp<=season||Transfer.buyerGap(p,buyer.roster)<4)return null;
+ if(!p||buyer.tid===seller.tid||buyer.tier!==1||seller.tier<=1&&!Transfer.recoveryPressure(seller.cash,seller.settings?.economicBudget)||untradable(p)||p.contract.exp<=season||Transfer.buyerGap(p,buyer.roster)<4)return null;
  const appeal=Transfer.playerAppeal(p,buyer,seller,season);if(appeal<0||!Number.isFinite(appeal))return null;
  const offer=[{tid:buyer.tid,pids:[],dpids:[],cash:0},{tid:seller.tid,pids:[p.pid],dpids:[],cash:0}];
  const assessments=assessPair(offer,[buyer,seller]);if(assessments.some(a=>!a.valid))return null;

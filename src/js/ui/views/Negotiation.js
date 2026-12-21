@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g,helpers} from '../../common';
 import {notify,realtimeUpdate,setTitle,toWorker} from '../util';
@@ -28,8 +29,8 @@ class Negotiation extends React.Component {
  render(){
   const {contractOptions=[],errorMessage,payroll,player={},resigning,salaryCap,userTid,negotiationMood,minContract,gamesInProgress,weekly,daysLeft,preferredYears,result,ambition}=this.props;
   const profile=player||{};
-  setTitle('Contract talks'+(profile.name?' — '+Model.identity(profile):result?' — '+result.name:''));
-  if(!player&&result){const f=Weekly.feedback[result.outcome];return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · CONTRACT RESULT" title={result.name}/><MarketNav active="negotiation"/><section className="rb-panel"><div role="status" className={'alert alert-'+f.tone}><h2>{f.icon} {f.label}</h2><p>{result.detail}</p></div><div className="rb-neg-footer"><a className="btn btn-primary" href={helpers.leagueUrl(['negotiation'])}>All negotiations</a><a className="btn btn-default" href={helpers.leagueUrl(['player',result.pid])}>Player profile</a>{result.mid!=null?<a className="btn btn-default" href={helpers.leagueUrl(['message',result.mid])}>Inbox message</a>:null}</div></section></div>;}
+  setTitle('Contract talks'+(profile.name?' — '+Model.identity(profile):result?' — '+Identity.label(result):''));
+  if(!player&&result){const f=Weekly.feedback[result.outcome];return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · CONTRACT RESULT" title={Identity.label(result)}/><MarketNav active="negotiation"/><section className="rb-panel"><div role="status" className={'alert alert-'+f.tone}><h2>{f.icon} {f.label}</h2><p>{result.detail}</p></div><div className="rb-neg-footer"><a className="btn btn-primary" href={helpers.leagueUrl(['negotiation'])}>All negotiations</a><a className="btn btn-default" href={helpers.leagueUrl(['player',result.pid])}>Player profile</a>{result.mid!=null?<a className="btn btn-default" href={helpers.leagueUrl(['message',result.mid])}>Inbox message</a>:null}</div></section></div>;}
   if(errorMessage||!player)return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT" title="Negotiations" description={errorMessage}/><MarketNav active="negotiation"/><a className="btn btn-default" href={helpers.leagueUrl(['free_agents'])}>Browse free agents</a></div>;
   const selectedYears=this.state.years??weekly?.quoteYears??preferredYears;
   const feedback=Weekly.status(weekly,daysLeft);

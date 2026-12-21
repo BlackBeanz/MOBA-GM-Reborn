@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import Talent from '../../common/playerEcosystem.cjs';
@@ -26,7 +27,7 @@ async function addSeason(season, tid) {
 
         // Abbreviate first name to prevent overflows
 //        pa.name = `${pa.firstName.split(" ").map(s => s[0]).join(".")}. ${pa.lastName}`;
-        pa.name = pa.userID||[pa.firstName,pa.lastName].filter(Boolean).join(' ')||'Unknown prospect';
+        pa.name = Identity.label(pa);
 
         players.push({
             // Attributes

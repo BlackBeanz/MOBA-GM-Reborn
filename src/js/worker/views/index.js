@@ -80,3 +80,5 @@ export {default as watchList} from './watchList';
 export {default as studioCompetitions} from './studioCompetitions';
 
 export {default as eventHistory} from './eventHistory';
+
+export {default as seasonPreview} from './seasonPreview';

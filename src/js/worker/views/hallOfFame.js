@@ -20,7 +20,7 @@ async function updatePlayers(
 		//	ratings: ["MMR","ovr"],
 		//	stats: ["season", "abbrev", "gp", "min", "trb", "ast", "pts", "per", "ewa","tp","fg","fga","fgp","kda"]
 					
-            attrs: ["pid", "name", "draft", "retiredYear", "statsTids", "awardsGrouped"],
+            attrs: ["pid", "name", "userID", "draft", "retiredYear", "statsTids", "awardsGrouped"],
             ratings: ["ovr","MMR","pos"],
             stats: ["season", "abbrev", "tid", "gp", "min", "trb", "ast", "pts", "per", "ewa","tp","fg","fga","fgp","kda"],
             fuzz: true,

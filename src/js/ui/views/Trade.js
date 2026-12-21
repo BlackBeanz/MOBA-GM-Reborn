@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import classNames from 'classnames';
 import React from 'react';
 import {PHASE, g, helpers} from '../../common';
@@ -226,7 +227,7 @@ class Trade extends React.Component {
                             <h5>Outgoing</h5>
                             <ul className="list-unstyled">
                                 {t.trade.map(p => <li key={`p${p.pid}`}>
-                                    <a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
+                                    <a href={helpers.leagueUrl(['player', p.pid])}>{Identity.label(p)}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
                                 </li>)}
                                 {t.picks.map(pick => <li key={pick.dpid}>{pick.desc}</li>)}
                                 <li>{helpers.formatCurrency(t.total, 'K')} total annual salary</li>
@@ -235,7 +236,7 @@ class Trade extends React.Component {
                             <h5>Incoming</h5>
                             <ul className="list-unstyled">
                                 {summary.teams[t.other].trade.map(p => <li key={`p${p.pid}`}>
-                                    <a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
+                                    <a href={helpers.leagueUrl(['player', p.pid])}>{Identity.label(p)}</a> ({helpers.formatCurrency(p.contract.amount, 'K')})
                                 </li>)}
                                 {summary.teams[t.other].picks.map(pick => <li key={pick.dpid}>{pick.desc}</li>)}
                                 <li>{helpers.formatCurrency(summary.teams[t.other].total, 'K')} total annual salary</li>

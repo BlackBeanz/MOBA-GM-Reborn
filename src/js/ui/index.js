@@ -147,6 +147,10 @@ const genPage = (id, inLeague = true) => {
     page('/l/:lid/champion_stats/:season', genPage('championStats'));
     page('/l/:lid/history', genPage('history'));
     page('/l/:lid/history/:season', genPage('history'));
+    page('/l/:lid/season_recap', genPage('history'));
+    page('/l/:lid/season_recap/:season', genPage('history'));
+    page('/l/:lid/season_preview', genPage('seasonPreview'));
+    page('/l/:lid/season_preview/:season', genPage('seasonPreview'));
     page('/l/:lid/history_MSI', genPage('historyMSI'));
     page('/l/:lid/history_MSI/:season', genPage('historyMSI'));
     page('/l/:lid/hall_of_fame', genPage('hallOfFame'));

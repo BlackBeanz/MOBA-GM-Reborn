@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import {PHASE, g, helpers} from '../../common';
@@ -78,7 +79,7 @@ async function updateTrade(): void | {[key: string]: any} {
 
     for (let i = 0; i < userRoster.length; i++) {
 	//	console.log(userRoster[i]);
-		userRoster[i].name = userRoster[i].userID;
+		userRoster[i].name = Identity.label(userRoster[i]);
         if (teams[0].pids.includes(userRoster[i].pid)) {
             userRoster[i].selected = true;
         } else {
@@ -120,7 +121,7 @@ async function updateTrade(): void | {[key: string]: any} {
 
     for (let i = 0; i < otherRoster.length; i++) {
 		//console.log(otherRoster[i]);
-		otherRoster[i].name = otherRoster[i].userID;		
+		otherRoster[i].name = Identity.label(otherRoster[i]);		
         if (teams[1].pids.includes(otherRoster[i].pid)) {
             otherRoster[i].selected = true;
         } else {

@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
@@ -24,7 +25,7 @@ const HallOfFame = ({players,archivedEligible=[]}) => {
         return {
             key: p.pid,
             data: [
-                <span><a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>{p.competitionHof?.points>0?<small className="text-muted"> · {p.competitionHof.points.toFixed(1)} competition points</small>:null}</span>,
+                <span><a href={helpers.leagueUrl(["player", p.pid])}>{Identity.label(p)}</a>{p.competitionHof?.points>0?<small className="text-muted"> · {p.competitionHof.points.toFixed(1)} competition points</small>:null}</span>,
                 p.ratings[p.ratings.length - 1].pos,
                 p.draft.year,
                 p.retiredYear,
@@ -73,7 +74,7 @@ const HallOfFame = ({players,archivedEligible=[]}) => {
         return {
             key: p.pid,
             data: [
-                <span><a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>{p.competitionHof?.points>0?<small className="text-muted"> · {p.competitionHof.points.toFixed(1)} competition points</small>:null}</span>,
+                <span><a href={helpers.leagueUrl(["player", p.pid])}>{Identity.label(p)}</a>{p.competitionHof?.points>0?<small className="text-muted"> · {p.competitionHof.points.toFixed(1)} competition points</small>:null}</span>,
                 p.ratings[p.ratings.length - 1].pos,
                 p.draft.year,
                 p.retiredYear,
@@ -106,7 +107,7 @@ const HallOfFame = ({players,archivedEligible=[]}) => {
     });
 
     return <div>
-        <h1>Hall of Fame <NewWindowLink /></h1><p>Native eligibility remains unchanged. Competition eligibility requires 50 recorded games, three seasons and 10 prestige-weighted honor points (maximum four per year).</p>{archivedEligible.length?<section className="rb-panel"><h3>Archived competition legends</h3><p>These players meet the competition threshold but their original profiles were deleted. They are not reconstructed or formally inducted.</p><ul>{archivedEligible.map(p=><li key={p.pid}>{p.name} · {p.games} games · {p.points.toFixed(1)} honor points</li>)}</ul></section>:null}
+        <h1>Hall of Fame <NewWindowLink /></h1><p>Native eligibility remains unchanged. Competition eligibility requires 50 recorded games, three seasons and 10 prestige-weighted honor points (maximum four per year).</p>{archivedEligible.length?<section className="rb-panel"><h3>Archived competition legends</h3><p>These players meet the competition threshold but their original profiles were deleted. They are not reconstructed or formally inducted.</p><ul>{archivedEligible.map(p=><li key={p.pid}>{Identity.label(p)} · {p.games} games · {p.points.toFixed(1)} honor points</li>)}</ul></section>:null}
 
         <p>Players are eligible to be inducted into the Hall of Fame after they retire. Hall of Famers who played for your team are <span className="text-info">highlighted in blue</span>. Hall of Famers who retired with your team are <span className="text-success">highlighted in green</span>. Hall of Famers who played most of their career with your team are <span className="text-danger">highlighted in red</span>.</p>
 

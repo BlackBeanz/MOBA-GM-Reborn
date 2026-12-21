@@ -396,7 +396,7 @@ async function updateTeamHistory(
         let players = await idb.getCopies.players({statsTid: inputs.tid});
         players = await idb.getCopies.playersPlus(players, {
 			//attrs: ["pid", "name", "pos", "injury", "tid", "hof", "watch"],
-            attrs: ["pid", "name", "injury", "tid", "hof", "watch"],
+            attrs: ["pid", "name", "userID", "injury", "tid", "hof", "watch"],
             ratings: ["pos"],
 //            stats: ["season", "abbrev", "gp", "min", "pts", "trb", "ast", "per", "ewa"],
 			stats: ["season", "abbrev", "gp", "min", "pts", "trb", "ast", "per", "ewa","min", "pts", "trb", "ast", "per","tp","fg","fga","fgp","kda"],

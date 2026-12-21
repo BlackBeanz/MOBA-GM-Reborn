@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {reviewAcademies} from './academy.mjs';
@@ -98,13 +99,14 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         if(rosterRepair&&(!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid))||Academy.coverage(roster,minimum)))continue;
         if(roster.length>=maximum||vacancyOnly&&!Market.vacancyCount(roster,minimum))continue;
         const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
-        const target=identity.nativeIdentity?trainingTarget(identity,minimum,maximum):Math.min(maximum,minimum+1);
-        const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
         const projection=identity.nativeIdentity?budgetProjection(g,clubByTid.get(tid),clubRecord):null;
+        const recovery=projection?.investmentRisk?.mode==='recovery';
+        const target=identity.nativeIdentity?(recovery?minimum:trainingTarget(identity,minimum,maximum)):Math.min(maximum,minimum+1);
+        const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const rivalPressure=raceActive?Race.response(raceRows,tid):null;
         const titlePush=!!((projection?.championshipWindow||rivalPressure||['allIn','dynasty'].includes(projection?.investmentRisk?.mode))&&projection?.investmentAllowance>0);
-        const upgradeWindow=identity.nativeIdentity&&offseason&&(titlePush||[21,14,7,1,0].includes(g.daysLeft));
+        const upgradeWindow=identity.nativeIdentity&&offseason&&!recovery&&(titlePush||[21,14,7,1,0].includes(g.daysLeft));
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&!upgradeWindow&&!vacancyOnly&&roster.length>=minimum&&(!Market.active(g)||!Market.vacancyCount(roster,minimum))&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
@@ -129,7 +131,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         // Fill several holes during the offseason, but at most one signing per regular-season batch.
         const limit=(offseason||rosterRepair)&&!atTarget?maximum:1;
         for(let n=0;n<limit;n++){
-            if((rosterRepair||vacancyOnly)&&Academy.coverage(roster,minimum))break;
+            if((rosterRepair||vacancyOnly||recovery)&&Academy.coverage(roster,minimum))break;
             const eligible=held.size?available.filter(p=>!held.has(p.pid)||!hasBid&&!Academy.controlled(club||t,g.userTids)&&(rivals.get(p.pid)?.weekly.rivals||[]).length<3&&['pending','undecided'].includes(rivals.get(p.pid)?.weekly.status)):available;
             const canBid=auction&&!g.userTids.includes(tid)&&!Academy.controlled(club||t,g.userTids);
             const pool=eligible.filter(p=>{
@@ -178,7 +180,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             p.gamesUntilTradable=5;
             await idb.cache.players.put(p);
             roster.push(p);payroll+=choice.amount;changed=true;
-            logEvent({type:'freeAgent',text:`<a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> (${p.pos}) for ${helpers.formatCurrency(choice.amount/1000,'K')}/year through ${p.contract.exp}.${Market.active(g)&&Market.ovr(p)>=75?' Reference: '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year.':''}`,showNotification:false,pids:[p.pid],tids:[tid]});
+            logEvent({type:'freeAgent',text:`<a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(['player',p.pid])}">${Identity.html(p)}</a> (${p.pos}) for ${helpers.formatCurrency(choice.amount/1000,'K')}/year through ${p.contract.exp}.${Market.active(g)&&Market.ovr(p)>=75?' Reference: '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year.':''}`,showNotification:false,pids:[p.pid],tids:[tid]});
         }
         if(changed){idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(tid);}
     }
@@ -213,7 +215,7 @@ async function signRivalOffer(pid,bid,bidCount=1){
  const p=await eligibleRival(pid,bid);if(!p)return false;
  p.tid=bid.tid;delete p.studioEliteMarket;if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
- logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+' at '+helpers.formatCurrency(bid.amount/1000,'K')+'/year through '+bid.exp+' ('+bidCount+' competing bid(s); reference '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year).',showNotification:false,pids:[p.pid],tids:[bid.tid]});
+ logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+Identity.html(p)+'</a> signed with '+g.teamNamesCache[bid.tid]+' at '+helpers.formatCurrency(bid.amount/1000,'K')+'/year through '+bid.exp+' ('+bidCount+' competing bid(s); reference '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year).',showNotification:false,pids:[p.pid],tids:[bid.tid]});
  return true;
 }
 

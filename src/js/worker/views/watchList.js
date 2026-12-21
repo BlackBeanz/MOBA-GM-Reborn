@@ -19,7 +19,7 @@ async function updatePlayers(
         let players = await idb.getCopies.players();
         players = players.filter(p => p.watch && typeof p.watch !== "function"); // In Firefox, objects have a "watch" function
         players = await idb.getCopies.playersPlus(players, {
-			attrs: ["pid", "name", "age", "injury", "tid", "abbrev", "watch", "contract", "freeAgentMood", "draft","born"],
+			attrs: ["pid", "name", "userID", "age", "injury", "tid", "abbrev", "watch", "contract", "freeAgentMood", "draft","born"],
 			ratings: ["MMR","ovr", "pot", "skills","pos"],
 			stats: ["gp", "min", "fgp", "tpp", "ftp", "trb", "ast", "tov", "stl", "blk", "pts", "per", "ewa","tp","fg","fga","kda"],			
 //            attrs: ["pid", "name", "age", "injury", "tid", "abbrev", "watch", "contract", "freeAgentMood", "draft"],

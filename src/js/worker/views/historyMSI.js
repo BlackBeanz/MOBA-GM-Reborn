@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import {g} from '../../common';
@@ -59,7 +60,7 @@ async function updateHistory(
         let retiredPlayers = await idb.getCopies.players({retired: true});
         retiredPlayers = retiredPlayers.filter((p) => p.retiredYear === season);
         retiredPlayers = await idb.getCopies.playersPlus(retiredPlayers, {
-            attrs: ["pid", "name", "age", "hof"],
+            attrs: ["pid", "name", "userID", "age", "hof"],
             season,
             stats: ["tid", "abbrev"],
             showNoStats: true,

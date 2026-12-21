@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g, helpers} from '../../common';
 import Live from '../../../editor/live-tournament.js';
@@ -33,7 +34,7 @@ const History = ({awards, champ, confs, invalidSeason, retiredPlayers, season, u
                                 <span className={champ.tid === userTid ? 'bg-info' : null}><b><a href={helpers.leagueUrl(['roster', champ.abbrev, season])}> {champ.name}</a></b></span><br />
                                 <a href={helpers.leagueUrl(['playoffs', season])}>Playoffs Bracket</a>
                             </p>
-                            <p>Finals MVP: <b><a className={champ.tid === userTid ? 'bg-info' : null} href={helpers.leagueUrl(['player', awards.finalsMvp.pid])}>{awards.finalsMvp.name}</a></b><br />
+                            <p>Finals MVP: <b><a className={champ.tid === userTid ? 'bg-info' : null} href={helpers.leagueUrl(['player', awards.finalsMvp.pid])}>{Identity.label(awards.finalsMvp)}</a></b><br />
                                 {awards.finalsMvp.fg.toFixed(1)} kills, {awards.finalsMvp.fga.toFixed(1)} deaths, {awards.finalsMvp.fgp.toFixed(1)} assists
 							</p>
 								
@@ -45,7 +46,7 @@ const History = ({awards, champ, confs, invalidSeason, retiredPlayers, season, u
 							</p>)}						
                         <h4>Most Valuable Player</h4>
                         <p>
-                            <span className={awards.mvp.tid === userTid ? 'bg-info' : null}><b><a href={helpers.leagueUrl(['player', awards.mvp.pid])}>{awards.mvp.name}</a></b> (<a href={helpers.leagueUrl(['roster', awards.mvp.abbrev, season])}>{awards.mvp.abbrev}</a>)</span><br />
+                            <span className={awards.mvp.tid === userTid ? 'bg-info' : null}><b><a href={helpers.leagueUrl(['player', awards.mvp.pid])}>{Identity.label(awards.mvp)}</a></b> (<a href={helpers.leagueUrl(['roster', awards.mvp.abbrev, season])}>{awards.mvp.abbrev}</a>)</span><br />
                             {awards.mvp.fg.toFixed(1)} kills, {awards.mvp.fga.toFixed(1)} deaths, {awards.mvp.fgp.toFixed(1)} assists						
                         </p>
                     </div>
@@ -58,7 +59,7 @@ const History = ({awards, champ, confs, invalidSeason, retiredPlayers, season, u
 					{awards.allLeague.map(t => <div key={t.title}>
 						<h5>{t.title}</h5>
 						{t.players.map(p => <div key={p.pid}>
-							<span className={p.tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> (<a href={helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a>)</span><br />
+							<span className={p.tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['player', p.pid])}>{Identity.label(p)}</a> (<a href={helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a>)</span><br />
 						</div>)}
 					</div>)}				
             </div>
@@ -68,7 +69,7 @@ const History = ({awards, champ, confs, invalidSeason, retiredPlayers, season, u
                 <h4>Retired Players</h4>
 					<p style={{MozColumnWidth: '12em', MozColumns: '12em', WebkitColumns: '12em', columns: '12em'}}>
 						{retiredPlayers.map(p => <span key={p.pid} className={p.stats.tid === userTid ? 'bg-info' : null}>
-							<a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> ({p.stats.tid >= 0 ? <span><a href={helpers.leagueUrl(['roster', p.stats.abbrev, season])}>{p.stats.abbrev}</a>, </span> : null}age: {p.age}{p.hof ? <span>; <a href={helpers.leagueUrl(['hall_of_fame'])}><b>HoF</b></a></span> : null})<br />
+							<a href={helpers.leagueUrl(['player', p.pid])}>{Identity.label(p)}</a> ({p.stats.tid >= 0 ? <span><a href={helpers.leagueUrl(['roster', p.stats.abbrev, season])}>{p.stats.abbrev}</a>, </span> : null}age: {p.age}{p.hof ? <span>; <a href={helpers.leagueUrl(['hall_of_fame'])}><b>HoF</b></a></span> : null})<br />
 						</span>)}
 					</p>				
             </div>

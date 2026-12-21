@@ -1,7 +1,8 @@
 'use strict';
 // Presentation only: consume displayed ratings and existing quotes, never raw hidden ability.
 const roles=['TOP','JGL','MID','ADC','SUP'];
-function identity(p){return p?.userID||p?.name||'Unknown player';}
+const PlayerIdentity=require('../../common/playerIdentity.cjs');
+function identity(p){return PlayerIdentity.label(p);}
 function mood(value){if(!Number.isFinite(value))return {label:'Unknown',tone:'neutral'};return value<.5?{label:'Eager',tone:'good'}:value<1?{label:'Open to offers',tone:'neutral'}:value<1.5?{label:'Reluctant',tone:'caution'}:{label:'Very reluctant',tone:'bad'};}
 function eligibility(p,region){return !region||!p?.born?.loc?'Unknown':p.born.loc===region?'Local':'Import';}
 function filterMarket(players,{role='All',eligibility:scope='All',query='',needsOnly=false,affordableOnly=false}={},region,capSpace,minContract=0){

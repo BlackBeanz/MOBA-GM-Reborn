@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {TeamStudioCareer} from '../components/StudioCareer';
 import {PLAYER, g, helpers} from '../../common';
@@ -40,7 +41,7 @@ const TeamHistory = ({abbrev, bestRecord,championships, history, players, playof
                     injury={p.injury}
                     pid={p.pid}
                     watch={p.watch}
-                >{p.name}</PlayerNameLabels>,
+                >{Identity.label(p)}</PlayerNameLabels>,
                 p.pos,
                 p.careerStats.gp,
                 p.careerStats.min.toFixed(1),
