@@ -50,3 +50,9 @@ test('worker offers a financially possible term and revalidates the guarantee at
  f.risks[2]=unsafe;await f.advance(22);
  assert.equal(f.rows.get(99).tid,1);assert.equal(f.rows.get(99).contract.exp,2026);
 });
+
+test('recovery mode stops discretionary recruitment when natural-role coverage is complete',async()=>{
+ const f=fixture();f.risks[1]=Risk.profile({cash:-100000,net:100000,minimum:5});
+ await f.advance(25);
+ assert.equal(f.rows.get(99).tid,-1);assert.equal(f.rows.get(99).studioEliteMarket,undefined);
+});
