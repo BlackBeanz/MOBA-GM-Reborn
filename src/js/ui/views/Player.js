@@ -53,7 +53,7 @@ RatingsOverview.propTypes = {
 };
 
 const Player = ({events, feats, freeAgent, godMode, injured, player, retired, showContract, showTradeFor,developmentClubs=[],representativeCareer}) => {
-    setTitle(player.name);
+    setTitle(Model.identity(player));
 
     let contractInfo = null;
     if (showContract) {
