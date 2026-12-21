@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {reviewAcademies} from './academy.mjs';
@@ -179,7 +180,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             p.gamesUntilTradable=5;
             await idb.cache.players.put(p);
             roster.push(p);payroll+=choice.amount;changed=true;
-            logEvent({type:'freeAgent',text:`<a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> (${p.pos}) for ${helpers.formatCurrency(choice.amount/1000,'K')}/year through ${p.contract.exp}.${Market.active(g)&&Market.ovr(p)>=75?' Reference: '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year.':''}`,showNotification:false,pids:[p.pid],tids:[tid]});
+            logEvent({type:'freeAgent',text:`<a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(['player',p.pid])}">${Identity.html(p)}</a> (${p.pos}) for ${helpers.formatCurrency(choice.amount/1000,'K')}/year through ${p.contract.exp}.${Market.active(g)&&Market.ovr(p)>=75?' Reference: '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year.':''}`,showNotification:false,pids:[p.pid],tids:[tid]});
         }
         if(changed){idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(tid);}
     }
@@ -214,7 +215,7 @@ async function signRivalOffer(pid,bid,bidCount=1){
  const p=await eligibleRival(pid,bid);if(!p)return false;
  p.tid=bid.tid;delete p.studioEliteMarket;if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}p.gamesUntilTradable=5;player.setContract(p,{amount:bid.amount,exp:bid.exp},true);
  await idb.cache.players.put(p);idb.cache.markDirtyIndexes('players');await team.rosterAutoSort(bid.tid);
- logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> signed with '+g.teamNamesCache[bid.tid]+' at '+helpers.formatCurrency(bid.amount/1000,'K')+'/year through '+bid.exp+' ('+bidCount+' competing bid(s); reference '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year).',showNotification:false,pids:[p.pid],tids:[bid.tid]});
+ logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+Identity.html(p)+'</a> signed with '+g.teamNamesCache[bid.tid]+' at '+helpers.formatCurrency(bid.amount/1000,'K')+'/year through '+bid.exp+' ('+bidCount+' competing bid(s); reference '+helpers.formatCurrency(Market.referenceFor(p,g)/1000,'K')+'/year).',showNotification:false,pids:[p.pid],tids:[bid.tid]});
  return true;
 }
 
