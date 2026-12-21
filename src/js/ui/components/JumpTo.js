@@ -23,7 +23,8 @@ const JumpTo = ({season}: {season: number | 'all'}) => {
         <DropdownButton id="jump-to-dropdown" title="Jump To">
             <MenuItem href={genUrl(['standings'], s)}>Standings</MenuItem>
             <MenuItem href={genUrl(['playoffs'], s)}>Playoffs</MenuItem>
-            <MenuItem href={genUrl(['history'], s)}>Season Summary</MenuItem>
+            <MenuItem href={genUrl(['history'], typeof season==='number'?String(season):undefined)}>Season Recap</MenuItem>
+            <MenuItem href={genUrl(['season_preview'], s)}>Season Preview</MenuItem>
             <MenuItem href={genUrl(['league_finances'], s)}>Finances</MenuItem>
             <MenuItem href={genUrl(['transactions', 'all'], s)}>Transactions</MenuItem>
             <MenuItem href={genUrl(['draft_summary'], s)}>Draft</MenuItem>
