@@ -10,7 +10,7 @@ function preview(players,clubs,year,closing){
  const prior=closing?.year===year-1?closing.rows:null,old=new Map((prior||[]).map(a=>[a[0],a]));
  const people=players.filter(p=>p.tid>=0).map(p=>{const r=rating(p,year),prev=rating(p,year-1),before=old.get(p.pid);
   if(!r||!Number.isFinite(r.ovr))return null;
-  return {pid:p.pid,name:name(p),tid:p.tid,pos:r.pos||p.pos,ovr:r.ovr,pot:num(r.pot),change:prev&&Number.isFinite(prev.ovr)?r.ovr-prev.ovr:null,age:Number.isFinite(p.born?.year)?year-p.born.year:null,from:before?.[1]??null,rookie:!!prior&&!before&&p.studioCareer?.activeYears===0};
+  return {pid:p.pid,name:name(p),tid:p.tid,pos:r.pos||p.pos,ovr:r.ovr,pot:num(r.pot),change:prev&&Number.isFinite(prev.ovr)?r.ovr-prev.ovr:null,age:Number.isFinite(p.born?.year)?year-p.born.year:null,from:before?.[1]??null,rookie:!before&&(p.studioCareer?.activeYears===0||(!p.studioCareer&&p.draft?.year>=year-1&&!prev))};
  }).filter(Boolean);
  const byTid=new Map(),oldByTid=new Map();
  for(const p of people){const a=byTid.get(p.tid)||[];a.push(p);byTid.set(p.tid,a);}
