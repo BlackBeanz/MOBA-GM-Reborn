@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import {g} from '../../common';
@@ -55,7 +56,7 @@ async function updatePlayers(
         });
 
         return {
-            feats,
+            feats:await Identity.hydrate(feats,pid=>idb.getCopy.players({pid})),
             abbrev: inputs.abbrev,
             season: inputs.season,
             playoffs: inputs.playoffs,
