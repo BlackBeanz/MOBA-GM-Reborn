@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import Market from '../../common/transferCalibration.cjs';
 import {negotiationAppeal} from './transferCalibration.mjs';
@@ -36,7 +37,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const p = await idb.cache.players.get(pid);
     if (!p) return 'Player not found.';
     if (p.tid !== PLAYER.FREE_AGENT) {
-        return `${p.firstName} ${p.lastName} is not a free agent.`;
+        return `${Identity.label(p)} is not a free agent.`;
     }
 
     const weekly = !resigning && g.phase === g.PHASE.FREE_AGENCY && local.autoPlaySeasons===0;
@@ -51,7 +52,7 @@ async function create(pid: number, resigning: boolean, tid: number = g.userTid):
     const ambition=Talent.active(g)?Talent.ambition(p):null;
     const preferredYears=reference?Talent.preferredEliteTerm(p,start):ambition?Talent.preferredTerm(p,baseYears):baseYears;
     const playerYears=reference?Market.marketTerm(p,playerAmount*1000,preferredYears,g):preferredYears;
-    if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${p.firstName} ${p.lastName} refuses to sign with this team.`;
+    if(!weekly&&helpers.refuseToNegotiate(playerAmount,marketMood||0)&&(resigning?g.refuseToLeave:g.refuseToSign))return `${Identity.label(p)} refuses to sign with this team.`;
 
     const negotiation = {
         pid,
@@ -160,7 +161,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     if (negotiation.resigning) {
         logEvent({
             type: "reSigned",
-            text: `<a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[tid], g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "K")}/year through ${p.contract.exp}.`,
+            text: `<a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[tid], g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "K")}/year through ${p.contract.exp}.`,
             showNotification: false,
             pids: [p.pid],
             tids: [tid],
@@ -168,7 +169,7 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     } else {
         logEvent({
             type: "freeAgent",
-            text: `<a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[tid], g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "K")}/year through ${p.contract.exp}.`,
+            text: `<a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[tid], g.season])}">${g.teamNamesCache[tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "K")}/year through ${p.contract.exp}.`,
             showNotification: false,
             pids: [p.pid],
             tids: [tid],
@@ -205,10 +206,10 @@ async function submitOffer(pid,approach,years){
 }
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function reply(n,p,outcome,detail=''){
- const name=escapeHtml(p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid);
+ const name=escapeHtml(Identity.label({...p,pid:n.pid}));
  const labels={rival:'Competing offer',accepted:'Accepted',counter:'Counteroffer',undecided:'Considering offer',rejected:'Rejected',expired:'Offer expired',unavailable:'Player unavailable'};
  const teamName=escapeHtml(g.teamNamesCache?.[n.tid]||'Your club');
- const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:p?.userID||[p?.firstName,p?.lastName].filter(Boolean).join(' ')||'Player #'+n.pid,daysLeft:g.daysLeft,initialQuote:Number.isFinite(n.orig?.amount)?Math.round(n.orig.amount*1000):null,quote:n.weekly?.quote??null,reference:n.weekly?.reference??null,offer:n.weekly?.offer??null,rivals:(n.weekly?.rivals||[]).map(b=>({tid:b.tid,amount:b.amount,years:b.years})),attempt:n.weekly?.attempt??0};
+ const negotiationResult={pid:n.pid,tid:n.tid,outcome,detail,name:Identity.label({...p,pid:n.pid}),daysLeft:g.daysLeft,initialQuote:Number.isFinite(n.orig?.amount)?Math.round(n.orig.amount*1000):null,quote:n.weekly?.quote??null,reference:n.weekly?.reference??null,offer:n.weekly?.offer??null,rivals:(n.weekly?.rivals||[]).map(b=>({tid:b.tid,amount:b.amount,years:b.years})),attempt:n.weekly?.attempt??0};
  await idb.cache.messages.add({read:false,requiresRead:false,year:g.season,category:'recruitment',negotiationResult,from:'Recruitment department',subject:labels[outcome]+' — '+(p?.userID||'Player #'+n.pid),text:'<p><strong>'+name+'</strong> · '+teamName+'</p><p>'+escapeHtml(detail)+'</p><p><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a></p>'});
  if(local.autoPlaySeasons===0&&n.tid===g.userTid)logEvent({type:'freeAgent',saveToDb:false,showNotification:true,persistent:false,extraClass:['rejected','expired','unavailable'].includes(outcome)?'notification-danger':undefined,text:'<strong>'+escapeHtml(labels[outcome])+': '+name+'</strong><br>'+escapeHtml(detail)+'<br><a href="'+helpers.leagueUrl(['negotiation',n.pid])+'">Review negotiation</a>'});
 }
