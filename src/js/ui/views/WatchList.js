@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {WorkspaceHeader,MarketNav,Metric} from '../components/ManagementWorkspace';
 import DropdownButton from 'react-bootstrap/lib/DropdownButton';
@@ -51,7 +52,7 @@ class WatchList extends React.Component {
             return {
                 key: p.pid,
                 data: [
-                    <PlayerNameLabels injury={p.injury} pid={p.pid} skills={p.ratings.skills} watch={p.watch}>{p.name}</PlayerNameLabels>,
+                    <PlayerNameLabels injury={p.injury} pid={p.pid} skills={p.ratings.skills} watch={p.watch}>{Identity.label(p)}</PlayerNameLabels>,
                     p.ratings.pos,
                     p.age,
                     p.born?.loc||'—',					
