@@ -15,4 +15,19 @@ function label(p,{full=false}={}){
  return (name||real||fallback)+' (gamertag unavailable)';
 }
 function html(p,options){return label(p,options).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-module.exports={tag,label,html};
+async function hydrate(value,lookup){
+ const cache=new Map();
+ async function visit(row){
+  if(Array.isArray(row))return Promise.all(row.map(visit));
+  if(!row||typeof row!=='object')return row;
+  const result=Object.fromEntries(await Promise.all(Object.entries(row).map(async ([k,v])=>[k,await visit(v)])));
+  if(Number.isInteger(row.pid)&&row.pid>=0&&typeof row.name==='string'&&!tag(row)){
+   if(!cache.has(row.pid))cache.set(row.pid,Promise.resolve(lookup(row.pid)));
+   const profile=await cache.get(row.pid),handle=tag(profile);
+   if(handle)result.userID=handle;
+  }
+  return result;
+ }
+ return visit(value);
+}
+module.exports={tag,label,html,hydrate};
