@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import {PHASE, PLAYER, g} from '../../common';
@@ -34,7 +35,7 @@ async function updateDraft(): void | {[key: string]: any} {
         fuzz: true,
     });
     for (let i = 0; i < undrafted.length; i++) {
-        undrafted[i].name = `${undrafted[i].userID}`;		
+        undrafted[i].name = Identity.label(undrafted[i]);		
 	}		
 	//console.log(undrafted);
 	//	console.log("got here");
@@ -50,7 +51,7 @@ async function updateDraft(): void | {[key: string]: any} {
         fuzz: true,
     });
    for (let i = 0; i < drafted.length; i++) {
-        drafted[i].name = `${drafted[i].userID}`;		
+        drafted[i].name = Identity.label(drafted[i]);		
 	}		
 	//console.log(drafted);	
 		//console.log("got here");
