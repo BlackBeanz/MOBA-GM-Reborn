@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
@@ -1065,11 +1066,11 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
 //	if  ((p.tid != g.userTid) && p.watch && typeof p.watch !== "function") {
         logEvent({
 			type: "freeAgent",
-			text: '<a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + p.name + '</a> is a free agent.',
+			text: '<a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + Identity.html(p) + '</a> is a free agent.',
 			showNotification: true,
 //			showNotification: (p.tid != g.userTid) && p.watch && typeof p.watch !== "function",
 //            type: "retired",
-  //          text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> retired.`,
+  //          text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> retired.`,
     //        showNotification: p.tid === g.userTid,
             pids: [p.pid],
             tids: [p.tid],
@@ -1079,7 +1080,7 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
 
 	/*	eventLog.add(null, {
 			type: "freeAgent",
-			text: '<a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + p.name + '</a> is a free agent.',
+			text: '<a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + Identity.html(p) + '</a> is a free agent.',
 			showNotification: (p.tid != g.userTid) && p.watch && typeof p.watch !== "function"
 			//pids: [p.pid],
 			//tids: [p.tid]
@@ -1121,7 +1122,7 @@ async function release(p: Player, justDrafted: boolean) {
 
     logEvent({
         type: "release",
-        text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> released <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a>.`,
+        text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> released <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a>.`,
         showNotification: false,
         pids: [p.pid],
         tids: [p.tid],
@@ -3477,7 +3478,7 @@ function retire(p: Player, playerStats: PlayerStats[], conditions: Conditions, r
     if (retiredNotification) {
         logEvent({
             type: "retired",
-            text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> retired.`,
+            text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> retired.`,
             //showNotification: p.tid === g.userTid,
 			showNotification: (g.userTids.includes(p.tid) || (p.watch && typeof p.watch !== "function")),
             pids: [p.pid],
@@ -3503,7 +3504,7 @@ function retire(p: Player, playerStats: PlayerStats[], conditions: Conditions, r
         p.awards.push({season: g.season, type: "Inducted into the Hall of Fame"});
         logEvent({
             type: "hallOfFame",
-            text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> was inducted into the <a href="${helpers.leagueUrl(["hall_of_fame"])}">Hall of Fame</a>.`,
+            text: `<a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> was inducted into the <a href="${helpers.leagueUrl(["hall_of_fame"])}">Hall of Fame</a>.`,
             //showNotification: p.statsTids.includes(g.userTid),
 			showNotification: p.statsTids.indexOf(g.userTid) >= 0 || (p.watch && typeof p.watch !== "function"),
             pids: [p.pid],
@@ -4010,7 +4011,8 @@ function checkStatisticalFeat(pid: number, tid: number, p: GamePlayer, results: 
 
         idb.cache.playerFeats.add({
             pid,
-            name: p.name,
+            name: Identity.label(p),
+            userID: Identity.tag(p),
             pos: p.pos,
             season: g.season,
             tid,
@@ -4076,7 +4078,7 @@ async function killOne(conditions: Conditions) {
 
     logEvent({
         type: 'tragedy',
-        text: `<a href="${helpers.leagueUrl(['player', p.pid])}">${p.firstName} ${p.lastName}</a> ${reason}.`,
+        text: `<a href="${helpers.leagueUrl(['player', p.pid])}">${Identity.html(p)}</a> ${reason}.`,
         showNotification: tid === g.userTid,
         pids: [p.pid],
         tids: [tid],
