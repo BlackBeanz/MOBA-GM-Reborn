@@ -1,0 +1,51 @@
+name: Draft release candidate
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-candidate.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-candidate-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and validate
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-fund --no-audit
+          else
+            npm install --legacy-peer-deps --no-fund --no-audit
+          fi
+          node tools/check-setup.cjs stamp
+          npm test
+          npm run build
+          node tools/check-setup.cjs build
+          test -f build/studio/index.html
+          REBORN_STUDIO_RUNTIME="$PWD/build/studio/runtime" node experiments/reborn-studio/tests/compatibility.cjs .
+      - name: Package web and portable distributions
+        run: |
+          python3 tools/package-public-test.py
+          version=$(node -p "require('./package.json').version")
+          (cd "dist/$version" && sha256sum -c SHA256SUMS.txt)
+      - name: Save unpublished candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v${version}-candidate-${GITHUB_SHA:0:12}"
+          gh release create "$tag" "dist/$version/"*.zip "dist/$version/SHA256SUMS.txt" --draft --prerelease --target "$GITHUB_SHA" --title "MOBA GM Reborn $version candidate" --notes "Unpublished candidate. Review rights/provenance, browser smoke tests, hosting and save compatibility before publishing. Commit: $GITHUB_SHA."
+          gh release view "$tag" --json url,isDraft,assets
