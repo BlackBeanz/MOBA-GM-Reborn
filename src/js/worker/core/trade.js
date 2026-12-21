@@ -578,9 +578,9 @@ async function listingMarket(excluded,limit){
  const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),byTid=new Map();
  for(const p of rows){const list=byTid.get(p.tid)||[];list.push(p);byTid.set(p.tid,list);}
  const data=await Promise.all(eligible.map(async t=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',t.tid+','+g.season);return {tid:t.tid,tier:tiers.get(t.did)||1,roster:byTid.get(t.tid)||[],cash:row?.cash,pop:row?.pop??t.pop,minimum:g.minRosterSize,budget:row?undefined:0};}));
- const sellers=data.filter(c=>c.tier>1),buyers=data.filter(c=>c.tier===1&&feeBudget(c.cash)>=5000);
+ const sellers=data.filter(c=>c.tier>1||c.tier===1&&c.cash<0),buyers=data.filter(c=>c.tier===1&&feeBudget(c.cash)>=5000);
  if(!buyers.length||!sellers.length)return 0;
- // Rotate through regional sellers rather than repeatedly inspecting the same clubs.
+ // Rotate through eligible sellers, including indebted premier clubs, to bound market work.
  const offset=Math.abs(g.season+(g.daysLeft||0)*7)%sellers.length,ordered=sellers.slice(offset).concat(sellers.slice(0,offset));
  const contexts=new Map(),context=async c=>{if(!contexts.has(c.tid)){const value=await team.tradeContext(c.tid);contexts.set(c.tid,value?{...c,...value,reputation:undefined}:null);}return contexts.get(c.tid);};
  let sales=0,inspected=0;
