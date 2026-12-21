@@ -1,3 +1,4 @@
+import Identity from '../../../common/playerIdentity.cjs';
 // Typing is too hard due to https://github.com/facebook/flow/issues/183
 
 import backboard from 'backboard';
@@ -160,7 +161,7 @@ const processAttrs = (output: PlayerFiltered, p: Player, {
             }
         } else if (attr === 'name') {
             //output.name = `${p.firstName}" '"+p.userID +"' "${p.lastName}`;
-            output.name = `${p.firstName}  '${p.userID}' ${p.lastName}`;
+            output.name = Identity.label(p,{full:true});
 			//${
         } else {
             // Several other attrs are not primitive types, so deepCopy
