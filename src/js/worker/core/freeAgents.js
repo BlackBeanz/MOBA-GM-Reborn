@@ -147,8 +147,10 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             const p=choice.player;
             if(held.has(p.pid)){
                 const n=rivals.get(p.pid),start=g.season+1,years=n.weekly.preferredYears??n.player.years;
-                const rawBid=Weekly.rivalBid(choice,settings,payroll,years,start);
-                const term=rawBid&&Market.active(g)?termFor(p,rawBid.amount,Market.marketTerm(p,rawBid.amount,years,g),start):years;
+                const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
+                const bidBudget=settings.titlePush&&!choice.transformational&&!choice.natural&&roster.length>=minimum?Math.min(budget,settings.normalBudget):budget;
+                const rawBid=Weekly.rivalBid(choice,{...settings,budget:bidBudget-reserve,cap:cap-reserve},payroll,years,start);
+                const term=rawBid&&Market.active(g)?termFor(p,rawBid.amount,Market.marketTerm(p,rawBid.amount,rawBid.years,g),start):rawBid?.years??years;
                 const bid=rawBid?{...rawBid,years:term,exp:start+term-1,...(Market.active(g)&&Market.ovr(p)>=75?{reference:Market.referenceFor(p,g)}:{})}:null;
                 hasBid=true;
                 if(bid&&await contractNegotiation.addRival(n,bid)){eliteBid=true;roster.push({...p,contract:{amount:bid.amount,exp:bid.exp}});payroll+=bid.amount;}
@@ -160,7 +162,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
                 const bidBudget=settings.titlePush&&!choice.transformational&&!choice.natural&&roster.length>=minimum?Math.min(budget,settings.normalBudget):budget;
                 const raw=Weekly.rivalBid(choice,{...settings,budget:bidBudget-reserve,cap:cap-reserve},payroll,preferred,start);
                 const baseAmount=raw?.amount??choice.amount;
-                const amount=settings.titlePush&&choice.transformational?Math.max(baseAmount,Math.min(maxContract,Math.floor((Math.min(budget,cap)-payroll-reserve)/50)*50,Math.round(choice.amount*1.20/50)*50)):baseAmount,years=termFor(p,amount,Market.marketTerm(p,amount,preferred,g),start);
+                const amount=settings.titlePush&&choice.transformational?Math.max(baseAmount,Math.min(maxContract,Math.floor((Math.min(budget,cap)-payroll-reserve)/50)*50,Math.round(choice.amount*1.20/50)*50)):baseAmount,years=termFor(p,amount,Market.marketTerm(p,amount,raw?.years??preferred,g),start);
                 const bid={tid,amount,years,exp:start+years-1,reference:Market.referenceFor(p,g)};
                 const ambition=Talent.ambition(p),reference=Market.referenceFor(p,g);
                 const context={preferredYears:preferred,market:reference,mood:p.freeAgentMood?.[tid],reputation:settings.reputation,clubAppeal:Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},ambition).score,preference:Talent.preference(p,{reputation:settings.reputation,region:settings.region,age:Talent.age(p,g.season)}),salaryWeight:ambition==='earnings'?1.3:1};
@@ -174,7 +176,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
             const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
             const years=Market.active(g)&&Market.ovr(p)>=75?Talent.preferredEliteTerm(p,start):Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
-            const preferredExp=Market.active(g)&&Market.ovr(p)>=75?start+Market.marketTerm(p,choice.amount,years,g)-1:Math.max(start,p.contract.exp);
+            const desired=identity.mindset&&offseason&&!rosterRepair?Math.max(1,Math.min(3,Math.round((identity.mindset.years*2+years)/3))):years;
+            const preferredExp=Market.active(g)&&Market.ovr(p)>=75?start+Market.marketTerm(p,choice.amount,desired,g)-1:identity.mindset&&offseason&&!rosterRepair?start+desired-1:Math.max(start,p.contract.exp);
             const exp=risk?start+termFor(p,choice.amount,Math.max(1,preferredExp-start+1),start)-1:preferredExp;
             player.setContract(p,{amount:choice.amount,exp},true);
             p.gamesUntilTradable=5;

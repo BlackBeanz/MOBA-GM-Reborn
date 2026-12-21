@@ -1,3 +1,4 @@
+import Mindsets from '../../common/organizationMindsets.cjs';
 import Health from '../../common/playerHealth.cjs';
 // Shared organization evaluation. Predictive scores are management utility, not win probabilities.
 import Abilities from '../../common/esportsAttributes.cjs';
@@ -11,7 +12,7 @@ export const ratingOf=p=>p?.ratings?.at?.(-1)||p?.ratings||{};
 export const naturalRole=p=>ratingOf(p).pos||p?.pos;
 export const ageOf=(p,season)=>finite(p.age,season-finite(p.born?.year,season-23));
 export function organizationSettings(club,g){
- return {headCoachPolicy:g.studioCoachCareerEnabled===true&&!g.userTids?.includes(club?.tid)?club?.studioHeadCoachPolicy:null,nativeIdentity:g.studioProject?.matchEngineVersion===3,importRestriction:g.importRestriction,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
+ return {mindset:g.studioProject?.matchEngineVersion===3?Mindsets.forClub(club):null,headCoachPolicy:g.studioCoachCareerEnabled===true&&!g.userTids?.includes(club?.tid)?club?.studioHeadCoachPolicy:null,nativeIdentity:g.studioProject?.matchEngineVersion===3,importRestriction:g.importRestriction,coachPlan:Coaching.readPlan(club),developmentSlots:Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize),coachingRank:club?.budget?.coaching?.rank,numTeams:g.numTeams,season:g.season,maximum:g.maxRosterSize,retirement:g.retirementPlayers!==false};
 }
 export function profile(p){
  const row=ratingOf(p),role=naturalRole(p),attributes=Abilities.read(row,role);

@@ -51,8 +51,9 @@ export function recruitmentScore(p,roster,amount,settings={}) {
         const incumbent=settings.incumbentScores?.[role(p)]??Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
         const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
         const f=forecastDevelopment(p,settings,rate);
+        const m=settings.mindset;
         const coach=settings.headCoachPolicy,developmentWeight=coach?1+Math.max(0,coach.development-45)/100:1,costWeight=coach?8+Math.max(0,coach.financial-45)/8:8;
-        return FamilyAI.recruitAdjustment(p,roster,settings,ready)+ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-costWeight*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
+        return FamilyAI.recruitAdjustment(p,roster,settings,ready)+ready*(m?.present??1)+Math.max(0,ready-incumbent)*.6*(m?.fit??1)+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight*(m?.upside??1)+(region&&p.born?.loc===region?(m?.local??3):0)-Math.max(0,age-27)*1.5*(m?.experience??1)-costWeight*(m?.cost??1)*Math.log2(Math.max(1,amount/Math.max(1,minContract)))+(m?.carry??0)*(['MID','ADC'].includes(role(p))?1:0)+(m?.teamwork??0)*(finite(r.teamwork,50)-50)/50;
     }
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
@@ -112,7 +113,7 @@ export function masteryAfterSeason(previous,ovr,change,games,noise=0){
 }
 export function retainScore(p,roster,amount,settings){
     // Evaluate the player against teammates other than himself, so scarce starters are retained first.
-    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,{...settings,family:undefined})+FamilyAI.retainAdjustment(p,settings);
+    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,{...settings,family:undefined})+FamilyAI.retainAdjustment(p,settings)+(settings.mindset?12*(settings.mindset.retention-1)*clamp(finite(rating(p).ovr,50)/65,.5,1.5):0);
 }
 // Highest-ranked patch choices, indexed once per offseason; support both legacy role spellings.
 export function trainingChampionIds(champions,patch){

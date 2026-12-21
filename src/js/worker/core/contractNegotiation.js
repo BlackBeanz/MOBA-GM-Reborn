@@ -186,14 +186,15 @@ function weeklyOptions(n,years=n.weekly?.quoteYears??n.player.years){
  const start=g.season+1;
  return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years).filter(o=>Market.termAllowed(o.amount,o.years,n.weekly?.reference));
 }
-async function submitOffer(pid,approach,years){
+async function submitOffer(pid,approach,years,amount){
  if(g.phase!==g.PHASE.FREE_AGENCY||lock.get('gameSim')||lock.get('newPhase'))return 'Offers can only be sent while free agency is paused.';
  // Use the existing simulation lock as a short mutex while validating and saving.
  lock.set('gameSim',true);
  try{
   const n=await idb.cache.negotiations.get(pid),p=await idb.cache.players.get(pid);
   if(!n?.weekly||n.tid!==g.userTid||n.weekly.season!==g.season||!p||p.tid!==PLAYER.FREE_AGENT)return 'This player is no longer available for these talks.';
-  const offer=weeklyOptions(n,years).find(o=>o.approach===approach);
+  const offer=approach==='custom'?Weekly.customOffer(amount,years,g.season+1,g.minContract,g.maxContract):weeklyOptions(n,years).find(o=>o.approach===approach);
+  if(approach==='custom'&&(!offer||!Market.termAllowed(offer.amount,offer.years,n.weekly?.reference)))return 'Enter a valid annual salary within the contract limits and choose an eligible term.';
   const next=Weekly.submit({...n.weekly,preferredYears:n.weekly.preferredYears??n.player.years,quoteYears:n.weekly.quoteYears??n.player.years},offer,g.daysLeft,[g.season,n.tid,pid].join(':'));
   if(!next)return 'An offer is already pending or these talks are closed.';
   const roster=await idb.cache.players.indexGetAll('playersByTid',n.tid);

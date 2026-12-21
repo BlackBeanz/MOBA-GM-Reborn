@@ -58,6 +58,7 @@ async function updateNegotiation(
         ambition:negotiation.ambition??null,
         daysLeft:g.daysLeft,
         minContract:g.minContract/1000,
+        maxContract:g.maxContract/1000,
         gamesInProgress:lock.get('gameSim'),
         negotiationMood: negotiation.marketMood ?? p.freeAgentMood?.[negotiation.tid],
         payroll: payroll / 1000,

@@ -9,9 +9,13 @@ function options(quote,years,start,min,max,referenceYears=years){
  const basis=termQuote(quote,years,referenceYears);
  return Object.entries(tiers).map(([approach,factor])=>({approach,years,exp:start+years-1,amount:clamp(approach==='standard'?Math.round(basis):Math.round(basis*factor/50)*50,min,max)}));
 }
+function customOffer(amount,years,start,min,max){
+ if(!Number.isSafeInteger(amount)||!Number.isInteger(years)||years<1||years>3||!Number.isInteger(start)||!Number.isFinite(min)||!Number.isFinite(max)||amount<min||amount>max)return null;
+ return {approach:'custom',amount,years,exp:start+years-1};
+}
 function roll(seed){let n=2166136261;for(const c of String(seed)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296;}
 function submit(w,offer,daysLeft,seed){
- if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!Object.hasOwn(tiers,offer.approach)||!Number.isFinite(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp)||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return null;
+ if(!w||!['draft','counter'].includes(w.status)||!Number.isInteger(daysLeft)||daysLeft<=0||!offer||!(Object.hasOwn(tiers,offer.approach)||offer.approach==='custom')||!Number.isSafeInteger(offer.amount)||offer.amount<=0||!Number.isInteger(offer.exp)||!Number.isInteger(offer.years)||offer.years<1||offer.years>3)return null;
  if(w.status==='counter'&&daysLeft<=w.expires)return null;
  const attempt=(w.attempt||0)+1;
  return {...w,status:'pending',attempt,waits:0,offer:{...offer},due:Math.max(0,daysLeft-7),seed:String(seed)+':'+attempt,agreedCounter:w.status==='counter'&&offer.years===(w.quoteYears??offer.years)&&offer.amount>=w.quote,expires:undefined};
@@ -22,7 +26,8 @@ function resolve(w,{mood=.5,reputation=0,daysLeft,min,max,rivalGap=0,preference=
  const basis=termQuote(w.quote,w.offer.years,w.quoteYears??w.offer.years);
  const ratio=w.offer.amount/Math.max(1,basis);
  const appeal=clamp((ratio-1)*1.8*clamp(finite(salaryWeight,1),1,1.3)+clamp(finite(preference,0),-.15,.15)+clamp(finite(clubAppeal,0),-.45,.45)-.20*clamp(finite(mood,.5),0,2)+.10*clamp(finite(reputation,0),0,100)/100-.04*Math.abs(w.offer.years-(w.preferredYears??w.offer.years))-clamp(finite(rivalGap,0),0,.3),-.5,.5);
- const accept=clamp(.59+appeal,.12,.91);
+ // A speculative lowball may lead to a counter, but cannot randomly land a star at a fraction of the current ask.
+ const accept=w.offer.approach==='custom'&&ratio<.65?0:clamp(.59+appeal,.12,.91);
  const counter=clamp(.24-(ratio-1)*.35,.10,.35);
  const undecided=daysLeft>0&&!w.waits ? .14 : 0;
  const r=roll(w.seed+':'+(w.waits||0));
@@ -56,12 +61,13 @@ function rankBids(bids,context){return (bids||[]).filter(b=>Number.isInteger(b.t
 function rivalWins(gap,seed){return gap>.06&&roll(seed+':rival')<clamp((gap-.06)*2.5,.10,.95);}
 function rivalBid(choice,settings,payroll,years,start){
  const room=Math.min(finite(settings.budget,0),finite(settings.cap,Infinity))-payroll;
- const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(choice.natural?1.12:1.05)/50)*50);
+ const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(settings.mindset?Math.max(1,settings.mindset.premium):choice.natural?1.12:1.05)/50)*50);
  if(!Number.isFinite(amount)||amount<choice.amount||amount<settings.minContract)return null;
+ if(settings.mindset)years=Math.max(1,Math.min(3,Math.round((settings.mindset.years*2+years)/3)));
  return {tid:settings.tid,amount,years,exp:start+years-1};
 }
 const feedback={
- draft:{label:'Prepare offer',icon:'✎',tone:'info',instruction:'Choose a contract length, then send one of the three salary offers.'},
+ draft:{label:'Prepare offer',icon:'✎',tone:'info',instruction:'Choose a contract length and send a suggested or custom salary offer.'},
  pending:{label:'Offer sent — awaiting reply',icon:'◷',tone:'info',instruction:'Advance the in-game calendar. Waiting in real time will not produce a reply.'},
  undecided:{label:'Player is considering your offer',icon:'◷',tone:'warning',instruction:'Advance the in-game calendar for another response.'},
  counter:{label:'Counteroffer received',icon:'↔',tone:'warning',instruction:'Review the requested salary and term, then send a revised offer.'},
@@ -88,4 +94,4 @@ function recentResults(messages,tid){
  }
  return out;
 }
-module.exports={tiers,statusLabels,options,submit,resolve,protectedOffer,commitments,roll,termQuote,attraction,rankBids,rivalWins,rivalBid,feedback,status,recentResults};
+module.exports={tiers,statusLabels,options,customOffer,submit,resolve,protectedOffer,commitments,roll,termQuote,attraction,rankBids,rivalWins,rivalBid,feedback,status,recentResults};
