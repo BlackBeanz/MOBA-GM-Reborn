@@ -109,7 +109,7 @@ async function updateRoster(
             vars.trainingPlan=Health.choosePlan(club,players,(g.userTids||[g.userTid]).includes(inputs.tid));
             vars.gamesInProgress=lock.get('gameSim')||lock.get('newPhase');
             vars.headCoach=clubCoach(g,inputs.tid);
-            vars.organizationPlan=vars.developmentEnabled?{mindset:Mindsets.forClub(club),strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
+            vars.organizationPlan=vars.developmentEnabled?{mindset:Mindsets.forClub(club,clubs.find(t=>t.tid===club?.parentTid)),mindsetOverride:club?.studioMindset??null,mindsetEditable:club?.parentTid==null&&!g.gameOver&&(g.godMode||(g.userTids||[g.userTid]).includes(inputs.tid)),strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
             vars.coachingBudget=club?.budget?.coaching?.amount??0;
             vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
 

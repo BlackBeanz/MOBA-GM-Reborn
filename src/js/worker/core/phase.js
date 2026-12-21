@@ -1329,7 +1329,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const projection=Talent.active(g)?budgetProjection(g,clubByTid.get(tid),record):null;
         const budget=projection?.budget??(Talent.active(g)?clubBudget(g,clubByTid.get(tid),record):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize));
         const released=contracts.filter(c=>c.released);
-        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g,clubByTid.get(clubByTid.get(tid)?.parentTid)):{};
         const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
         const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};

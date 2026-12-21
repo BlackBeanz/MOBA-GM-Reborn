@@ -61,7 +61,11 @@ function rankBids(bids,context){return (bids||[]).filter(b=>Number.isInteger(b.t
 function rivalWins(gap,seed){return gap>.06&&roll(seed+':rival')<clamp((gap-.06)*2.5,.10,.95);}
 function rivalBid(choice,settings,payroll,years,start){
  const room=Math.min(finite(settings.budget,0),finite(settings.cap,Infinity))-payroll;
- const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(choice.amount*(settings.mindset?Math.max(1,settings.mindset.premium):choice.natural?1.12:1.05)/50)*50);
+ const factor=settings.mindset?Math.max(1,settings.mindset.premium):choice.natural?1.12:1.05;
+ // Public competing bids can trigger escalation, but never beyond the club's individual willingness or available funds.
+ const stretch=settings.mindset?factor+Math.max(0,factor-1)*.6:factor;
+ const target=Math.max(choice.amount*factor,Math.min(choice.amount*stretch,finite(settings.competingSalary,0)*1.03));
+ const amount=Math.min(settings.maxContract,Math.floor(room/50)*50,Math.round(target/50)*50);
  if(!Number.isFinite(amount)||amount<choice.amount||amount<settings.minContract)return null;
  if(settings.mindset)years=Math.max(1,Math.min(3,Math.round((settings.mindset.years*2+years)/3)));
  return {tid:settings.tid,amount,years,exp:start+years-1};

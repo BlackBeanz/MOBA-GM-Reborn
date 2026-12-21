@@ -118,11 +118,11 @@ async function cancelAll() {
  * @param {number} pid An integer that must correspond with the player ID of a player in an ongoing negotiation.
  * @return {Promise.<string=>} If an error occurs, resolves to a string error message.
  */
-async function accept(pid: number, amount: number, exp: number, resolved: any = null): Promise<?string> {
+async function accept(pid: number, amount: number, exp: number, resolved: any = null, custom: boolean = false): Promise<?string> {
     const negotiation = await idb.cache.negotiations.get(pid);
     if(!negotiation)return 'No active negotiation.';
     if(negotiation.weekly&&!resolved)return 'Submit an offer and advance free agency to receive a response.';
-    if(lock.get('gameSim')&&!resolved)return 'Stop simulation before signing a contract.';
+    if((lock.get('gameSim')||lock.get('newPhase'))&&!resolved)return 'Stop simulation before signing a contract.';
     const tid=resolved?negotiation.tid:g.userTid;
     if(resolved&&(!negotiation.weekly||!g.userTids.includes(tid)||g.phase!==g.PHASE.FREE_AGENCY||negotiation.weekly.offer?.amount!==amount||negotiation.weekly.offer?.exp!==exp))return 'Invalid resolved offer.';
     if(!Number.isFinite(amount)||!Number.isInteger(exp))return 'Invalid contract.';
@@ -141,7 +141,11 @@ async function accept(pid: number, amount: number, exp: number, resolved: any = 
     const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
     if(Market.active(g)&&Market.finalizeContract(p,{amount,exp},start,g).exp!==exp)return 'The player now requires a shorter contract at this salary. Reopen the negotiation.';
     const options=contractOptions(negotiation.player.amount*1000,start+negotiation.player.years-1,start,g.minContract,g.maxContract);
-    if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount&&Market.termAllowed(o.amount,o.years,negotiation.reference)))return 'That contract is not a current offer. Reopen the negotiation.';
+    if(custom&&!resolved){
+        const years=exp-start+1,offer=Weekly.customOffer(amount,years,start,g.minContract,g.maxContract),ask=options.find(o=>o.years===years&&o.exp===exp);
+        if(!offer||!Market.termAllowed(amount,years,negotiation.reference)||!ask)return 'Enter a valid annual salary and eligible term.';
+        if(amount<ask.amount)return 'The player wants at least '+helpers.formatCurrency(ask.amount/1000,'K')+' per year for this term.';
+    }else if(!resolved&&!options.some(o=>o.exp===exp&&o.amount===amount&&Market.termAllowed(o.amount,o.years,negotiation.reference)))return 'That contract is not a current offer. Reopen the negotiation.';
     if(!negotiation.resigning&&Number.isFinite(g.salaryCap)&&payroll+amount>g.salaryCap&&amount>g.minContract)return 'This contract would exceed the salary cap.';
     p.tid = tid;
     if(g.studioProject?.matchEngineVersion===3){p.studioMarketWait=0;p.yearsFreeAgent=0;}
@@ -187,6 +191,10 @@ function weeklyOptions(n,years=n.weekly?.quoteYears??n.player.years){
  return Weekly.options(n.weekly?.quote,years,start,g.minContract,g.maxContract,n.weekly?.quoteYears??n.player.years).filter(o=>Market.termAllowed(o.amount,o.years,n.weekly?.reference));
 }
 async function submitOffer(pid,approach,years,amount){
+ if(approach==='custom'&&!lock.get('gameSim')&&!lock.get('newPhase')){
+  const immediate=await idb.cache.negotiations.get(pid);
+  if(immediate&&!immediate.weekly){const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0),offer=Weekly.customOffer(amount,years,start,g.minContract,g.maxContract);if(!offer)return 'Enter a valid annual salary within the contract limits and choose an eligible term.';return accept(pid,offer.amount,offer.exp,null,true);}
+ }
  if(g.phase!==g.PHASE.FREE_AGENCY||lock.get('gameSim')||lock.get('newPhase'))return 'Offers can only be sent while free agency is paused.';
  // Use the existing simulation lock as a short mutex while validating and saving.
  lock.set('gameSim',true);

@@ -56,6 +56,8 @@ async function updateNegotiation(
         result,errorMessage:'',
         preferredYears:negotiation.weekly?.preferredYears??negotiation.player.years,
         ambition:negotiation.ambition??null,
+        startSeason:start,
+        reference:negotiation.reference??null,
         daysLeft:g.daysLeft,
         minContract:g.minContract/1000,
         maxContract:g.maxContract/1000,

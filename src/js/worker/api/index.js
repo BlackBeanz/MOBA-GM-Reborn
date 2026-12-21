@@ -8,6 +8,7 @@ import {moveAssignment} from '../core/academy.mjs';
 import Academy from '../../common/academyAffiliations.cjs';
 import {logEvent} from '../util';
 import ClubPresentation from '../../common/clubPresentation.cjs';
+import Mindsets from '../../common/organizationMindsets.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Logo from '../../common/clubLogoUrl.cjs';
 import Identity from '../../../editor/identity.js';
@@ -1207,6 +1208,7 @@ const representativeAction=async({action,mode,count,id,regions}={})=>{
         return RepresentativeEvents.publicView(event);
     }finally{if(g.lid===lid&&idb.cache===cache)lock.set('newPhase',false);}
 };
+const saveTeamMindset=async ({tid,id})=>{const mindset=await Mindsets.persist({g,lock,teams:idb.cache.teams},tid,id);await idb.cache.flush();return mindset;};
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
 const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
 
@@ -2066,6 +2068,7 @@ export default {
     representativeAction,
     saveTeamCoachPlan,
     saveTeamTrainingPlan,
+    saveTeamMindset,
     updateGameAttributes,
     updateMultiTeamMode,
     updatePlayerWatch,

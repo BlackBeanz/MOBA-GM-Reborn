@@ -32,3 +32,5 @@ test('actual worker view resolves exact player result when another negotiation i
 });
 
 test('custom offer control is visible and submits exact dollars without changing preset API calls',async()=>{const calls=[],C=screen({toWorker:async(...a)=>{calls.push(a);}}),c=new C(props);A.match(renderToStaticMarkup(element(C,props)),/Send custom offer/);A.doesNotMatch(renderToStaticMarkup(element(C,{...props,weekly:{...props.weekly,status:'pending',due:23}})),/Send custom offer/);c.setState=x=>{c.state={...c.state,...x};};await c.finish({approach:'custom',years:2,amount:183.123,exp:2031});A.deepEqual(calls[0],['submitContractOffer',12,'custom',2,183123]);});
+
+test('immediate extension supports custom term and salary without bypassing worker negotiation',async()=>{const calls=[],C=screen({toWorker:async(...a)=>{calls.push(a);}}),p={...props,weekly:null,resigning:true,startSeason:2030},c=new C(p);A.match(renderToStaticMarkup(element(C,p)),/Immediate contract talks require/);c.setState=x=>{c.state={...c.state,...x};};await c.finish({approach:'custom',years:2,amount:183.123,exp:2031});A.deepEqual(calls[0],['submitContractOffer',12,'custom',2,183123]);});
