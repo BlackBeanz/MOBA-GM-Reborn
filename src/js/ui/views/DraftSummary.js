@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
@@ -26,7 +27,7 @@ const DraftSummary = ({players, season}) => {
         return {
             key: p.pid,
             data: [
-                <a href={helpers.leagueUrl(["player", p.pid])}>{p.name}</a>,
+                <a href={helpers.leagueUrl(["player", p.pid])}>{Identity.label(p)}</a>,
                 p.pos,
                 <DraftAbbrev originalTid={p.draft.originalTid} season={season} tid={p.draft.tid}>{p.draft.tid} {p.draft.originalTid}</DraftAbbrev>,
                 p.draft.age,
