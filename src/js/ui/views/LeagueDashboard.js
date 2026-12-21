@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import Board from '../../common/boardGovernance.cjs';
 import Live from '../../../editor/live-tournament.js';
@@ -26,7 +27,7 @@ const LeagueDashboard = ({board,boardProgress,headCoach,seasonFinance,wonWinter=
     const fmt=v=>Number.isFinite(v)?v.toFixed(1):'–';
     const teamLink=(t,logo=false)=><a className={logo?'rb-team-inline':undefined} href={helpers.leagueUrl(['roster',t.abbrev])}>{logo?<ClubLogo tid={t.tid} team={t}/>:null}<span>{t.region||t.abbrev}</span></a>;
     const leaderRows=(leaders,league)=>[['Kills','fg'],['Assists','fgp'],['CS','tp']].map(([label,key])=>{
-        const p=leaders[key];return <div className="rb-stat-line" key={key}><span>{label}</span><span>{p&&(p.userID||p.name)?<a href={helpers.leagueUrl(['player',p.pid])}>{p.userID||p.name}</a>:'–'} {league&&p&&p.abbrev?<small> · {p.abbrev}</small>:null}</span><strong>{p?fmt(p.stat):'–'}</strong></div>;
+        const p=leaders[key];return <div className="rb-stat-line" key={key}><span>{label}</span><span>{p&&(p.userID||p.name)?<a href={helpers.leagueUrl(['player',p.pid])}>{Identity.label(p)}</a>:'–'} {league&&p&&p.abbrev?<small> · {p.abbrev}</small>:null}</span><strong>{p?fmt(p.stat):'–'}</strong></div>;
     });
     const rankText=Number.isFinite(rank)&&rank>0?helpers.ordinal(rank)+' in conference':'Not ranked';
     return <div className="rb-club-dashboard">
