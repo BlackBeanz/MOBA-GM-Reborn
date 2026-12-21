@@ -1,8 +1,9 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g,helpers} from '../../common';
 import {setTitle} from '../util';
 import {Dropdown,JumpTo,NewWindowLink} from '../components';
-const Player=({p})=>p?.archived?<span>{p.name}</span>:p&&Number.isInteger(p.pid)&&p.pid>=0?<a href={helpers.leagueUrl(['player',p.pid])}>{p.name||[p.firstName,p.lastName].filter(Boolean).join(' ')||'Player'}</a>:null;
+const Player=({p})=>p?.archived?<span>{Identity.label(p)}</span>:p&&Number.isInteger(p.pid)&&p.pid>=0?<a href={helpers.leagueUrl(['player',p.pid])}>{Identity.label(p)}</a>:null;
 const Team=({t,season})=>!t?<span>—</span>:Number.isInteger(t.tid)&&t.tid>=0?<a href={helpers.leagueUrl(['roster_by_id',t.tid,season])}>{t.name||t.abbrev||g.teamNamesCache?.[t.tid]||'Club'}</a>:<span>{t.name||t.abbrev||'Team'}</span>;
 const Panel=({title,children})=><section className="rb-panel"><div className="rb-section-head"><h2>{title}</h2></div>{children}</section>;
 const valid=p=>p&&Number.isInteger(p.pid)&&p.name&&p.name!=='N/A';
