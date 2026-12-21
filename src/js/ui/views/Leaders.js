@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {helpers} from '../../common';
 import {setTitle} from '../util';
@@ -24,7 +25,7 @@ const Leaders = ({categories, season}) => {
                                         injury={p.injury}
                                         skills={p.ratings.skills}
                                         watch={p.watch}
-                                    >{p.name}</PlayerNameLabels>, <a href={helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a></td>
+                                    >{Identity.label(p)}</PlayerNameLabels>, <a href={helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a></td>
                                     <td>{Number.isFinite(p.stat)?p.stat.toFixed(1):'—'}</td>
                                 </tr>)}
                             </tbody>
