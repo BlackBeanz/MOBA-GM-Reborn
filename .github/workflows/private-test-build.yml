@@ -18,7 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --no-fund --no-audit
+      - run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-fund --no-audit
+          else
+            npm install --legacy-peer-deps --no-fund --no-audit
+          fi
       - run: node tools/check-setup.cjs stamp
       - run: npm test
       - run: npm run build
