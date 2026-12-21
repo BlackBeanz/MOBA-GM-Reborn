@@ -24,6 +24,7 @@ import {marketContexts,wantsMarket,projectedMarket} from './transferCalibration.
 import Pricing from '../../common/marketPricing.cjs';
 import {openFinance,closeFinance,clubBudget,budgetProjection} from './sustainableFinance.mjs';
 import Risk from '../../common/investmentRisk.cjs';
+import SeasonPages from '../../common/seasonPages.cjs';
 import Talent from '../../common/playerEcosystem.cjs';
 import {refreshTalent} from './playerEcosystem.mjs';
 import {beginBoard,reviewBoard} from './boardGovernance.mjs';
@@ -217,6 +218,8 @@ async function newPhasePreseason(conditions: Conditions) {
     await idb.cache.championPatch.put(cp);
   }
 
+    const preview=SeasonPages.preview(players,await idb.cache.teams.getAll(),g.season,g.studioSeasonClosingRoster);
+    await league.setGameAttributes({studioSeasonPreviews:SeasonPages.upsert(g.studioSeasonPreviews,preview)});
     if (local.autoPlaySeasons > 0) {
         local.autoPlaySeasons -= 1;
     }
@@ -225,7 +228,7 @@ async function newPhasePreseason(conditions: Conditions) {
         toUI(['emit', 'showAd', 'modal', local.autoPlaySeasons], conditions);
     }
 
-    return [undefined, ["playerMovement"]];
+    return [local.autoPlaySeasons>0?undefined:helpers.leagueUrl(["season_preview",g.season]), ["playerMovement"]];
 }
 
 async function newPhaseRegularSeason() {
@@ -279,6 +282,8 @@ if (g.autoDeleteOldBoxScores != undefined) {
         const nagged = await idb.meta.attributes.get('nagged');
     }
 
+    const preview=SeasonPages.preview(await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),teams,g.season,g.studioSeasonClosingRoster);
+    await league.setGameAttributes({studioSeasonPreviews:SeasonPages.upsert(g.studioSeasonPreviews,preview)});
     return [undefined, ["playerMovement"]];
 }
 
@@ -1101,6 +1106,8 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     let policyEras=[];
     try {policyEras=Identity.validateRegionalPolicyEras(g.studioRegionalPolicyEras??[]);} catch (err) {console.warn('Ignoring invalid regional policy eras:',err.message);}
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const closing=SeasonPages.closingRoster(players,g.season);
+    const former=new Map(closing.rows.map(r=>[r[0],r[1]]));
     for (const p of players) {
         let update = false;
 
@@ -1155,6 +1162,10 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         }
     }
 
+    const oldRecap=(g.studioSeasonRecaps||[]).find(r=>r.year===g.season);
+    const retired=new Map((oldRecap?.retired||[]).map(p=>[p.pid,p]));
+    for(const p of players)if(p.retiredYear===g.season)retired.set(p.pid,SeasonPages.retiredPlayer(p,g.season,former.get(p.pid)??p.statsTids?.at(-1)));
+    await league.setGameAttributes({studioSeasonClosingRoster:closing,studioSeasonRecaps:SeasonPages.upsert(g.studioSeasonRecaps,{year:g.season,retired:[...retired.values()]})});
     const releasedPlayers = await idb.cache.releasedPlayers.getAll();
     for (const rp of releasedPlayers) {
         if (rp.contract.exp <= g.season && typeof rp.rid === 'number') {
@@ -1174,7 +1185,7 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
     // Don't redirect if we're viewing a live game now
     let url;
     if (!liveGameSim) {
-        url = local.autoPlaySeasons > 0 ? undefined : helpers.leagueUrl(["event_history",g.season,"Summer"]);
+        url = local.autoPlaySeasons > 0 ? undefined : helpers.leagueUrl(["history",g.season]);
 
 ////////        url = helpers.leagueUrl(["history_All_MSI"]);
 //        url = helpers.leagueUrl(["history_MSI"]);
