@@ -1,16 +1,17 @@
 'use strict';
+const Identity=require('./playerIdentity.cjs');
 const roles=['TOP','JGL','MID','ADC','SUP'];
 const num=n=>Number.isFinite(n)?n:null;
-const name=p=>typeof p.name==='string'&&p.name?p.name:[p.firstName,p.lastName].filter(Boolean).join(' ')||'Unknown player';
+const name=p=>Identity.tag(p)|| (typeof p.name==='string'&&p.name?p.name:[p.firstName,p.lastName].filter(Boolean).join(' ')||'Unknown player');
 function rating(p,year){return (p.ratings||[]).findLast(r=>r.season===year)||null;}
 function closingRoster(players,year){return {year,rows:players.filter(p=>p.tid>=0&&Number.isInteger(p.pid)).map(p=>[p.pid,p.tid,rating(p,year)?.ovr??null,rating(p,year)?.pos||p.pos])};}
-function retiredPlayer(p,year,previousTid){return {pid:p.pid,name:name(p),tid:previousTid??-1,age:Number.isFinite(p.born?.year)?year-p.born.year:null,hof:!!p.hof,inducted:(p.awards||[]).some(a=>a.season===year&&a.type==='Inducted into the Hall of Fame')};}
+function retiredPlayer(p,year,previousTid){return {pid:p.pid,name:name(p),...(Identity.tag(p)?{userID:Identity.tag(p)}:{}),tid:previousTid??-1,age:Number.isFinite(p.born?.year)?year-p.born.year:null,hof:!!p.hof,inducted:(p.awards||[]).some(a=>a.season===year&&a.type==='Inducted into the Hall of Fame')};}
 function strength(rows){return Math.round(roles.reduce((n,r)=>n+Math.max(0,...rows.filter(p=>p.pos===r).map(p=>p.ovr||0)),0)/5);}
 function preview(players,clubs,year,closing){
  const prior=closing?.year===year-1?closing.rows:null,old=new Map((prior||[]).map(a=>[a[0],a]));
  const people=players.filter(p=>p.tid>=0).map(p=>{const r=rating(p,year),prev=rating(p,year-1),before=old.get(p.pid);
   if(!r||!Number.isFinite(r.ovr))return null;
-  return {pid:p.pid,name:name(p),tid:p.tid,pos:r.pos||p.pos,ovr:r.ovr,pot:num(r.pot),change:prev&&Number.isFinite(prev.ovr)?r.ovr-prev.ovr:null,age:Number.isFinite(p.born?.year)?year-p.born.year:null,from:before?.[1]??null,rookie:!before&&(p.studioCareer?.activeYears===0||(!p.studioCareer&&p.draft?.year>=year-1&&!prev))};
+  return {pid:p.pid,name:name(p),...(Identity.tag(p)?{userID:Identity.tag(p)}:{}),tid:p.tid,pos:r.pos||p.pos,ovr:r.ovr,pot:num(r.pot),change:prev&&Number.isFinite(prev.ovr)?r.ovr-prev.ovr:null,age:Number.isFinite(p.born?.year)?year-p.born.year:null,from:before?.[1]??null,rookie:!before&&(p.studioCareer?.activeYears===0||(!p.studioCareer&&p.draft?.year>=year-1&&!prev))};
  }).filter(Boolean);
  const byTid=new Map(),oldByTid=new Map();
  for(const p of people){const a=byTid.get(p.tid)||[];a.push(p);byTid.set(p.tid,a);}
