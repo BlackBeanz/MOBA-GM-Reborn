@@ -16,7 +16,7 @@ async function updateDraftSummary(
     }
     playersAll = playersAll.filter((p) => p.draft.year === inputs.season);
     playersAll = await idb.getCopies.playersPlus(playersAll, {
-		attrs: ["tid", "abbrev", "draft", "pid", "name", "pos", "age"],
+		attrs: ["tid", "abbrev", "draft", "pid", "name", "userID", "pos", "age"],
 		ratings: ["ovr", "pot", "skills"],
 		stats: ["gp","min", "pts", "trb", "ast", "per","tp","fg","fga","fgp","kda"],		
 //        attrs: ["tid", "abbrev", "draft", "pid", "name", "age", "hof"],
@@ -38,6 +38,7 @@ async function updateDraftSummary(
                 // Attributes
                 pid: pa.pid,
                 name: pa.name,
+                userID:pa.userID,
                 draft: pa.draft,
                 currentAge: pa.age,
                 currentAbbrev: pa.abbrev,
