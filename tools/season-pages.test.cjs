@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const P=require('../src/js/common/seasonPages.cjs');
+const player=(pid,tid,old,now,pos='MID')=>({pid,tid,name:'P'+pid,born:{year:2000},ratings:[{season:2025,ovr:old,pos},{season:2026,ovr:now,pos}]});
+const clubs=[{tid:0,name:'Alpha'},{tid:1,name:'Beta'}];
+test('closing roster captures old team and rating without mutation',()=>{const a=player(1,0,70,80);assert.deepEqual(P.closingRoster([a],2025),{year:2025,rows:[[1,0,70,'MID']]});assert.equal(a.ratings.length,2);});
+test('preview ranks improvements, declines and offseason moves',()=>{const previous=P.closingRoster([player(1,0,70,80),player(2,1,90,75)],2025);const current=[player(1,1,70,80),player(2,1,90,75)];const s=P.preview(current,clubs,2026,previous);assert.equal(s.moves[0].from,0);assert.equal(s.moves[0].tid,1);assert.equal(s.improvingPlayers[0].change,10);assert.equal(s.decliningPlayers[0].change,-15);assert.equal(s.topTeams[0].change,-2);});
+test('missing prior snapshot never fabricates transfers or team deltas',()=>{const s=P.preview([player(1,0,70,80)],clubs,2026,null);assert.equal(s.comparison,false);assert.deepEqual(s.moves,[]);assert.equal(s.topTeams[0].change,null);});
+test('retirement preserves Hall of Fame induction and age',()=>{const p={...player(1,-3,70,80),hof:1,awards:[{season:2026,type:'Inducted into the Hall of Fame'}]};assert.deepEqual(P.retiredPlayer(p,2026,0),{pid:1,name:'P1',tid:0,age:26,hof:true,inducted:true});});
+test('year snapshots are replaced rather than duplicated',()=>{assert.deepEqual(P.upsert([{year:2025,x:1},{year:2026}],{year:2025,x:2}),[{year:2025,x:2},{year:2026}]);});
+test('new professional can appear without a prior snapshot',()=>{const p={pid:5,tid:0,name:'Rookie',draft:{year:2025},ratings:[{season:2026,pos:'TOP',ovr:67}]};assert.equal(P.preview([p],clubs,2026,null).rookies[0].pid,5);});
