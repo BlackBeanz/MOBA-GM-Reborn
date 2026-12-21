@@ -11,7 +11,7 @@ class Negotiation extends React.Component {
   if(this.state.busy)return;this.setState({busy:true,error:''});
   try{
    const pid=this.props.player.pid,weekly=this.props.weekly;
-   if(offer){const error=weekly?await toWorker('submitContractOffer',pid,offer.approach,offer.years,offer.approach==='custom'?Math.round(offer.amount*1000):undefined):await toWorker('acceptContractNegotiation',pid,Math.round(offer.amount*1000),offer.exp);if(error)throw Error(error);}
+   if(offer){const error=weekly?(offer.approach==='custom'?await toWorker('submitContractOffer',pid,offer.approach,offer.years,Math.round(offer.amount*1000)):await toWorker('submitContractOffer',pid,offer.approach,offer.years)):await toWorker('acceptContractNegotiation',pid,Math.round(offer.amount*1000),offer.exp);if(error)throw Error(error);}
    else {const error=await toWorker('cancelContractNegotiation',pid);if(error)throw Error(error);}
    if(weekly){
     notify(offer?'Advance one week to receive the player’s reply.':'Negotiation ended.',offer?'Offer sent':'Talks closed',{timeOut:8000});
@@ -38,7 +38,7 @@ class Negotiation extends React.Component {
   const mood=negotiationMood??player.freeAgentMood?.[userTid],min=Number.isFinite(minContract)?minContract:0;
   const customAmount=this.state.customAmount===''?NaN:Number(this.state.customAmount);
   const customValid=Number.isFinite(customAmount)&&Number.isSafeInteger(Math.round(customAmount*1000))&&customAmount>=min&&customAmount<=maxContract&&(!weekly?.reference||selectedYears===1||customAmount*1000>=weekly.reference*.65);
-  const customOffer={approach:'custom',amount:customAmount,years:selectedYears,exp:g.season+selectedYears};
+  const customOffer={approach:'custom',amount:customAmount,years:selectedYears,exp:(weekly?.season??g.season)+selectedYears};
   const customPreview=customValid?Model.offerPreview(customOffer,payroll,salaryCap,min,resigning):null;
   return <div className="rb-management"><WorkspaceHeader kicker={resigning?'RECRUITMENT · RETENTION':'RECRUITMENT · CONTRACT TALKS'} title={Model.identity(player)} description={weekly?'Send an offer and advance one week to receive a reply.':'Compare offers before signing.'}/><MarketNav active="negotiation"/>
   <section className="rb-panel rb-neg-player"><PlayerIdentity p={player}/><Mood value={mood}/>{ambition?<small className="text-muted">Career priority: {ambition}</small>:null}<div className="rb-neg-ratings"><span>{player.ratings?.pos||'—'} · {player.age} years</span><strong>OVR {player.ratings?.ovr??'—'} / POT {player.ratings?.pot??'—'}</strong></div></section>
