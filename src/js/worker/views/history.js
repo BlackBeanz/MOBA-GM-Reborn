@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import {g} from '../../common';
 import {idb} from '../db';
 import Live from '../../../editor/live-tournament.js';
@@ -19,6 +20,6 @@ async function updateHistory(inputs,events,state){
   const entry=Pages.retiredPlayer(p,season,p.statsTids?.at(-1));const old=byPid.get(p.pid);byPid.set(p.pid,{...entry,...old,inducted:entry.inducted||old?.inducted,retired:p.retiredYear===season,archived:false});
  }
  const rows=[...byPid.values()].sort((a,b)=>Number(b.hof)-Number(a.hof)||(b.age||0)-(a.age||0)||a.pid-b.pid);
- return {season,invalidSeason:false,awards:awards||null,events:completed,retiredPlayers:rows.filter(p=>p.retired!==false),inductees:rows.filter(p=>p.inducted),feats:(feats||[]).filter(f=>f.season===season).sort((a,b)=>(b.stats?.fg||0)-(a.stats?.fg||0)).slice(0,10),completed:!!awards||!!saved};
+ return {season,invalidSeason:false,awards:await Identity.hydrate(awards||null,pid=>idb.getCopy.players({pid})),events:completed,retiredPlayers:await Identity.hydrate(rows.filter(p=>p.retired!==false),pid=>idb.getCopy.players({pid})),inductees:await Identity.hydrate(rows.filter(p=>p.inducted),pid=>idb.getCopy.players({pid})),feats:await Identity.hydrate((feats||[]).filter(f=>f.season===season).sort((a,b)=>(b.stats?.fg||0)-(a.stats?.fg||0)).slice(0,10),pid=>idb.getCopy.players({pid})),completed:!!awards||!!saved};
 }
 export default {runBefore:[updateHistory]};
