@@ -2,6 +2,7 @@
 
 import {g, helpers} from '../../common';
 import {trade} from '../core';
+import TransferReports from '../../common/transferReportPresentation.cjs';
 import {idb} from '../db';
 import type {GetOutput, UpdateEvents} from '../../common/types';
 
@@ -9,7 +10,7 @@ async function updateUserRoster(
     inputs: GetOutput,
     updateEvents: UpdateEvents,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('firstRun') || updateEvents.includes('playerMovement') || updateEvents.includes('gameSim')) {
+    if (updateEvents.includes('firstRun') || updateEvents.includes('playerMovement') || updateEvents.includes('gameSim') || updateEvents.includes('newPhase')) {
         let [userRoster, userPicks] = await Promise.all([
             idb.cache.players.indexGetAll('playersByTid', g.userTid),
             idb.cache.draftPicks.indexGetAll('draftPicksByTid', g.userTid),
@@ -38,7 +39,12 @@ async function updateUserRoster(
             return pickWithDesc;
         });
 
+        const enabled=g.studioProject?.matchEngineVersion===3;
+        const clubs=enabled?await idb.cache.teams.getAll():[];
+        const reportPlayers=await Promise.all(TransferReports.reportPlayerIds(clubs,g.season).map(pid=>idb.cache.players.get(pid)));
         return {
+            transferReportsEnabled:enabled,
+            transferReports:TransferReports.rows(clubs,reportPlayers,g.season),
             gameOver: g.gameOver,
             phase: g.phase,
             userPicks: userPicksWithDescs,

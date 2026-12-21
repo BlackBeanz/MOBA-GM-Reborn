@@ -1,7 +1,12 @@
 // @flow
 
 import Ecosystem from '../../../editor/ecosystem.js';
+import Market from '../../common/transferCalibration.cjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import Legacy from '../../common/esportsLegacy.cjs';
+import Health from '../../common/playerHealth.cjs';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 const nativeAbilities=()=>g.studioProject?.matchEngineVersion===3;
 import StudioIdentity from '../../../editor/identity.js';
 import RosterModel from '../../../editor/roster-model.js';
@@ -16,7 +21,7 @@ import * as champions from '../../data/champions2';
 import * as championPatch from '../../data/championPatch';
 import * as names from '../../data/names';
 import * as userIDs from '../../data/userIDs';
-import {injuries, logEvent, random} from '../util';
+import {logEvent, random} from '../util';
 import type {
     Conditions,
     GamePlayer,
@@ -489,6 +494,7 @@ function skills(ratings: PlayerRatings): PlayerSkill[] {
  */
     function genContract(p, randomizeExp=false, randomizeAmount=true, noLimit=false) {
         const contract=contractDemand(p,{season:g.season,minContract:g.minContract,maxContract:g.maxContract,customRosterMode:g.customRosterMode,noise:randomizeAmount?random.realGauss(1,.1):1,unlimited:noLimit});
+        if(Market.active(g)&&Market.ovr(p)>=75&&!noLimit){contract.amount=Math.max(contract.amount,Market.referenceFor(p,g));contract.exp=g.season+Talent.preferredEliteTerm(p,g.season)-1;}
         if(randomizeExp)contract.exp=g.season+random.randInt(0,contract.exp-g.season);
         return contract;
     }
@@ -507,7 +513,14 @@ function setContract(
     p: Player | PlayerWithoutPid,
     contract: PlayerContract,
     signed: boolean,
+    preserveInitial: boolean = false,
 ) {
+    const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
+    if(signed&&!preserveInitial&&Market.active(g)){
+        contract=Market.finalizeContract(p,contract,start,g);
+        if(Market.ovr(p)>=75)p.studioLastSigning={season:start,tid:p.tid,amount:contract.amount,exp:contract.exp,reference:Market.referenceFor(p,g),ovr:Market.ovr(p)};
+        p.studioMarketWait=0;p.yearsFreeAgent=0;delete p.studioEliteMarket;
+    }
     p.contract = contract;
 
     // Only write to salary log if the player is actually signed. Otherwise, we're just generating a value for a negotiation.
@@ -749,10 +762,13 @@ function develop(
             const multiplier=developmentMultiplier(age,coachingRank,g.numTeams,experience===null||experience.games>=8);
             if(!nativeAbilities())baseChange *= baseChange>=0?multiplier:1/multiplier;
 			//	console.log(JSON.stringify(p.ratings[r]));
+            const unsigned=nativeAbilities()&&!newPlayer&&(p.tid===PLAYER.FREE_AGENT||p.tid===PLAYER.UNDRAFTED||p.tid===PLAYER.UNDRAFTED_2||p.tid===PLAYER.UNDRAFTED_3);
             if(nativeAbilities()){
                 const row=p.ratings[r],role=p.pos||row.pos;
-                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
+                const next=Abilities.develop(Abilities.read(row,role),{age,potential:row.pot,role,growthRate:unsigned ? .25 : 1,professionalTraining:!newPlayer&&p.tid>=0&&experience?.training?.rate>0,coaching:developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1),games:experience?.games??null,trainingRate:experience?.training?.rate??null,retirement:g.retirementPlayers},Math.random);
                 Abilities.apply(row,next,role,{mirrorDelta:true});
+                Object.assign(row,Playstyle.initialize(row,role));
+                row.roleProficiency=Playstyle.advanceRoles(row.roleProficiency,role,experience?.roles,developmentMultiplier(age,coachingRank,g.numTeams,true)/(age<=24?1.12:1));
             }else{
             // Ratings that can increase a lot, but only when young. Decrease when old.
 //            ratingKeys = ["stre", "dnk", "blk", "stl"];
@@ -786,7 +802,7 @@ function develop(
             // Update overall and potential
             p.ratings[r].ovr = ovr(p.ratings[r]);
             }
-            p.ratings[r].pot = limitRating(p.ratings[r].pot - 1 + Math.round(random.realGauss(0, 2)));
+            p.ratings[r].pot = limitRating(p.ratings[r].pot + (nativeAbilities()?Talent.potentialDrift(age,random.realGauss(0,2)):-1+Math.round(random.realGauss(0,2))));
             if (p.ratings[r].ovr > p.ratings[r].pot || age > 25) {
                 p.ratings[r].pot = p.ratings[r].ovr;
             }
@@ -816,7 +832,9 @@ function develop(
 					}
 
 
-					p.champions[j].skill = newPlayer ? p.ratings[r].ovr*.5+(Math.random()*20-10) : masteryAfterSeason(p.champions[j].skill,p.ratings[r].ovr,p.ratings[r].ovr-previousOverall,experience?.champions?.get(p.champions[j].name)||0,random.uniform(-2,2));
+					const previousMastery=p.champions[j].skill;
+                    const nextMastery=newPlayer ? p.ratings[r].ovr*.5+(Math.random()*20-10) : masteryAfterSeason(previousMastery,p.ratings[r].ovr,p.ratings[r].ovr-previousOverall,experience?.champions?.get(p.champions[j].name)||0,random.uniform(-2,2));
+                    p.champions[j].skill=unsigned&&nextMastery>previousMastery?previousMastery+(nextMastery-previousMastery)*.25:nextMastery;
 					p.champions[j].skill = Math.round(p.champions[j].skill,0);
 					if (p.champions[j].skill< 0) {
 					   p.champions[j].skill = 0;
@@ -1014,7 +1032,10 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
     phase = phase !== null ? phase : g.phase;
 
     const pr = p.ratings[p.ratings.length - 1];
-    setContract(p, genContract(p), false);
+    const previousTid=p.tid,previousAsk=p.contract?.amount,contract=genContract(p);
+    if(g.studioProject?.matchEngineVersion===3){if(previousTid===PLAYER.FREE_AGENT&&Number.isFinite(previousAsk))contract.amount=Market.freshDemand(contract.amount,previousAsk,g.minContract||15000,true,p.yearsFreeAgent||0);else {p.studioMarketWait=0;if(previousTid>=0){p.studioFormerClub=previousTid;p.yearsFreeAgent=0;}}}
+    if(Market.active(g))contract.amount=Math.max(contract.amount,Market.askFloor(p,g));
+    setContract(p, contract, false);
 
     // Set initial player mood towards each team
     p.freeAgentMood = baseMoods.map((mood) => {
@@ -1031,6 +1052,7 @@ async function addToFreeAgents(p: Player | PlayerWithoutPid, phase: Phase, baseM
         return helpers.bound(mood + random.uniform(0.5, 1.5), 0, 1000);
     });
 
+    if(g.studioProject?.matchEngineVersion===3&&Number.isInteger(p.studioFormerClub)&&p.studioFormerClub>=0&&Number.isFinite(p.freeAgentMood[p.studioFormerClub]))p.freeAgentMood[p.studioFormerClub]=Math.max(0,p.freeAgentMood[p.studioFormerClub]-.35);
     // During regular season, or before season starts, allow contracts for
     // just this year.
     if (phase > g.PHASE.AFTER_TRADE_DEADLINE) {
@@ -1954,7 +1976,7 @@ function addRatingsRow(
     const newRatings = Object.assign({}, p.ratings[p.ratings.length - 1]);
     delete newRatings.developmentExposure;
     if(newRatings.gameplayAttributes)newRatings.gameplayAttributes={...newRatings.gameplayAttributes};
-    if(nativeAbilities())Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);
+    if(nativeAbilities()){Abilities.apply(newRatings,Abilities.read(newRatings,p.pos||newRatings.pos),p.pos||newRatings.pos);Object.assign(newRatings,Playstyle.initialize(newRatings,p.pos||newRatings.pos));}
     newRatings.season = g.season;
     newRatings.seasonSplit = g.seasonSplit;
 
@@ -2944,7 +2966,18 @@ function generate(
 
 		p.ratings[0].pos = pos(p.ratings[0]);// Position (TOP,MID,JGL,ADC,SUP)
         p.pos = p.ratings[0].pos;
-        if(nativeAbilities())Abilities.apply(p.ratings[0],Abilities.generate(p.ratings[0],p.pos),p.pos);
+        if(nativeAbilities()){
+            const row=p.ratings[0],initial=Abilities.generate(row,p.pos);
+            const prospect=tid===PLAYER.UNDRAFTED||tid===PLAYER.UNDRAFTED_2||tid===PLAYER.UNDRAFTED_3;
+            Abilities.apply(row,initial,p.pos);
+            if(prospect){
+                // Only newly generated prospects, never imported or existing players.
+                Abilities.apply(row,Abilities.prospectBaseline(initial),p.pos,{mirrorDelta:true});
+                for(const champ of p.champions)champ.skill=Math.round(champ.skill*.60);
+                row.skills=skills(row);
+            }
+            Object.assign(row,Playstyle.generate(p.pos));
+        }
 //console.log(p.ratings);
       //  p.pos2 = pos2(p.ratings[0]);  // Position (PG, SG, SF, PF, C, G, GF, FC)
 
@@ -3108,13 +3141,7 @@ function generate(
  * @return {Object} Injury object (type and gamesRemaining)
  */
 function injury(healthRank: number): PlayerInjury {
-    const rand = random.uniform(0, 10882);
-    const i = injuries.cumSum.findIndex(cs => cs >= rand);
-
-    return {
-        type: injuries.types[i],
-        gamesRemaining: Math.round((0.7 * (healthRank - 1) / (g.numTeams - 1) + 0.65) * random.uniform(0.25, 1.75) * injuries.gamesRemainings[i]),
-    };
+    return Health.sample(healthRank,g.numTeams,Math.random);
 }
 
 /**
@@ -3149,6 +3176,7 @@ function contractSeasonsRemaining(exp: number, numGamesRemaining: number): numbe
  * @return {boolean} Hall of Fame worthy?
  */
  function madeHof(p: Player, playerStats: PlayerStats[]): boolean {
+    if(nativeAbilities())return Legacy.evaluate(p,playerStats,g.studioCareerLedger,g.studioRepresentativeEvents,g.season).eligible;
     if (Live.competitionHof(g.studioCareerLedger,p.pid).eligible) return true;
         var df, ewa, ewas, fudgeSeasons, i, mins, pers, prls, pos, va;
 	//	var kills,assists,deaths,gp,kda;
@@ -3469,6 +3497,7 @@ function retire(p: Player, playerStats: PlayerStats[], conditions: Conditions, r
 //	console.log(p);
 
     // Add to Hall of Fame?
+    if(nativeAbilities())p.studioLegacy=Legacy.evaluate(p,playerStats,g.studioCareerLedger,g.studioRepresentativeEvents,g.season);
     if (!p.hof && madeHof(p, playerStats)) {
         p.hof = true;
         p.awards.push({season: g.season, type: "Inducted into the Hall of Fame"});
@@ -3570,7 +3599,7 @@ function moodColorText(p: Player) {
                 p.contract.exp = g.startingSeason;
             }
             if (p.tid >= 0) {
-                setContract(p, p.contract, true);
+                setContract(p, p.contract, true, true);
             }
         }
 

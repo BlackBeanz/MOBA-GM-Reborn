@@ -63,6 +63,18 @@ async function build() {
             if (['js', 'css', 'test.html'].includes(name)) continue;
             await fs.cp(path.join(root, 'src', name), path.join(stage, name), {recursive: true});
         }
+        // Bundle flags locally; no remote image requests are needed during a career.
+        const flagPackage=path.join(root,'node_modules','flag-icons');
+        const flagTarget=path.join(stage,'img','flags');
+        await fs.mkdir(flagTarget,{recursive:true});
+        await fs.cp(path.join(flagPackage,'flags','4x3'),flagTarget,{recursive:true});
+        await fs.copyFile(path.join(flagPackage,'LICENSE'),path.join(flagTarget,'LICENSE.txt'));
+        const flagIdentity=require('../src/js/common/representativeIdentity.cjs');
+        for(const [name] of Object.entries(flagIdentity.countries)){const code=flagIdentity.identity('national',name).flag;if(code)await fs.access(path.join(flagTarget,code+'.svg'));}
+        // Package the independently developed Studio; use authoritative editor runtime modules.
+        const studio=path.join(stage,'studio');
+        await fs.cp(path.join(root,'experiments/reborn-studio/dist'),studio,{recursive:true});
+        for(const name of ['tournament','suite-model','ecosystem','live-tournament','engine','international-circuit','historical-international','presets','identity','roster-data','roster-model','database-compiler','graph-ui'])await fs.copyFile(path.join(root,'src/editor',name+'.js'),path.join(studio,'runtime',name+'.js'));
         // Internal development history is retained in source, not exposed in the test UI.
         for(const name of ['ROADMAP.md','roadmap.js'])await fs.rm(path.join(stage,'editor',name),{force:true});
         console.log('Compiling CSS with Dart Sass...');

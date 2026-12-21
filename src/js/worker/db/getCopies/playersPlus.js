@@ -2,6 +2,7 @@
 
 import backboard from 'backboard';
 import Abilities from '../../../common/esportsAttributes.cjs';
+import Playstyle from '../../../common/playerPlaystyle.cjs';
 import _ from 'underscore';
 import {PLAYER, g, helpers} from '../../../common';
 import {filterOrderStats, mergeByPk} from './helpers';
@@ -55,6 +56,10 @@ const awardsOrder = [
     "Defensive Player of the Year",	
     "Sixth Man of the Year",
     "Rookie of the Year",
+    "Most Improved Player",
+    "League Kills Leader",
+    "League KDA Leader",
+    "League CS Leader",
     "League Scoring Leader",
     "League Rebounding Leader",
     "League Assists Leader",
@@ -188,6 +193,11 @@ const processRatings = async (output: PlayerFiltered, p: Player, {
 			//console.log(row[attr]); // should go through all 28
             if(attr==='gameplayAttributes'){
                 row[attr]=Abilities.displayed(pr,fuzz&&g.userTids.length<=1&&!g.godMode?pr.fuzz:0);
+            }else if(attr==='playerTendencies'||attr==='roleProficiency'){
+                const values=attr==='playerTendencies'?Playstyle.readTendencies(pr):Playstyle.readRoles(pr);
+                row[attr]=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,fuzz?player.fuzzRating(v,pr.fuzz):v]));
+            }else if(attr==='playerIdentityVersion'){
+                row[attr]=pr.playerIdentityVersion||0;
             }else if(attr==='gameplayAttributeVersion'){
                 row[attr]=pr.gameplayAttributeVersion||0;
             }else if (attr === 'skills') {

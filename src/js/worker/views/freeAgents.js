@@ -1,6 +1,8 @@
 // @flow
 
 import {marketQuote,scoutingUncertainty,recruitmentScore,reputationScore,effectiveMood} from '../core/management.mjs';
+import {displayedMarketQuote} from '../core/transferCalibration.mjs';
+import {budgetProjection} from '../core/sustainableFinance.mjs';
 import {rosterNeeds} from '../core/fastData.mjs';
 import {PLAYER, g} from '../../common';
 import {freeAgents, player, team} from '../core';
@@ -16,8 +18,9 @@ async function updateFreeAgents(): void | {[key: string]: any} {
 
     const capSpace = g.salaryCap > payroll ? (g.salaryCap - payroll) / 1000 : 0;
 
+    const rawByPid=new Map(players.map(p=>[p.pid,p]));
     players = await idb.getCopies.playersPlus(players, {
-		attrs: ["pid", "name", "userID", "age","born", "contract", "freeAgentMood", "injury", "watch","languages"],
+		attrs: ["pid", "name", "userID", "age","born", "contract", "freeAgentMood", "injury", "watch","languages","studioProspect","studioAmbition"],
 //        attrs: ["pid", "name", "age", "contract", "freeAgentMood", "injury", "watch"],
 		//ratings: ["MMR","ovr", "pot", "skills"],
         ratings: ["MMR","ovr", "pot", "skills", "pos","languages","languagesGrouped"],
@@ -30,18 +33,24 @@ async function updateFreeAgents(): void | {[key: string]: any} {
         oldStats: true,
     });
 
-    const userTeam=await idb.cache.teams.get(g.userTid);
+    const [userTeam,record]=await Promise.all([idb.cache.teams.get(g.userTid),idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',g.userTid+','+g.season)]);
+    const projection=budgetProjection(g,userTeam,record);
     const uncertainty=Math.ceil(scoutingUncertainty(userTeam?.budget?.scouting?.rank,g.numTeams));
     const missing=rosterNeeds(userPlayers,g.minRosterSize||5).missing;
     const visibleRoster=await idb.getCopies.playersPlus(userPlayers,{attrs:['pid','age','born'],ratings:['ovr','pot','pos'],season:g.season,showNoStats:true,showRookies:true,fuzz:true});
     const reputation=reputationScore(g,g.userTid);
+    const talks=new Map((await idb.cache.negotiations.getAll()).filter(n=>n.tid===g.userTid).map(n=>[n.pid,n]));
     for (const p of players) {
-        p.contract.amount=marketQuote(p.contract.amount*1000,p.freeAgentMood?.[g.userTid],p.born?.loc,g.teamCountryCache?.[g.userTid],{minContract:g.minContract,maxContract:g.maxContract,reputation})/1000;
+        const raw=rawByPid.get(p.pid);
+        const negotiation=talks.get(p.pid);
+        if(negotiation&&Number.isFinite(negotiation.player?.amount))p.contract.amount=negotiation.player.amount;
+        else if(raw)p.contract.amount=displayedMarketQuote(g,raw,userTeam,record,userPlayers)/1000;
         p.negotiationMood=effectiveMood(p.freeAgentMood?.[g.userTid],reputation)??0;
         const moods=(p.freeAgentMood||[]).slice();moods[g.userTid]=p.negotiationMood;
         p.mood=player.moodColorText({...p,freeAgentMood:moods});
         p.fitScore=Math.round(recruitmentScore(p,visibleRoster,p.contract.amount*1000,{season:g.season,strategy:userTeam?.strategy,region:g.teamCountryCache?.[g.userTid],minContract:g.minContract}));
         p.fillsNeed=missing.includes(p.ratings.pos);
+        p.weekly=negotiation?.weekly?.season===g.season?negotiation.weekly:null;
     }
     players.sort((a,b)=>b.fitScore-a.fitScore);
     let maxRosterSize = 10;
@@ -50,13 +59,14 @@ async function updateFreeAgents(): void | {[key: string]: any} {
     }
     return {
         capSpace,
+        sustainableRoom:projection?Math.max(0,projection.budget-payroll)/1000:null,
         teamRegion:g.teamCountryCache?.[g.userTid],
         missing,
         uncertainty,
         gamesInProgress: lock.get('gameSim'),
         minContract: g.minContract,
         numRosterSpots: maxRosterSize - userPlayers.length,
-        phase: g.phase,
+        phase: g.phase,daysLeft:g.daysLeft,
         players,
     };
 }

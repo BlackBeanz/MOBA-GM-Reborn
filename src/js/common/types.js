@@ -329,9 +329,14 @@ export type GameAttributeKey = (
     'studioProject' |
     'studioWinterCheckpoint' |
     'studioTournament' |
+    'studioRepresentativeEvents' |
     'studioTournamentPeers' |
     'studioTournamentHistory' |
     'studioCompetitionArchive' |
+    'studioTalentPipeline' |
+    'studioBoard' |
+    'studioCoachCareerEnabled' |
+    'studioCoachCareer' |
     'studioCareerLedger' |
     'studioRegionalPolicyEras' |
     'teamAbbrevsCache' |
@@ -439,6 +444,7 @@ export type MessageWithoutMid = {
     subject?: string,
     category?: string,
     reportKey?: string,
+    negotiationResult?: {pid:number,tid:number,outcome:string,detail:string,name:string,daysLeft:number},
     requiresRead?: boolean,
     read: boolean,
     text: string,
@@ -529,6 +535,9 @@ export type PlayerSkill = '3' | 'A' | 'B' | 'Di' | 'Dp' | 'Po' | 'Ps' | 'R';
 export type PlayerRatings = {
     gameplayAttributes?: {[key: string]: number},
     gameplayAttributeVersion?: number,
+    playerTendencies?: {[key: string]: number},
+    roleProficiency?: {[key: string]: number},
+    playerIdentityVersion?: number,
     blk: number,
     dnk: number,
     drb: number,
@@ -684,6 +693,7 @@ export type SortType = 'currency' | 'draftPick' | 'lastTen' | 'name' | 'number';
 
 export type Team = {
     tid: number,
+    parentTid?: ?number,
     cid: number,
     did: number,
     region: string,
@@ -694,6 +704,7 @@ export type Team = {
     strategy: any,
     coach?: {[key:string]: number},
     studioCoachEnabled?: boolean,
+    studioHeadCoachPolicy?: any,
     studioTeamTactics?: {[key:string]: number},
 };
 

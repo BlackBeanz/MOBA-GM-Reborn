@@ -1,20 +1,37 @@
+import Replacement from '../../common/starterReplacement.cjs';
+import Race from '../../common/championshipRace.cjs';
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
 // @flow
 
 import _ from 'underscore';
 import Abilities from '../../common/esportsAttributes.cjs';
 import Development from '../../common/developmentSlots.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
+import {organizationSettings,developmentPriority,trainingTarget,matchReadiness} from './organizationStrategy.mjs';
 import Live from '../../../editor/live-tournament.js';
 import Identity from '../../../editor/identity.js';
 import * as studioCup from './studioCup.mjs';
+import {runRepresentativeWindow} from './representativeMatches.mjs';
 import {nextStructure} from './studioStructure.mjs';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,assertModularCalendar,regularSchedule} from './modularLifecycle.mjs';
 import {retirementProbability} from './fastData.mjs';
-import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand} from './management.mjs';
+import {retainScore,teamBudget,trainingChampionIds,reputationScore,retentionDemand,chooseRecruit,regionalStarterOverride} from './management.mjs';
 import {finishYear} from './simMetrics.mjs';
+import {recordRankings} from './powerRankings.mjs';
+import Market from '../../common/transferCalibration.cjs';
+import {marketContexts,wantsMarket,projectedMarket} from './transferCalibration.mjs';
+import Pricing from '../../common/marketPricing.cjs';
+import {openFinance,closeFinance,clubBudget,budgetProjection} from './sustainableFinance.mjs';
+import Risk from '../../common/investmentRisk.cjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import {refreshTalent} from './playerEcosystem.mjs';
+import {beginBoard,reviewBoard} from './boardGovernance.mjs';
+import {startCoachSeason,reviewCoachSeason} from './headCoachCareer.mjs';
+import {reviewAcademies} from './academy.mjs';
 import {sendStaffReport} from '../util/staffReports';
 import {PHASE, PLAYER, g, helpers} from '../../common';
-import {contractNegotiation, draft, finances, freeAgents, league, player, season, team} from '../core';
+import {contractNegotiation, draft, finances, freeAgents, league, player, season, team, trade} from '../core';
 import {idb} from '../db';
 import {account, env, genMessage, local, lock, logEvent, random, toUI, updatePhase, updatePlayMenu, updateStatus} from '../util';
 import type {Conditions, Phase, UpdateEvents} from '../../common/types';
@@ -38,6 +55,7 @@ async function finalize(phase: Phase, url: string, updateEvents: UpdateEvents = 
         phase,
     });
 
+    if(g.studioProject?.matchEngineVersion===3&&g.aiTrades&&[g.PHASE.PRESEASON,g.PHASE.SECOND_HALF].includes(phase))await trade.transitionMarket();
     // Informational reports must not obstruct phase progression if an old save lacks data.
     try {await sendStaffReport(phase);} catch(err) {console.warn('[Reborn] Staff report skipped:',err.message);}
     // Fill only in preseason, because not much changes before then
@@ -85,8 +103,10 @@ async function newPhasePreseason(conditions: Conditions) {
     if(isModularOnly(g.studioProject))assertModularCalendar(g.studioProject,nextYear,g.gameType);
     const nextProfile=g.studioProject?studio.select(g.studioProject,nextYear,g.gameType):null;
     const plan=studio.seasonPlan(g.studioProject,nextYear,g.gameType);
-    if(plan.firstSplit==='Winter')throw Error('Winter career runtime is not active');
     if(g.studioProject?.yearDriven)studio.validateEraRoster(g.studioProject,nextYear,g.gameType,await idb.cache.teams.getAll());
+    // Resolve promotion before any roster mutations; a missing edition must stop here.
+    await nextStructure(g,idb,{preview:true});
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     await freeAgents.autoSign();
     const structureUpdate=await nextStructure(g,idb);
     await league.setGameAttributes({season:nextYear,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits,...structureUpdate});
@@ -129,18 +149,23 @@ async function newPhasePreseason(conditions: Conditions) {
 
     // Loop through all non-retired players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const modularExperience=g.studioProject?.matchEngineVersion===3&&isModularOnly(g.studioProject)?Playstyle.competitionExperience(g.studioCareerLedger,g.season-1):new Map();
     for (const p of players) {
+        // Offseason recovery resets transient workload; retain recorded career exposure.
+        if(g.studioProject?.matchEngineVersion===3&&p.studioHealth)p.studioHealth={...p.studioHealth,season:g.season,fatigue:0};
         // Update ratings
         const history=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid);
-        const experience={games:0,champions:new Map()};
+        const experience={games:0,champions:new Map(),roles:{}};
         for(const row of history){
             if(row.season!==g.season-1)continue;
             experience.games+=row.gp||0;
-            for(const c of row.championStats||[])experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));
+            for(const c of row.championStats||[]){experience.champions.set(c.champPicked,(experience.champions.get(c.champPicked)||0)+(c.gp||0));Playstyle.addRoleGames(experience.roles,c.role,c.gp||0);}
         }
         if(g.studioProject?.matchEngineVersion===3){
             experience.training=Development.summary(p.developmentTraining,g.season-1,trainingReferences.get(p.tid)||typicalTrainingYear);
         }
+        const extra=modularExperience.get(p.pid);
+        if(extra){experience.games+=extra.games;for(const [role,games] of Object.entries(extra.roles))Playstyle.addRoleGames(experience.roles,role,games);for(const [champion,games] of extra.champions)experience.champions.set(champion,(experience.champions.get(champion)||0)+games);}
         player.addRatingsRow(p, scoutingRank);
         player.develop(p, 1, false, coachingRanks.get(p.tid), topADC,topMID,topJGL,topTOP,topSUP,experience);
         if(g.studioProject?.matchEngineVersion===3){const row=p.ratings[p.ratings.length-1];if(row.gameplayAttributeVersion!==Abilities.version||!Abilities.validate(row.gameplayAttributes))throw Error('V3 player development did not produce canonical attributes for player '+p.pid);}
@@ -204,9 +229,12 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
+    if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
+    if(g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
     const plan=studio.seasonPlan(g.studioProject,g.season,g.gameType);
     const split=plan.firstSplit;
-    if(split==='Winter')throw Error('Winter career runtime is not active');
     const teams = await idb.cache.teams.getAll();
     const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
     await league.setGameAttributes({playoffType: ''});
@@ -214,11 +242,12 @@ async function newPhaseRegularSeason() {
   if (g.season > g.startingSeason && (g.autoDeleteUnnotableRetiredPlayers || g.studioCareerLedger?.length)) {
     const ledger=g.studioCareerLedger;
     Live.honorIndex(ledger);
+    const representativeNotables=new Set((g.studioRepresentativeEvents||[]).flatMap(e=>(e.matches||[]).flatMap(m=>(m.sides||[]).flatMap(s=>(s.players||[]).map(p=>p.pid)))));
     await idb.cache.flush();
     await idb.league.tx(["players"], "readwrite", tx => {
       tx.players.index("tid").iterate(PLAYER.RETIRED, p => {
-        if (Live.inductCompetitionPlayer(p,ledger,g.season)) tx.players.put(p);
-        if (g.autoDeleteUnnotableRetiredPlayers && !Live.preservePlayer(p,ledger,g.userTid,g.userTids||[])) tx.players.delete(p.pid);
+        if (g.studioProject?.matchEngineVersion!==3 && Live.inductCompetitionPlayer(p,ledger,g.season)) tx.players.put(p);
+        if (g.autoDeleteUnnotableRetiredPlayers && !p.studioLegacy?.eligible && !representativeNotables.has(p.pid) && !Live.preservePlayer(p,ledger,g.userTid,g.userTids||[])) tx.players.delete(p.pid);
       });
     });
     await idb.cache.fill();
@@ -241,8 +270,10 @@ if (g.autoDeleteOldBoxScores != undefined) {
         await season.setSchedule(season.newSchedule(teams));
     }
 
-    // First message from owner
-    if (g.showFirstOwnerMessage) {
+    if(Talent.active(g)){await refreshTalent(g,idb,player,league,PLAYER,'opening');await openFinance(g,idb,team);}
+    // V3 uses a frozen season mandate rather than the inherited owner letter.
+    if(g.studioProject?.matchEngineVersion===3){await beginBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
+    else if (g.showFirstOwnerMessage) {
         await genMessage({wins: 0, playoffs: 0, money: 0});
     } else {
         const nagged = await idb.meta.attributes.get('nagged');
@@ -255,7 +286,7 @@ async function newPhaseMSI(conditions: Conditions, liveGameSim?: boolean = false
     if (g.studioProject) {
         await studioCup.preflight(g,idb);
         if (studioCup.replacesNative(g)) {
-            await finances.assessPayrollMinLuxury();
+            if(g.seasonSplit!=='Winter')await finances.assessPayrollMinLuxury();
             await studioCup.startPre(g,idb,season,league);
             return [liveGameSim ? undefined : helpers.leagueUrl(['studio_competitions']), ['teamFinances']];
         }
@@ -622,7 +653,17 @@ console.log(g.confs);
 // add newSeason (create schedule, but no new stats)
 
 async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean = false) {
+    if(g.seasonSplit==='Winter'&&isModularOnly(g.studioProject)){
+        const nations=studio.select(g.studioProject,g.season,g.gameType)?.winterDraft?.nationsCup;
+        if(nations&&!g.studioRepresentativeEvents?.some(e=>e.id==='world-cup-'+g.season&&e.state.finished))throw Error('Finish the scheduled modular Nations World Cup before advancing to Spring.');
+        await freeAgents.autoSign();
+        await league.setGameAttributes({seasonSplit:'Spring'});
+        const players=await idb.cache.players.indexGetAll('playersByTid',[PLAYER.FREE_AGENT,Infinity]);
+        for(const p of players){if(p.tid>=0)await player.addStatsRow(p,false);await idb.cache.players.put(p);}
+        return [liveGameSim||local.autoPlaySeasons>0?undefined:helpers.leagueUrl(['event_history',g.season,'Winter']),['playerMovement']];
+    }
 
+    if(isModularOnly(g.studioProject))await runRepresentativeWindow(g,idb,league,draft);
     await season.doAwardsMSI(conditions);
 
     const teams = await idb.getCopies.teamsPlus({
@@ -766,10 +807,15 @@ async function newPhaseMidseason(conditions: Conditions, liveGameSim?: boolean =
 }
 
 async function newPhaseSecondHalf() {
+    await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
+    if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await team.updateStrategies(true);
+    if(Talent.active(g))await refreshTalent(g,idb,player,league,PLAYER,'midseason');
     const teams = await idb.cache.teams.getAll();
-    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, 'Summer', teams);
+    const split=studio.seasonPlan(g.studioProject,g.season,g.gameType).count===3&&g.seasonSplit==='Spring'?'Spring':'Summer';
+    const customSchedule = regularSchedule(g.studioProject, g.season, g.gameType, split, teams);
 
-		await league.setGameAttributes({seasonSplit: 'Summer'});
+		await league.setGameAttributes({seasonSplit: split});
 		await league.setGameAttributes({playoffType: ''});
 
     if (customSchedule) {
@@ -797,6 +843,9 @@ console.log(g.confs);
 }
 
 async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean = false) {
+    if(isModularOnly(g.studioProject))await runRepresentativeWindow(g,idb,league,draft);
+    // Capture final competitive strength before retirements, transfers or roster changes.
+    try { await recordRankings(g,idb,league); } catch (error) { console.warn('[Power rankings] Annual snapshot unavailable',error); }
 
 
 	await league.setGameAttributes({seasonSplit: 'Summer'});
@@ -1037,6 +1086,11 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 	}
 
 
+    if(Talent.active(g)){await closeFinance(g,idb,team);await finances.assessPayrollMinLuxury(true);}
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await reviewCoachSeason(g,idb,league,{notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was dismissed as head coach after failing board expectations.',showNotification:false,tids:[r.tid]},conditions)});
+    // Complete V3 board assessment before random retirements change the final competitive roster.
+    if(g.studioProject?.matchEngineVersion===3){await reviewBoard(g,idb,league,{silent:local.autoPlaySeasons>0||g.userTids.length!==1,url:helpers.leagueUrl});}
+
     // Do annual tasks for each player, like checking for retirement
 
     // Players meeting one of these cutoffs might retire
@@ -1055,18 +1109,22 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
 
         const age = g.season - p.born.year;
         const pot = p.ratings[p.ratings.length - 1].pot;
-        const injRes = p.ratings[p.ratings.length - 1].reb;
+        const v3=Talent.active(g);
+        const injRes = v3?null:p.ratings[p.ratings.length - 1].reb;
+        if(v3){const nativeGames=playerStats.filter(r=>r.season===g.season).reduce((n,r)=>n+(r.gp||0),0),modularGames=modularParticipation.get(p.pid)?.size?1:0;p.studioCareer=Talent.career(p,g.season,{games:Math.max(nativeGames,modularGames)});p.studioAmbition=Talent.ambition(p);update=true;}
         // Count one completed playing season, not roster tenure or duplicate split rows.
         if (Identity.advance(p,residencyTeams.get(p.tid),playerStats,modularParticipation.get(p.pid),residencyRegions,g.season,g.residencyRequirement,g.languageLearningRequirement??2,policyEras)) update=true;
 
-        if (g.retirementPlayers && Math.random() < retirementProbability(age,pot,injRes)) {
-            player.retire(p,playerStats,conditions);
+        const retirementAssessment=v3?Talent.retirementAssessment(p,g.season,p.studioCareer):null;
+         if (g.retirementPlayers && Math.random() < (v3?retirementAssessment.probability:retirementProbability(age,pot,injRes))) {
+             if(retirementAssessment)p.studioRetirement={version:1,year:g.season,...retirementAssessment};
+             player.retire(p,playerStats,conditions);
             update=true;
         }
 
         // Update "free agent years" counter and retire players who have been free agents for more than one years
         if (p.tid === PLAYER.FREE_AGENT) {
-            if (g.retirementPlayers && p.yearsFreeAgent >= 2) {
+            if (!v3 && g.retirementPlayers && p.yearsFreeAgent >= 2) {
 				//if (g.retirementPlayers) {
 					player.retire(p, playerStats, conditions);
 					update = true;
@@ -1104,14 +1162,14 @@ async function newPhaseBeforeDraft(conditions: Conditions, liveGameSim?: boolean
         }
     }
 
+    if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED,{offseason:true,notice:r=>logEvent({type:'info',text:String(r.name).replace(/[&<>]/g,'')+' was appointed head coach for the upcoming season.',showNotification:false,tids:[r.tid]},conditions)});
     await team.updateStrategies();
 
     // Achievements after awards
     account.checkAchievement.hardware_store(conditions);
  //   account.checkAchievement.sleeper_pick(conditions);
 
-    const deltas = await season.updateOwnerMood();
-    await genMessage(deltas);
+    if(g.studioProject?.matchEngineVersion!==3){const deltas=await season.updateOwnerMood();await genMessage(deltas);}
 
     // Don't redirect if we're viewing a live game now
     let url;
@@ -1182,12 +1240,15 @@ async function newPhaseResignPlayers(conditions: Conditions) {
 
     // Re-sign players on user's team, and some AI players
     const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
+    const renewalMarket=Talent.active(g)&&!g.alwaysKeep&&local.autoPlaySeasons===0&&players.some(p=>g.userTids.includes(p.tid)&&p.contract.exp<=g.season&&Market.ovr(p)>=75)?await marketContexts(g,idb,{renewal:true}):[];
     for (const p of players) {
         if (p.contract.exp <= g.season && g.userTids.includes(p.tid) && local.autoPlaySeasons === 0) {
             const tid = p.tid;
 
             // Add to free agents first, to generate a contract demand, then open negotiations with player
             await player.addToFreeAgents(p, g.PHASE.RESIGN_PLAYERS, baseMoods);
+            const own=renewalMarket.find(c=>c.tid===tid);
+            if(own&&Market.ovr(p)>=75){p.contract.amount=Pricing.renewalAsk(p,p.contract.amount,projectedMarket(p,renewalMarket,g,own),g);await idb.cache.players.put(p);}
             const error = await contractNegotiation.create(p.pid, true, tid);
             if (error !== undefined && error) {
                 logEvent({
@@ -1227,7 +1288,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     // Reset contract demands of current free agents and undrafted players
     // KeyRange only works because PLAYER.UNDRAFTED is -2 and PLAYER.FREE_AGENT is -1
 
-    const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
+    const players = await idb.cache.players.indexGetAll('playersByTid', Talent.active(g)?PLAYER.FREE_AGENT:[PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
 
    // const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.UNDRAFTED, PLAYER.FREE_AGENT]);
 
@@ -1238,33 +1299,66 @@ async function newPhaseFreeAgency(conditions: Conditions) {
     // AI teams re-sign players or they become free agents
     // Run this after upding contracts for current free agents, or addToFreeAgents will be called twice for these guys
     const players2 = await idb.cache.players.indexGetAll('playersByTid', [0, Infinity]);
+    const market=Talent.active(g)&&!g.alwaysKeep?await marketContexts(g,idb,{renewal:true}):[];
     const byTeam=new Map();
     for(const p of players2){if(!byTeam.has(p.tid))byTeam.set(p.tid,[]);byTeam.get(p.tid).push(p);}
-    for(const [tid,roster] of byTeam){
+    const clubs=await idb.cache.teams.getAll(),clubByTid=new Map(clubs.map(t=>[t.tid,t]));
+    const hasAffiliates=clubs.some(t=>t.parentTid!=null);
+    const plannedUpgradePids=new Set();
+    const renewalOrder=hasAffiliates?FamilyAI.groups(clubs,[...byTeam.keys()]).flat():[...byTeam.keys()];
+    for(const tid of renewalOrder){
+        const roster=byTeam.get(tid)||[];
         if(g.userTids.includes(tid)&&local.autoPlaySeasons===0)continue;
         const expiring=roster.filter(p=>p.contract.exp<=g.season);
         if(!expiring.length)continue;
         const retained=roster.filter(p=>p.contract.exp>g.season);
-        let payroll=(await team.getPayroll(tid))[0]-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
-        const budget=teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize);
-        const settings={season:g.season,strategy:strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract};
+        const [actualPayroll,contracts=[]]=await team.getPayroll(tid);
+        let payroll=actualPayroll-expiring.reduce((sum,p)=>sum+p.contract.amount,0);
+        const record=Talent.active(g)?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
+        const projection=Talent.active(g)?budgetProjection(g,clubByTid.get(tid),record):null;
+        const budget=projection?.budget??(Talent.active(g)?clubBudget(g,clubByTid.get(tid),record):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize));
+        const released=contracts.filter(c=>c.released);
+        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+        const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
+        const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
+            family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
+        const target=identity.nativeIdentity?trainingTarget(settings,g.minRosterSize||6,g.maxRosterSize||10):g.minRosterSize||5;
         const reputation=reputationScore(g,tid);
-        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);return {p,contract};});
-        candidates.sort((a,b)=>retainScore(b.p,roster,b.contract.amount,settings)-retainScore(a.p,roster,a.contract.amount,settings));
-        for(const {p,contract} of candidates){
+        const lifecycle=identity.nativeIdentity&&club&&club.parentTid==null&&((g.divs||[]).find(d=>d.did===club.did)?.studioTier||1)===1?Race.lifecycle(roster,g.studioCareerLedger,tid,g.season):null;
+        const ownMarket=market.find(c=>c.tid===tid);
+        const candidates=expiring.map(p=>{const contract=player.genContract(p);contract.amount=retentionDemand(contract.amount,reputation,g.minContract);
+            if(identity.nativeIdentity&&!g.alwaysKeep&&ownMarket&&Market.ovr(p)>=75)contract.amount=Pricing.renewalAsk(p,contract.amount,projectedMarket(p,market,g,ownMarket),g);
+            return {p,contract,score:retainScore(p,roster,contract.amount,settings)+Race.retentionPriority(p,lifecycle)};});
+        candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
+        for(const {p,contract:ask} of candidates){
+            const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
-            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5);
-            if(g.alwaysKeep||(worthKeeping&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
+            const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
+            const worthKeeping=needsRole||p.value>=45||retained.length<(g.minRosterSize||5)||prospect;
+            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));const preferred=Market.marketTerm(p,contract.amount,years,g);const term=projection?.investmentRisk?Risk.affordableTerm({start:g.season+1,roster:retained,released,candidate:p,amount:contract.amount,years:preferred,risk:projection.investmentRisk}):preferred;contract.exp=g.season+term-1;}
+            // Reserve optional renewal vacancies only after minimum role coverage and target size.
+            // Each candidate can be reserved once across clubs; no guaranteed contracts are terminated.
+            const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid);
+            const upgradeSettings={...settings,tid,minimum:Math.max(5,g.minRosterSize||5),maximum:g.maxRosterSize||10,budget,cap:Number.isFinite(g.salaryCap)?g.salaryCap:budget,maxContract:g.maxContract||999000,minContract:g.minContract||15000,upgradeWindow:true,regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,settings.region,g.season)??g.importRestriction};
+            const upgrade=identity.nativeIdentity&&!g.alwaysKeep&&independent&&retained.length>=target&&contract?Replacement.renewalUpgrade({incumbent:p,retained,pool:players.filter(q=>!plannedUpgradePids.has(q.pid)),payroll,budget,cap:upgradeSettings.cap,minimum:upgradeSettings.minimum,maximum:upgradeSettings.maximum,season:g.season,quote:q=>chooseRecruit([q],retained,payroll,upgradeSettings)?.amount}):null;
+            const exploring=identity.nativeIdentity&&!g.alwaysKeep&&worthKeeping&&contract&&wantsMarket(p,contract,market.find(c=>c.tid===tid),market,g);
+            if(upgrade&&worthKeeping&&!exploring&&payroll+contract.amount<=budget)plannedUpgradePids.add(upgrade.pid);
+            if(g.alwaysKeep||(worthKeeping&&contract&&!exploring&&!upgrade&&payroll+contract.amount<=budget&&retained.length<(g.maxRosterSize||10))){
                 contract.exp+=1;
                 player.setContract(p,contract,true);p.gamesUntilTradable=4;
                 retained.push(p);payroll+=contract.amount;
                 logEvent({type:'reSigned',text:`The <a href="${helpers.leagueUrl(['roster',g.teamAbbrevsCache[tid],g.season])}">${g.teamNamesCache[tid]}</a> re-signed <a href="${helpers.leagueUrl(['player',p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(contract.amount/1000,'K')}/year through ${contract.exp}.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                 await idb.cache.players.put(p);
-            }else await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);
+             }else {await player.addToFreeAgents(p,g.PHASE.RESIGN_PLAYERS,baseMoods);if(identity.nativeIdentity&&!g.alwaysKeep&&ownMarket&&Market.ovr(p)>=75){p.contract.amount=Pricing.renewalAsk(p,p.contract.amount,projectedMarket(p,market,g,ownMarket),g);await idb.cache.players.put(p);}if(exploring)logEvent({type:'freeAgent',text:'<a href="'+helpers.leagueUrl(['player',p.pid])+'">'+(p.firstName||'Player')+' '+(p.lastName||'')+'</a> is exploring the market after contract expiry.',showNotification:false,pids:[p.pid],tids:[tid]},conditions);}
         }
+        byTeam.set(tid,retained);
     }
 
+    if(Talent.active(g)){
+        await refreshTalent(g,idb,player,league,PLAYER,'offseason');
+        return [helpers.leagueUrl(['free_agents']),['playerMovement']];
+    }
     // Bump up future draft classes (not simultaneous so tid updates don't cause race conditions)
     const players3 = await idb.cache.players.indexGetAll('playersByTid', PLAYER.UNDRAFTED_2);
     for (const p of players3) {
@@ -1509,9 +1603,10 @@ console.log(g.confs);
             await updateStatus('Phase change failed — see console');
             await updatePlayMenu();
 
+            const detail=String(err?.message||err).slice(0,400).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
             logEvent({
                 type: 'error',
-                text: 'Critical error during phase change. <a href="/debugging"><b>Read this to learn about debugging.</b></a>',
+                text: `Phase change failed (${g.season} ${g.seasonSplit}, ${g.phase} → ${phase}): ${detail}. <a href="/debugging">Troubleshooting guide</a>`,
                 saveToDb: false,
                 persistent: true,
             }, conditions);

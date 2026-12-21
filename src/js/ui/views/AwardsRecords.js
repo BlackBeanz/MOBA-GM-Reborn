@@ -2,7 +2,8 @@ import React from 'react';
 import _ from 'underscore';
 import {helpers} from '../../common';
 import {getCols, setTitle} from '../util';
-import {DataTable, Dropdown, NewWindowLink} from '../components';
+import {DataTable, Dropdown} from '../components';
+import {WorkspaceHeader,Metric} from '../components/ManagementWorkspace';
 
 const formatYear = (year) => {
     return Object.keys(year).map((k, i) => {
@@ -40,22 +41,20 @@ const AwardsRecords = ({awardType, awardTypeVal, awardsRecords, playerCount}) =>
         };
     });
 
-    return <div>
-        <Dropdown view="awards_records" fields={["awardType"]} values={[awardType]} />
-        <h1>Awards<NewWindowLink /></h1>
-
-        <p>More: <a href={helpers.leagueUrl(['event_history'])}>Event History</a> | <a href={helpers.leagueUrl(['team_records'])}>Team Records</a></p>
-
-        <p className="small text-muted">Competition honors use completed edition statistics. Native awards retain their original rules. Archived profiles have unavailable biographical records.</p>
-        <h4>{playerCount} players - {awardTypeVal} </h4>
-
-        <DataTable
+    const total=awardsRecords.reduce((n,r)=>n+r.count,0),leader=awardsRecords.slice().sort((a,b)=>b.count-a.count||a.pid-b.pid)[0];
+    return <div className="rb-management">
+        <WorkspaceHeader kicker="HISTORY · CAREER HONORS" title="Awards records" description="Explore individual achievements across seasons and competitions." actions={<Dropdown view="awards_records" fields={["awardType"]} values={[awardType]}/>}/>
+        <nav className="rb-market-nav" aria-label="Career history"><a href={helpers.leagueUrl(['event_history'])}>Competition history</a><a href={helpers.leagueUrl(['team_records'])}>Team records</a><a href={helpers.leagueUrl(['hall_of_fame'])}>Hall of Fame</a></nav>
+        <div className="rb-metrics"><Metric label="Award recipients" value={playerCount}/><Metric label="Total honors" value={total}/><Metric label="Record holder" value={leader?.name||'—'} detail={leader?leader.count+' honors':null}/></div>
+        <section className="rb-panel"><div className="rb-section-head"><h2>{awardTypeVal}</h2><small>Career totals</small></div>
+        <p className="small text-muted">Historical awards keep their original results. Archived profiles may have limited biographical information.</p>
+        {rows.length?<DataTable
             cols={cols}
             defaultSort={[1, 'desc']}
             name="AwardsRecords"
             rows={rows}
             pagination
-        />
+        />:<p className="rb-market-empty">No recorded recipients yet.</p>}</section>
     </div>;
 };
 
@@ -67,6 +66,8 @@ AwardsRecords.propTypes = {
         'dpoy',
         'smoy',
         'roy',
+        'mip',
+        'all_rookie',
         'first_team',
         'second_team',
         'third_team',

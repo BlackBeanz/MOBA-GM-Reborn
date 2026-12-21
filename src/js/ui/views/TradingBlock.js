@@ -5,6 +5,17 @@ import clickable from '../wrappers/clickable';
 import {DataTable, NewWindowLink, PlayerNameLabels} from '../components';
 import {WorkspaceHeader,MarketNav,Metric,PlayerIdentity,playerIdentityCell} from '../components/ManagementWorkspace';
 
+const feeText=fee=>helpers.formatCurrency(fee/1000,'K',1);
+const reportStatus={sold:'Sold',unsold:'No agreement',noBids:'No eligible bids',notEvaluated:'Not evaluated'};
+class TransferReportsPanel extends React.Component {
+ constructor(p){super(p);this.state={role:'all',status:'all',query:''};}
+ render(){const {reports=[]}=this.props,{role,status,query}=this.state,q=query.trim().toLowerCase();
+ const visible=reports.filter(r=>(role==='all'||r.role===role)&&(status==='all'||r.status===status)&&(!q||[r.player,r.seller,r.currentClub,r.sale?.club].join(' ').toLowerCase().includes(q)));
+ const rows=visible.map(r=>({key:r.sellerTid+':'+r.pid,data:[{value:r.season+(r.daysLeft===null?'':' · '+r.daysLeft+'d left'),sortValue:r.season*1000-(r.daysLeft??999)},r.playerExists?<a href={helpers.leagueUrl(['player',r.pid])}>{r.player}</a>:r.player,r.role||'—',<a href={helpers.leagueUrl(['roster_by_id',r.sellerTid])}>{r.seller}</a>,feeText(r.reserve),r.bids.length?<details><summary>{r.bids.length} · {feeText(r.bids[0].fee)}</summary>{r.bids.map((b,i)=><div key={i}>{b.club}: {feeText(b.fee)}</div>)}</details>:'—',reportStatus[r.status],r.sale?<span>{r.sale.club} · {feeText(r.sale.fee)}</span>:'—',r.currentTid!==null?<a href={helpers.leagueUrl(['roster_by_id',r.currentTid])}>{r.currentClub}</a>:'—']}));
+ return <section className="rb-panel"><div className="rb-section-head"><h2>AI transfer evaluation reports</h2><small>{reports.filter(r=>r.status==='sold').length} recorded sales · latest report per club</small></div><p className="small text-muted">These are past evaluation snapshots, not live listings or outstanding offers. Use the player profile to enquire about current availability. Reported fees are not guarantees.</p><div className="rb-market-filters"><label>Search<input type="search" className="form-control" value={query} onChange={e=>this.setState({query:e.target.value})}/></label><label>Role<select className="form-control" value={role} onChange={e=>this.setState({role:e.target.value})}>{['all','TOP','JGL','MID','ADC','SUP'].map(r=><option key={r} value={r}>{r==='all'?'All roles':r}</option>)}</select></label><label>Result<select className="form-control" value={status} onChange={e=>this.setState({status:e.target.value})}><option value="all">All results</option>{Object.entries(reportStatus).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>{rows.length?<DataTable name="AITransferReportsV1" defaultSort={[0,'desc']} key={[role,status,query].join(':')} cols={['Window','Player','Role','Selling club','Reserve fee','Bids / highest','Outcome','Recorded sale','Current club'].map(title=>({title,sortSequence:[]}))} rows={rows} pagination/>:<p className="rb-market-empty">{reports.length?'No evaluations match these filters.':'No AI transfer evaluations recorded yet. Reports appear after eligible offseason transfer passes.'}</p>}</section>;
+ }
+}
+
 const OfferPlayerRow = clickable(({clicked, p, toggleClicked}) => {
     return <tr className={clicked ? 'warning' : null} onClick={toggleClicked}>
         <td>
@@ -63,8 +74,8 @@ const Offer = props => {
         <div className="rb-section-head"><h2>Offer {i + 1} · <a href={helpers.leagueUrl(['roster', abbrev])}>{region}</a></h2><span>{won}–{lost}</span></div>
         <p className="small text-muted">{helpers.formatCurrency(payroll / 1000, 'K')} payroll · {players.length} offered player(s)</p>
         <p className="text-danger">{warning}</p>
-        {props.cash>0?<p className="text-success">Cash received: {helpers.formatCurrency(props.cash,'K',0)}</p>:null}
-        {props.userCash>0?<p>Cash paid: {helpers.formatCurrency(props.userCash,'K',0)}</p>:null}
+        {props.cash>0?<p className="text-success">Cash received: {helpers.formatCurrency((props.cash)/1000,'K',1)}</p>:null}
+        {props.userCash>0?<p>Cash paid: {helpers.formatCurrency((props.userCash)/1000,'K',1)}</p>:null}
         <div className="row" style={{clear: 'both'}}>
             {offerPlayers}
             {offerPicks}
@@ -119,6 +130,8 @@ class TradingBlock extends React.Component {
             pids: [],
             dpids: [],
         };
+        this.searchToken=0;
+        this.handleCancelSearch=()=>{this.searchToken++;this.setState({asking:false,offers:[],searched:false,error:null,progress:0});};
         this.handleChangeAsset = this.handleChangeAsset.bind(this);
         this.handleClickAsk = this.handleClickAsk.bind(this);
         this.handleClickNegotiate = this.handleClickNegotiate.bind(this);
@@ -142,18 +155,30 @@ class TradingBlock extends React.Component {
         });
     }
 
+    componentWillUnmount(){this.searchToken++;}
     async handleClickAsk() {
-        this.setState({
-            asking: true,
-            offers: [],error:null,
-        });
-
-        let offers=[];try{offers=await toWorker('getTradingBlockOffers',this.state.mode==='buy'?[]:this.state.pids,this.state.dpids,this.state.mode==='buy'?this.state.role:undefined);}catch(e){this.setState({error:e.message});}
-
-        this.setState({
-            asking: false,
-            offers,searched:true,
-        });
+        if(this.state.asking)return;
+        const token=++this.searchToken,mode=this.state.mode,role=mode==='buy'?this.state.role:null;
+        const pids=mode==='buy'?[]:this.state.pids.slice(),dpids=this.state.dpids.slice();
+        this.setState({asking:true,offers:[],searched:false,error:null,progress:0});
+        let offers=[],start=0,scope=null;
+        try{
+            do{
+                let timer;
+                const request=toWorker('getTradingBlockOffers',pids,dpids,role,{start,scope});
+                let result;
+                try{result=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Market search timed out. Please retry.')),30000);})]);}finally{clearTimeout(timer);}
+                if(token!==this.searchToken)return;
+                if(Array.isArray(result)){offers=result;break;} // compatibility with older worker
+                if(!result||!Array.isArray(result.offers)||!Number.isInteger(result.next)||!Number.isInteger(result.total)||result.next<=start||result.next>result.total)throw Error('Invalid market search response. Please retry.');
+                scope=result.scope;
+                offers=offers.concat(result.offers).sort((a,b)=>(b.score??0)-(a.score??0)||a.tid-b.tid).slice(0,15);
+                start=result.next;
+                this.setState({progress:Math.round(100*start/Math.max(1,result.total))});
+                if(start>=result.total)break;
+            }while(token===this.searchToken);
+            if(token===this.searchToken)this.setState({asking:false,offers,searched:true,progress:100});
+        }catch(e){if(token===this.searchToken)this.setState({asking:false,offers:[],searched:false,error:e?.message||String(e)});}
     }
 
     async handleClickNegotiate(tid, otherPids, otherDpids,otherCash,userCash) {
@@ -169,12 +194,12 @@ class TradingBlock extends React.Component {
     }
 
     render() {
-        const {gameOver, phase, userPicks, userRoster} = this.props;
+        const {gameOver, phase, userPicks, userRoster,transferReportsEnabled,transferReports=[]} = this.props;
 
         setTitle('Market offers');
 
         if ((phase >= g.PHASE.AFTER_TRADE_DEADLINE && phase <= g.PHASE.PLAYOFFS) || phase === g.PHASE.FANTASY_DRAFT || phase===g.PHASE.MSI || gameOver) {
-            return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="The transfer window is currently closed."/><MarketNav active="trading_block"/></div>;
+            return <div className="rb-management"><WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="The transfer window is currently closed."/><MarketNav active="trading_block"/>{transferReportsEnabled?<TransferReportsPanel reports={transferReports}/>:null}</div>;
         }
 		
         const cols = getCols('', 'Name', 'Pos', 'Age', 'Region', 'MMR', 'Ovr', 'Pot', 'Contract','KDA','Languages');
@@ -210,6 +235,7 @@ class TradingBlock extends React.Component {
         return <div className="rb-management">
             <WorkspaceHeader kicker="RECRUITMENT · MARKET OFFERS" title="Market offers" description="Find transfer offers or recruit by role."/>
             <MarketNav active="trading_block"/>
+            {transferReportsEnabled?<TransferReportsPanel reports={transferReports}/>:null}
             <div className="rb-metrics"><Metric label="Search mode" value={this.state.mode==='buy'?'Recruit':'Sell / exchange'}/><Metric label="Selected players" value={this.state.mode==='sell'?this.state.pids.length:0}/><Metric label="Target role" value={this.state.mode==='buy'?this.state.role:'Any'}/><Metric label="Market results" value={this.state.searched?this.state.offers.length:'—'}/></div>
             <div className="rb-panel rb-toolbar"><label>Market search<select className="form-control" value={this.state.mode} disabled={this.state.asking} onChange={e=>this.setState({mode:e.target.value,offers:[],searched:false,error:null})}><option value="sell">Offer my players</option><option value="buy">Recruit by role (cash)</option></select></label>{this.state.mode==='buy'?<label>Desired role<select className="form-control" value={this.state.role} disabled={this.state.asking} onChange={e=>this.setState({role:e.target.value,offers:[],searched:false,error:null})}>{['TOP','JGL','MID','ADC','SUP'].map(r=><option key={r}>{r}</option>)}</select></label>:null}</div>
             {this.state.mode==='buy'?<p className="text-muted small">Tip: Try a player exchange if cash recruitment is blocked.</p>:null}
@@ -227,10 +253,11 @@ class TradingBlock extends React.Component {
             <p />
             <div className="rb-transfer-actions">
                 <button className="btn btn-lg btn-primary" disabled={this.state.asking||(this.state.mode==='sell'&&!this.state.pids.length)} onClick={this.handleClickAsk}>
-                    {!this.state.asking ? 'Search market' : 'Searching eligible clubs...' }
+                    {!this.state.asking ? 'Search market' : 'Searching eligible clubs... '+this.state.progress+'%' }
                 </button>
             </div>
 
+            {this.state.asking?<div><ProgressBar progress={this.state.progress}/><button className="btn btn-default" onClick={this.handleCancelSearch}>Cancel search</button></div>:null}
             {this.state.error?<p className="alert alert-danger">{this.state.error}</p>:null}
             {this.state.searched&&!this.state.offers.length?<p className="alert alert-info">No matching offers. Try changing your search.</p>:null}
             {this.state.offers.map((offer, i) => {

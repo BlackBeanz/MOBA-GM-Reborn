@@ -1,8 +1,10 @@
 // @flow
 
 import _ from 'underscore';
+import Market from '../../common/transferCalibration.cjs';
+import Transfer from '../../common/transferEconomy.cjs';
 import {validateTradeAssets} from './tradeValuation.mjs';
-import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,partnerFit} from './transferMarket.mjs';
+import {feeBudget,feeWarning,feeAdjusted,settleCash,findOffer,findPurchase,listedPurchase,partnerFit} from './transferMarket.mjs';
 import {g, helpers} from '../../common';
 import {player, team} from '../core';
 import {idb} from '../db';
@@ -162,6 +164,8 @@ function tradeWindowClosed() {
 }
 async function assetWarning(teams) {
     if (!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t||!Number.isInteger(t.tid)||t.tid<0||t.tid>=g.numTeams))return 'Invalid trading organizations.';
+    const clubs=await Promise.all(teams.map(t=>idb.cache.teams.get(t.tid)));
+    if(clubs.some(t=>t?.parentTid!=null))return 'Academy player moves use parent-controlled assignments. External academy transfers are not enabled yet.';
     const rosters=await Promise.all(teams.map(t=>idb.cache.players.indexGetAll('playersByTid',t.tid)));
     const error=validateTradeAssets(teams,rosters,{numTeams:g.numTeams,untradable:isUntradable});
     if(error&&error!=='Select at least one player.')return error;
@@ -172,7 +176,7 @@ function assessmentMessage(a) {
     if(!a.valid)return a.reason||'This transaction is not eligible.';
     if(a.delta>0)return 'The offer improves our overall position, including any transfer fee.';
     const losses=Object.entries(a.changes||{}).sort((x,y)=>x[1]-y[1]);
-    const messages={starters:'The offer weakens our starting lineup.',depth:'The offer reduces useful positional depth.',development:'We would lose too much long-term development value.',contracts:'The contract costs outweigh the roster benefit.',performance:'The available competition performance does not justify the exchange.',cohesion:'The offer reduces lineup compatibility.',coverage:'The offer worsens roster coverage.'};
+    const messages={starters:'The offer weakens our starting lineup.',depth:'The offer reduces useful positional depth.',development:'We would lose too much long-term development value.',contracts:'The contract costs outweigh the roster benefit.',performance:'The available competition performance does not justify the exchange.',cohesion:'The offer reduces lineup compatibility.',coverage:'The offer worsens roster coverage.',tacticalFit:'The incoming players are a weaker fit for our coaching plan.'};
     return losses.length&&losses[0][1]<-.5?messages[losses[0][0]]:'The offer does not improve our roster enough to justify a trade.';
 }
 
@@ -276,7 +280,7 @@ const formatAssetsEventLog = (t) => {
     t.trade.forEach(p => strings.push(`<a href="${helpers.leagueUrl(["player", p.pid])}">${p.name} </a> (${p.ratings.season - p.born.year}, ${p.ratings.ovr}/${p.ratings.pot}, ${p.born.loc}, ${p.born.country})`));
     t.picks.forEach(dp => strings.push(`a ${dp.desc}`));
 
-    if(t.cash)strings.push(`a $${(t.cash*1000).toLocaleString('en-US')} transfer fee`);
+    if(t.cash)strings.push(`a $${t.cash.toLocaleString('en-US')} transfer fee`);
     let text;
     if (strings.length === 0) {
         text = "nothing";
@@ -299,7 +303,7 @@ const formatAssetsEventLog = (t) => {
 };
 
 
-const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=false) => {
+const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=false, listing=null) => {
     if(tradeWindowClosed())throw new Error('Trade window closed.');
     const season=g.season,phase=g.phase,split=g.seasonSplit,userTid=g.userTid;
     const offer=tids.map((tid,i)=>({tid,pids:pids[i],dpids:dpids[i],cash:fees[i]}));
@@ -315,6 +319,7 @@ const processTrade = async (tradeSummary, tids, pids, dpids, fees=[0,0], force=f
     const staged=[],stats=[];
     for(const j of [0,1])for(const original of transfers[j]){
         const p=helpers.deepCopy(original);p.tid=tids[1-j];p.ptModifier=1;p.gamesUntilTradable=4;
+        if(listing?.pid===p.pid)p.studioLastTransfer={season,from:tids[j],to:p.tid,fee:fees[1-j],bids:listing.bids,listing:true};
         if(g.phase<=g.PHASE.PLAYOFFS)stats.push(await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS,true));
         staged.push(p);
     }
@@ -481,36 +486,131 @@ async function makeItWorkTrade() {
     return `${g.teamRegionsCache[teams[1].tid]} GM: "How does this sound?"`;
 }
 
-async function marketOffers(pids,dpids,role) {
+async function marketOffers(pids,dpids,role,options) {
     const recruiting=['TOP','JGL','MID','ADC','SUP'].includes(role);
-    if(tradeWindowClosed()||g.gameOver||!Array.isArray(pids)||(!recruiting&&!pids.length)||new Set(pids).size!==pids.length||dpids.length)return [];
-    const base=await team.tradeContext(g.userTid);if(!base||pids.some(id=>!base.roster.some(p=>p.pid===id&&!isUntradable(p))))return [];
+    const paged=Number.isInteger(options?.start),total=g.numTeams;
+    const start=paged?Math.max(0,Math.min(total,options.start)):0,end=paged?Math.min(total,start+8):total;
+    const scope=JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]);
+    const output=offers=>paged?{offers,next:end,total,scope}:offers;
+    if(paged&&options.scope!=null&&options.scope!==scope)throw Error('The league or transfer window changed. Search again.');
+    if(tradeWindowClosed()||g.gameOver||!Array.isArray(pids)||(!recruiting&&!pids.length)||new Set(pids).size!==pids.length||!Array.isArray(dpids)||dpids.length)return output([]);
+    const base=await team.tradeContext(g.userTid);if(!base||pids.some(id=>!base.roster.some(p=>p.pid===id&&!isUntradable(p))))return output([]);
     const offers=[];
-    // Every other eligible organization is considered; the search per club is capped.
-    for(let tid=0;tid<g.numTeams;tid++){
-        if(g.userTids.includes(tid))continue;
+    for(let tid=start;tid<end;tid++){
+        if(g.userTids.includes(tid)||(await idb.cache.teams.get(tid))?.parentTid!=null)continue;
+        if(scope!==JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]))throw Error('The league or transfer window changed. Search again.');
         const other=await team.tradeContext(tid);if(!other)continue;
         const initial=[{tid:base.tid,pids,dpids:[]},{tid,pids:[],dpids:[]}];
         const result=recruiting?findPurchase(base,other,role,isUntradable):findOffer(initial,[base,other],{holdUserConstant:true,maxEvaluations:64,maxAdded:3,untradable:isUntradable});
         if(result.offer)offers.push({...result.offer[1],userCash:result.offer[0].cash,score:result.score});
+        // Yield between clubs rather than monopolizing the league worker.
+        if(paged)await new Promise(resolve=>setTimeout(resolve,0));
     }
-    return offers.sort((a,b)=>b.score-a.score||a.tid-b.tid).slice(0,15);
+    if(scope!==JSON.stringify([g.lid,g.season,g.phase,g.userTid,g.numTeams]))throw Error('The league or transfer window changed. Search again.');
+    return output(offers.sort((a,b)=>b.score-a.score||a.tid-b.tid).slice(0,15));
 }
 
 // One bounded targeted search per existing simulation trade pass. Never execute a user-club transaction.
-const betweenAiTeams = async () => {
+const betweenAiTeams = async (excluded=new Set(),transition=false) => {
     if(!g.aiTrades||tradeWindowClosed()||g.gameOver)return;
-    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t));if(tids.length<2)return;
+    const academies=new Set((await idb.cache.teams.getAll()).filter(t=>t.parentTid!=null).map(t=>t.tid));
+    const tids=_.range(g.numTeams).filter(t=>!g.userTids.includes(t)&&!excluded.has(t)&&!academies.has(t));if(tids.length<2)return;
     const tid=random.choice(tids),base=await team.tradeContext(tid);if(!base)return;
     const candidates=tids.filter(t=>t!==tid);random.shuffle(candidates);
     const partners=(await Promise.all(candidates.slice(0,8).map(t=>team.tradeContext(t)))).filter(Boolean).sort((a,b)=>partnerFit(base,b)-partnerFit(base,a)||a.tid-b.tid).slice(0,4);
     let best=null;
     for(const other of partners){const initial=[{tid,pids:[],dpids:[]},{tid:other.tid,pids:[],dpids:[]}];const result=findOffer(initial,[base,other],{maxEvaluations:100,maxAdded:3,untradable:isUntradable});if(result.offer&&(!best||result.score>best.score))best=result;}
-    if(!best)return;
+    if(!best||(!transition&&g.studioProject?.matchEngineVersion===3&&best.score<2))return;
     const teams=best.offer,s=await summary(teams);if(s.warning)return;
     try{await processTrade(s,teams.map(t=>t.tid),teams.map(t=>t.pids),teams.map(t=>t.dpids),teams.map(t=>t.cash??0));}catch(e){return;}
     for(const t of teams)await team.rosterAutoSort(t.tid);
+    return teams.map(t=>t.tid);
 };
+// Offseason scouting pass: explicitly search independent regional clubs for
+// senior natural-role upgrades. The existing valuation and atomic settlement
+// remain authoritative; no forced sales or exceptions to payroll/fee limits.
+async function tierRecruitment(excluded){
+ const clubs=await idb.cache.teams.getAll(),tiers=new Map((g.divs||[]).map(d=>[d.did,d.studioTier||1]));
+ const available=clubs.filter(t=>t.parentTid==null&&!g.userTids.includes(t.tid)&&!excluded.has(t.tid));
+ const seniors=available.filter(t=>(tiers.get(t.did)||1)===1),regional=available.filter(t=>(tiers.get(t.did)||1)>1);
+ if(!seniors.length||!regional.length)return null;
+ const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),byTid=new Map();
+ for(const p of rows){const a=byTid.get(p.tid)||[];a.push(p);byTid.set(p.tid,a);}
+ const data=t=>({tid:t.tid,tier:tiers.get(t.did)||1,affiliate:t.parentTid!=null,roster:byTid.get(t.tid)||[]});
+ const sellers=regional.map(data);
+ const reports=new Map(),perBuyer=seniors.map(t=>{
+  const targets=Market.tierTargets(data(t),sellers,isUntradable).slice(0,6);
+  const old=t.studioTierScouting?.season===g.season?t.studioTierScouting:null;
+  reports.set(t.tid,{version:1,season:g.season,daysLeft:g.daysLeft,shortlist:targets.slice(0,5),reviews:(old?.reviews||0)+1,totals:{...old?.totals},last:{}});
+  return {tid:t.tid,targets};
+ });
+ const start=Math.abs((g.season||0)+(g.daysLeft||0))%perBuyer.length;
+ const ordered=perBuyer.slice(start).concat(perBuyer.slice(0,start));
+ const candidates=Array.from({length:6},(_,i)=>ordered.flatMap(b=>b.targets[i]?[{...b.targets[i],buyer:b.tid}]:[])).flat();
+ const note=(tid,key)=>{const r=reports.get(tid);r.last[key]=(r.last[key]||0)+1;r.totals[key]=(r.totals[key]||0)+1;};
+ const saveReports=async()=>{for(const [tid,report] of reports){const club=await idb.cache.teams.get(tid);if(club)await idb.cache.teams.put({...club,studioTierScouting:report});}};
+ const contexts=new Map();const context=async tid=>{if(!contexts.has(tid))contexts.set(tid,await team.tradeContext(tid));return contexts.get(tid);};
+ const seen=new Set();
+ let attempts=0;
+ for(const target of candidates){
+  const key=target.buyer+':'+target.tid+':'+target.role;
+  if(seen.has(key))continue;seen.add(key);if(attempts++>=12)break;note(target.buyer,'attempted');
+  const buyer=await context(target.buyer),seller=await context(target.tid);if(!buyer||!seller){note(target.buyer,'missing-context');continue;}
+  // First try a cash acquisition. Fall back to a mutually beneficial exchange
+  // with the scouted player fixed in the offer, protecting the seller's lineup.
+  let result=findPurchase(buyer,seller,target.role,isUntradable);
+  const acceptable=offer=>offer?.[1]?.pids.includes(target.pid)&&Market.ovr(seller.roster.find(p=>p.pid===target.pid))>=Math.max(0,...buyer.roster.filter(p=>Market.role(p)===target.role).map(Market.ovr))+4;
+  if(!acceptable(result.offer))result=findOffer([{tid:buyer.tid,pids:[],dpids:[]},{tid:seller.tid,pids:[target.pid],dpids:[]}],[buyer,seller],{maxEvaluations:48,maxAdded:2,untradable:isUntradable});
+  if(!acceptable(result.offer)){note(target.buyer,'no-mutual-offer');continue;}
+  const offer=result.offer,s=await summary(offer);if(s.warning){note(target.buyer,'summary-rejected');continue;}
+  try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0));}catch(e){note(target.buyer,'settlement-rejected');continue;}
+  note(target.buyer,'accepted');await saveReports();
+  for(const t of offer)await team.rosterAutoSort(t.tid);
+  logEvent({type:'trade',text:'Tier 2 scouting: '+g.teamNamesCache[target.buyer]+' recruited a regional-league player from '+g.teamNamesCache[target.tid]+'.',showNotification:false,pids:[target.pid],tids:[target.buyer,target.tid]});
+  return offer.map(t=>t.tid);
+ }
+ await saveReports();return null;
+}
+// Seller-driven, bounded auction pass. Only independent AI clubs; all writes use processTrade.
+async function listingMarket(excluded,limit){
+ const clubs=await idb.cache.teams.getAll(),tiers=new Map((g.divs||[]).map(d=>[d.did,d.studioTier||1]));
+ const eligible=clubs.filter(t=>t.parentTid==null&&!g.userTids.includes(t.tid)&&!excluded.has(t.tid));
+ const rows=await idb.cache.players.indexGetAll('playersByTid',[0,Infinity]),byTid=new Map();
+ for(const p of rows){const list=byTid.get(p.tid)||[];list.push(p);byTid.set(p.tid,list);}
+ const data=await Promise.all(eligible.map(async t=>{const row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',t.tid+','+g.season);return {tid:t.tid,tier:tiers.get(t.did)||1,roster:byTid.get(t.tid)||[],cash:row?.cash,pop:row?.pop??t.pop,minimum:g.minRosterSize,budget:row?undefined:0};}));
+ const sellers=data.filter(c=>c.tier>1),buyers=data.filter(c=>c.tier===1&&feeBudget(c.cash)>=5000);
+ if(!buyers.length||!sellers.length)return 0;
+ // Rotate through regional sellers rather than repeatedly inspecting the same clubs.
+ const offset=Math.abs(g.season+(g.daysLeft||0)*7)%sellers.length,ordered=sellers.slice(offset).concat(sellers.slice(0,offset));
+ const contexts=new Map(),context=async c=>{if(!contexts.has(c.tid)){const value=await team.tradeContext(c.tid);contexts.set(c.tid,value?{...c,...value,reputation:undefined}:null);}return contexts.get(c.tid);};
+ let sales=0,inspected=0;
+ for(const entry of ordered){
+  if(sales>=limit||inspected>=24)break;
+  if(excluded.has(entry.tid)||!Transfer.listings(entry,g.season,isUntradable).length)continue;
+  inspected++;
+  const seller=await context(entry);if(!seller)continue;
+  const listings=Transfer.listings({...seller,budget:seller.settings.economicBudget,minimum:g.minRosterSize},g.season,isUntradable);
+  const report={version:1,season:g.season,daysLeft:g.daysLeft,listings:listings.map(x=>({...x})),sales:[]};
+  for(const listing of listings){
+   const p=seller.roster.find(p=>p.pid===listing.pid);if(!p)continue;
+   const shortlist=buyers.filter(b=>!excluded.has(b.tid)&&b.roster.length<(g.maxRosterSize||10)&&Transfer.buyerGap(p,b.roster)>=4&&feeBudget(b.cash)>=listing.reserve).sort((a,b)=>Transfer.buyerGap(p,b.roster)-Transfer.buyerGap(p,a.roster)||b.cash-a.cash||a.tid-b.tid).slice(0,8);
+   const bids=[];for(const b of shortlist){const buyer=await context(b);if(!buyer)continue;const bid=listedPurchase(buyer,seller,listing,g.season,isUntradable);if(bid)bids.push(bid);}
+   const ranked=Transfer.rankBids(bids);listing.bids=ranked.map(b=>({tid:b.tid,fee:b.fee}));report.listings.find(x=>x.pid===listing.pid).bids=listing.bids;
+   for(const bid of ranked){
+    const offer=bid.offer,s=await summary(offer);if(s.warning)continue;
+    try{await processTrade(s,offer.map(t=>t.tid),offer.map(t=>t.pids),offer.map(t=>t.dpids),offer.map(t=>t.cash??0),false,{pid:p.pid,bids:ranked.length});}catch(e){continue;}
+    excluded.add(entry.tid);excluded.add(bid.tid);sales++;
+    report.sales.push({pid:p.pid,buyer:bid.tid,fee:bid.fee,bids:ranked.length});
+    for(const t of offer)await team.rosterAutoSort(t.tid);
+    break;
+   }
+   if(excluded.has(entry.tid))break;
+  }
+  const club=await idb.cache.teams.get(entry.tid);if(club)await idb.cache.teams.put({...club,studioTransferListing:report});
+ }
+ return sales;
+}
+async function transitionMarket(){if(!Market.active(g)||!g.aiTrades||tradeWindowClosed())return 0;const excluded=new Set();const limit=Market.tradePasses(g.numTeams);let count=g.phase===g.PHASE.FREE_AGENCY?await listingMarket(excluded,Math.max(1,Math.floor(limit*.75))):0;if(count<limit){const tier=await tierRecruitment(excluded);if(tier){count++;for(const tid of tier)excluded.add(tid);}}for(let i=count;i<limit;i++){const result=await betweenAiTeams(excluded,true);if(result){count++;for(const tid of result)excluded.add(tid);}}return count;}
 
 let transactionActive=false;
 async function exclusive(fn,...args){if(transactionActive)return [false,'A transaction is already in progress.'];transactionActive=true;try{return await fn(...args);}finally{transactionActive=false;}}
@@ -527,4 +627,5 @@ export default {
     filterUntradable,
     getPickValues,
     betweenAiTeams: ()=>exclusive(betweenAiTeams),
+    transitionMarket: ()=>exclusive(transitionMarket),
 };

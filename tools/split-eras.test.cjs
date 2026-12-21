@@ -31,6 +31,6 @@ test('fully modular mixed one/two split calendar selects by year without changin
  A.throws(()=>E.assertPlayable(bad),/modular championships/);
  // Exercise actual no-games callback branch extracted from worker.
  const source=fs.readFileSync('src/js/worker/core/game.js','utf8'),a=source.indexOf('const twoSplits=g.studioProject?.yearDriven'),b=source.indexOf("await updateStatus('Saving...');",a),body=source.slice(a,b);
- const run=new Function('g','season','phase','conditions','gidPlayByPlay','return (async()=>{'+body+'})()');
- return (async()=>{const PHASE={MSI:3,MIDSEASON:4,PLAYOFFS:6};for(const year of [2024,2025,2027]){const plan=E.seasonPlan(p,year,6),g={PHASE,phase:1,gameType:6,studioProject:p,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits};let called;await run(g,{getSchedule:async()=>[]},{newPhase:async v=>called=v},{},undefined);A.equal(called,plan.bothSplits?PHASE.MSI:PHASE.PLAYOFFS);}})();
+ const run=new Function('g','season','phase','conditions','gidPlayByPlay','nextRegularPhase','return (async()=>{'+body+'})()');
+ return (async()=>{const {nextRegularPhase}=await import('../src/js/worker/core/modularLifecycle.mjs');const PHASE={REGULAR_SEASON:1,AFTER_TRADE_DEADLINE:2,SECOND_HALF:5,MSI:3,MIDSEASON:4,PLAYOFFS:6};for(const year of [2024,2025,2027]){const plan=E.seasonPlan(p,year,6),g={PHASE,phase:1,gameType:6,studioProject:p,seasonSplit:plan.firstSplit,bothSplits:plan.bothSplits};let called;await run(g,{getSchedule:async()=>[]},{newPhase:async v=>called=v},{},undefined,nextRegularPhase);A.equal(called,plan.bothSplits?PHASE.MSI:PHASE.PLAYOFFS);}})();
 });

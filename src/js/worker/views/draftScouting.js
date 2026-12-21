@@ -1,5 +1,6 @@
 // @flow
 
+import Talent from '../../common/playerEcosystem.cjs';
 import {PHASE, PLAYER, g} from '../../common';
 import {idb} from '../db';
 import type {GetOutput, UpdateEvents} from '../../common/types';
@@ -10,7 +11,7 @@ async function addSeason(season, tid) {
     playersAll = await idb.getCopies.playersPlus(playersAll, {
 //	   attrs: ["pid", "name", "pos", "age", "watch", "valueFuzz","userID"],
 	//	ratings: ["ovr", "pot", "skills", "fuzz"],		
-        attrs: ["pid", "firstName", "lastName", "userID", "age", "watch", "valueFuzz","born","languages"],
+        attrs: ["pid", "firstName", "lastName", "userID", "age", "watch", "valueFuzz","born","languages","studioProspect","studioAmbition","draft"],
         ratings: ["ovr", "pot", "skills", "fuzz", "pos"],
         showNoStats: true,
         showRookies: true,
@@ -38,11 +39,12 @@ async function addSeason(season, tid) {
             watch: pa.watch,
             valueFuzz: pa.valueFuzz,
 
-            // Ratings - just take the only entry
-            ovr: pa.ratings[0].ovr,
-            pot: pa.ratings[0].pot,
-            skills: pa.ratings[0].skills,
-            pos: pa.ratings[0].pos,
+            studioProspect:Talent.active(g)?Talent.prospect(pa,g.season):null,
+            studioAmbition:Talent.active(g)?Talent.ambition(pa):null,
+            ovr: pa.ratings.at(-1).ovr,
+            pot: pa.ratings.at(-1).pot,
+            skills: pa.ratings.at(-1).skills,
+            pos: pa.ratings.at(-1).pos,
 
             rank: i + 1,
         });
@@ -58,7 +60,7 @@ async function updateDraftScouting(
     inputs: GetOutput,
     updateEvents: UpdateEvents,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('firstRun') || updateEvents.includes('playerMovement')) {
+    if (updateEvents.includes('firstRun') || updateEvents.includes('playerMovement') || updateEvents.includes('newPhase')) {
         // Once a new draft class is generated, if the next season hasn't started, need to bump up year numbers
         const seasonOffset = g.phase < PHASE.FREE_AGENCY ? 0 : 1;
 
@@ -71,8 +73,14 @@ async function updateDraftScouting(
             addSeason(g.season + seasonOffset + 2, PLAYER.UNDRAFTED_3),
         ]);
 
+        if(Talent.active(g)){
+            const all=seasons.flatMap(s=>s.players).sort((a,b)=>b.valueFuzz-a.valueFuzz||a.pid-b.pid);
+            const grouped=new Map();
+            for(const p of all){const year=p.studioProspect.availableYear;if(!grouped.has(year))grouped.set(year,[]);const list=grouped.get(year);list.push({...p,rank:list.length+1});}
+            return {seasons:[...grouped].sort((a,b)=>a[0]-b[0]).map(([season,players])=>({season,players})),pipeline:true,lastIntake:g.studioTalentPipeline?.last||null};
+        }
         return {
-            seasons,
+            seasons,pipeline:false,lastIntake:null,
         };
     }
 }

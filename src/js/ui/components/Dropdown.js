@@ -543,7 +543,7 @@ const Select = ({field, handleChange, value}) => {
         }, {
             val: "Regional - Won Championship",
             key: "region_champion",
-        }, {val:"Undefeated champion (competition)",key:"competition_undefeated"},{val:"All-Tournament team",key:"competition_all_tournament"}];
+        }, {val:"Undefeated champion (competition)",key:"competition_undefeated"},{val:"All-Tournament team",key:"competition_all_tournament"},{val:"Rookie of the Year",key:"roy"},{val:"Most Improved Player",key:"mip"},{val:"All Rookie Team",key:"all_rookie"}];
     } else if (field === "eventType") {
         options = [{
             val: "All Types",

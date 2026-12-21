@@ -1,5 +1,9 @@
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import Academy from '../../common/academyAffiliations.cjs';
+import Economy from '../../common/sustainableFinance.cjs';
+import {financePlan} from './sustainableFinance.mjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import {engineVersion as requestedEngineVersion} from '../../common/runtimeBuild.mjs';
 
 import backboard from 'backboard';
@@ -12,6 +16,8 @@ import liveTournament from '../../../editor/live-tournament.js';
 import Ecosystem from '../../../editor/ecosystem.js';
 import studio from '../../../editor/engine.js';
 import {isModularOnly,compileModularSeason} from './modularLifecycle.mjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import {refreshTalent} from './playerEcosystem.mjs';
 import {startRun} from './simMetrics.mjs';
 import _ from 'underscore';
 import {Cache, connectLeague, idb} from '../db';
@@ -266,6 +272,7 @@ console.log(randomizeRosters);*/
 
     // Keep the actual roster identical to the New Career preview, including the 2019 two-split world.
     const teamsDefault = defaultTeams(helpers,typeid,yearid);
+    if(!Array.isArray(leagueFile.teams)&&studioProject?.profiles?.[0]?.leagueDesign){const eraTeams=defaultTeams.forProject(helpers,typeid,yearid,studioProject);teamsDefault.splice(0,teamsDefault.length,...eraTeams);}
     // Imported teams keep their original identities and legacy fallback metadata.
     if (Array.isArray(leagueFile.teams)) teamsDefault.splice(0,teamsDefault.length,...defaultTeams.legacy(helpers,typeid,yearid));
     let teams: any;
@@ -551,7 +558,8 @@ console.log(randomizeRosters);*/
 
     // Handle random team
     if (!Number.isInteger(tid) || tid < 0 || tid >= teams.length) {
-        tid = random.randInt(0, teams.length - 1);
+        const independent=teams.filter(t=>t.parentTid==null);
+        tid=independent[random.randInt(0,independent.length-1)].tid;
     }
 
 	let ownerType;
@@ -852,7 +860,7 @@ console.log(randomizeRosters);*/
         if(studioProject.yearDriven){studio.validateEraRoster(studioProject,year,typeid,teams);const plan=studio.seasonPlan(studioProject,year,typeid);startingSplit=plan.firstSplit;bothSplits=plan.bothSplits;}
         if (profile) {
             const restoring=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.some(a=>a.key==='phase');
-            if(profile.leagueDesign&&!restoring){teams=Ecosystem.projectTeams(profile.leagueDesign,teams);studioInitialDefinitions=Ecosystem.definitions(profile.leagueDesign);}
+            if(profile.leagueDesign){if(restoring)Ecosystem.assertRestoredMembership(profile.leagueDesign,teams,leagueFile.gameAttributes.find(a=>a.key==='studioMovementHistory')?.value,year);else teams=Ecosystem.projectTeams(profile.leagueDesign,teams);studioInitialDefinitions=Ecosystem.definitions(profile.leagueDesign);}
             for (const nodes of Object.values(studio.compileProfile(profile).stages)) studio.generate(nodes, teams);
             for (const node of profile.nodes) if (node.extraTournament && liveTournament.dependencies(node.extraTournament).length === 0) liveTournament.prepare(node.extraTournament,teams);
         }
@@ -862,6 +870,26 @@ console.log(randomizeRosters);*/
     if(isModularOnly(studioProject)){
         const importedYear=Array.isArray(leagueFile.gameAttributes)&&leagueFile.gameAttributes.find(a=>a.key==='season');
         compileModularSeason(studioProject,importedYear?importedYear.value:startingSeason,typeid,teams);
+    }
+
+    // Explicit academy affiliations are admitted only in a compatible modular career.
+    const hasAcademies=teams.some(t=>t.parentTid!=null);
+    if(leagueFile.teams?.some(t=>t.parentTid!=null)&&(!hasAcademies||differentGameType))throw Error('Cannot remap an affiliated roster into a different base format');
+    if(hasAcademies){
+        if(differentGameType||!isModularOnly(studioProject)||studioProject.matchEngineVersion!==3)throw Error('Academy affiliations require a matching modular v3 calendar');
+        const parentIds=new Set(teams.filter(t=>t.parentTid!=null).map(t=>t.parentTid));
+        teams=Academy.inherit(teams.map(t=>parentIds.has(t.tid)&&!t.imgURL?{...t,imgURL:Crest.crestPath(t.region||t.name,t.tid)}:t));
+        const byTid=Academy.index(teams);
+        for(const profile of studioProject.profiles||[]){
+            const design=profile.leagueDesign;
+            if(!design)continue;
+            const projected=Ecosystem.projectTeams(design,teams);
+            Academy.index(projected);
+            const linkedDivisions=new Set(projected.filter(t=>t.parentTid!=null||projected.some(q=>q.parentTid===t.tid)).map(t=>t.did));
+            if((design.movement||[]).some(r=>linkedDivisions.has(r.upper)||linkedDivisions.has(r.lower)))throw Error('Academy divisions must be exempt from promotion/relegation in this experimental build');
+        }
+        // Selecting an academy means managing the parent organization.
+        tid=Academy.root(byTid.get(tid));
     }
 
     g.lid = await idb.meta.leagues.add({
@@ -992,10 +1020,18 @@ console.log(randomizeRosters);*/
     if (!Array.isArray(leagueFile.teams)) gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);
     if(compiledStart){gameAttributes.clubPresentation=RosterModel.defaultPresentation(teams);gameAttributes.studioRegionalPolicyEras=leagueFile.regionalPolicyEras??[];}
     gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,teams.length);
+    if(hasAcademies){
+        const byTid=Academy.index(teams);
+        gameAttributes.userTids=[...new Set((gameAttributes.userTids||[tid]).filter(id=>byTid.has(id)).map(id=>Academy.root(byTid.get(id))))];
+        if(!gameAttributes.userTids.includes(tid))gameAttributes.userTids=[tid];
+        gameAttributes.teamCountryCache=teams.map(t=>t.country);
+        gameAttributes.clubPresentation=Academy.inheritColors(gameAttributes.clubPresentation,teams);
+    }
     gameAttributes.teamImgURLsCache=Logo.cache(teams);
     gameAttributes.studioProject = studioProject;
     requestedEngineVersion(studioProject);
     gameAttributes.studioEngineStatus=gameAttributes.studioEngineStatus??null;
+    gameAttributes.studioMovementHistory=gameAttributes.studioMovementHistory??[];
     gameAttributes.studioCareerLedger = liveTournament.careerLedger(gameAttributes.studioCareerLedger,gameAttributes.studioCompetitionArchive,gameAttributes.studioTournament,gameAttributes.studioTournamentHistory);
     gameAttributes.studioCompetitionArchive = liveTournament.storeEdition(gameAttributes.studioCompetitionArchive, gameAttributes.studioTournament);
 
@@ -1154,7 +1190,7 @@ console.log(randomizeRosters);*/
         for (let i = 0; i < leagueFile.draftPicks.length; i++) {
             await idb.cache.draftPicks.add(leagueFile.draftPicks[i]);
         }
-    } else {
+    } else if(!Talent.active(g)) {
         for (let i = 0; i < 4; i++) {
             for (let t = 0; t < g.numTeams; t++) {
                 for (let round = 1; round <= 2; round++) {
@@ -1240,7 +1276,7 @@ console.log(randomizeRosters);*/
         for (const teamSeason of teamSeasons) {
 		//	console.log(teamSeason);
 		//	console.log(t);
-            if(studioInitialDefinitions)teamSeason.studioDivision=t.did;
+            if(studioInitialDefinitions&&teamSeason.studioDivision===undefined){const saved=Ecosystem.recordedMembership(g.studioMovementHistory,teamSeason.season)?.find(m=>m.tid===t.tid);if(saved)teamSeason.studioDivision=saved.did;else if(teamSeason.season===g.season)teamSeason.studioDivision=t.did;}
             teamSeason.tid = t.tid;
           //  console.log(row);
             teamSeason.rid = t.tid+row*(g.numTeams);
@@ -1655,7 +1691,7 @@ console.log(randomizeRosters);*/
 			}
 			p0 = p;
             var p: any = player.augmentPartialPlayer(p0, scoutingRank,cDefault,topADC,topMID,topJGL,topTOP,topSUP, mobaGMChampFile);
-            if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);}
+            if(g.studioProject?.matchEngineVersion===3&&p.tid!==PLAYER.RETIRED){const row=p.ratings[p.ratings.length-1],role=row.pos||p.pos;Abilities.apply(row,Abilities.read(row,role),role);Object.assign(row,Playstyle.initialize(row,role));}
 
 
 			//console.log(p);
@@ -1941,14 +1977,20 @@ console.log(randomizeRosters);*/
 
 					}
 					if (g.gameType == 6) {
-						adjustment = (1-(teams[tid2].pop/100))*(-40)+20;
+						const strengthPop=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/100))*(-40)+20;
 					} else {
 			//	console.log(tid2);
 			//	console.log(teams);
 		//		console.log(teams[tid2]);
 		//		console.log(teams[tid2].pop);
 		//		console.log(teams.length);
-						adjustment = (1-(teams[tid2].pop/teams.length))*(-40)+20;
+						// Affiliate count must not dilute the original senior league's rating scale.
+                        const isAcademyPreset=hasAcademies;
+                        const seniorDivision=teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].did:teams[tid2].did;
+                        const baseCount=isAcademyPreset?teams.filter(t=>t.did===seniorDivision).length:teams.length;
+                        const strengthPop=isAcademyPreset&&teams[tid2].parentTid!=null?teams[teams[tid2].parentTid].pop*.8:teams[tid2].pop;
+                        adjustment = (1-(strengthPop/baseCount))*(-40)+20;
 					}
 
 					if (tid2 == g.userTid) {
@@ -1959,7 +2001,8 @@ console.log(randomizeRosters);*/
 //					console.log(teams[tid2]);
 	//				console.log(teams[tid2].pop);
 					//console.log(adjustment);
-				const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
+				const academyTeam=tid2>=0&&teams[tid2].parentTid!=null;
+                const baseRatings = [37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 37+adjustment, 33+adjustment, 32+adjustment, 31+adjustment, 30+adjustment, 29+adjustment, 28+adjustment, 26+adjustment, 31+adjustment];
 				const pots = [65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 65+adjustment, 50+adjustment, 70+adjustment, 40+adjustment, 55+adjustment, 50+adjustment, 60+adjustment, 45+adjustment, 55+adjustment];
 
 				//console.log(tidTemp+" "+tid2+" "+adjustment);
@@ -1967,12 +2010,20 @@ console.log(randomizeRosters);*/
 				//console.log(pots);
 
 				const goodNeutralBad = random.randInt(-1, 1);  // determines if this will be a good team or not
-				random.shuffle(pots);
+				if(academyTeam){for(let i=0;i<baseRatings.length;i++){baseRatings[i]=Math.max(20,baseRatings[i]-4);pots[i]=Math.max(baseRatings[i]+12,Math.min(95,pots[i]+8));}}
+                random.shuffle(pots);
 
 				let agingYears;
-			//	console.log(baseRatings);
-			//	console.log(pots);
-				for (let n = 0; n < 8; n++) {
+                const generated=[];
+                // Do not reprice imported careers or hand-authored player contracts.
+                const budgetAware=Talent.active(g)&&tid2>=0&&!differentGameType&&!skipNewPhase;
+                let initialBudget=Infinity,initialCount=8;
+                if(budgetAware){
+                    const club=await idb.cache.teams.get(tid2),row=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid2+','+g.season);
+                    initialBudget=Economy.payrollBudget(financePlan(g,club,row),{cash:0,prizes:0,cap:g.salaryCap,minContract:g.minContract,minimum:g.minRosterSize}).budget;
+                    initialCount=Math.min(8,g.maxRosterSize||10,Math.max(Math.min(8,g.minRosterSize||6),Math.floor(initialBudget/g.minContract)));
+                }
+                for (let n = 0; n < initialCount; n++) {
 				//	console.log(n);
 					let profile;
 					if (n < 5) {
@@ -2003,7 +2054,8 @@ console.log(randomizeRosters);*/
 					//console.log(agingYears);
 
 
-					let draftYear;
+					if(academyTeam)agingYears=random.randInt(0,3);
+                    let draftYear;
 					if (g.season > g.startingSeason) {
 						 draftYear = g.season - 1 - agingYears;
 
@@ -2071,7 +2123,9 @@ console.log(randomizeRosters);*/
 					const randomizeExp = (p.tid !== PLAYER.FREE_AGENT);
 
 					// Update contract based on development. Only write contract to player log if not a free agent.
-					player.setContract(p, player.genContract(p, randomizeExp), p.tid >= 0);
+					const contract=player.genContract(p,randomizeExp);
+                    if(budgetAware){generated.push({p,contract});continue;}
+                    player.setContract(p,contract,p.tid>=0,true);
 
 						//			console.log(JSON.stringify(p.ratings));
 					// Save to database, adding pid
@@ -2087,10 +2141,19 @@ console.log(randomizeRosters);*/
 					//console.log(JSON.stringify(p.ratings));
 				}
 
+                if(budgetAware){
+                    const amounts=Economy.openingContracts(generated.map(x=>x.contract.amount),initialBudget,g.minContract);
+                    for(let i=0;i<generated.length;i++){
+                        const {p,contract}=generated[i];
+                        player.setContract(p,{...contract,amount:amounts[i]},true,true);
+                        await idb.cache.players.add(p);
+                        await player.addStatsRow(p,(g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI));
+                    }
+                }
 				// Initialize rebuilding/contending, when possible
 				if (tid2 >= 0) {
 					const t = await idb.cache.teams.get(tid2);
-					t.strategy = goodNeutralBad === 1 ? "contending" : "rebuilding";
+					t.strategy = t.parentTid!=null?(await idb.cache.teams.get(t.parentTid)).strategy:goodNeutralBad === 1 ? "contending" : "rebuilding";
 					await idb.cache.teams.put(t);
 				}
 			}
@@ -2121,6 +2184,9 @@ console.log(randomizeRosters);*/
     }
 
     // If the draft has already happened this season but next year's class hasn't been bumped up, don't create any PLAYER.UNDRAFTED
+    if(Talent.active(g)){
+        if(!skipNewPhase)await refreshTalent(g,idb,player,{setGameAttributes},PLAYER,'seed',{release:false});
+    }else{
     if (createUndrafted1 > 0 && (g.phase <= g.PHASE.BEFORE_DRAFT || g.phase >= g.PHASE.FREE_AGENCY)) {
        await draft.genPlayers(PLAYER.UNDRAFTED, scoutingRank, createUndrafted1, true,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
     }
@@ -2129,6 +2195,7 @@ console.log(randomizeRosters);*/
     }
     if (createUndrafted3 > 0) {
         await draft.genPlayers(PLAYER.UNDRAFTED_3, scoutingRank, createUndrafted3, true,cDefault,topADC,topMID,topJGL,topTOP,topSUP);
+    }
     }
 
     const lid = g.lid; // Otherwise, g.lid can be overwritten before the URL redirects, and then we no longer know the league ID
@@ -2156,118 +2223,41 @@ console.log(randomizeRosters);*/
  * @return {Promise} Resolve to all the exported league data.
  */
 async function exportLeague(storesFull: string[]) {
-    // Always flush before export, so export is current!
-	console.log("got here");
+    // Always flush before export, so export is current.
     await idb.cache.flush();
-
-    const exportedLeague = {};
-
-
-
-
-    // Row from leagueStore in meta db.
-    // phaseText is needed if a phase is set in gameAttributes.
-    // name is only used for the file name of the exported roster file.
-	//console.log("got here");
-    exportedLeague.meta = {phaseText: local.phaseText, name: g.leagueName};
-//	console.log(stores);
-	let stores = [];
-	stores = storesFull.filter(e => e !== 'playerChampData'); // will remove 'playerChampData'
-
-	//	console.log("got here");
-    await Promise.all(stores.map(async (store) => {
+    const exportedLeague = {meta: {phaseText: local.phaseText, name: g.leagueName}};
+    const stores = storesFull.filter(e => e !== 'playerChampData');
+    await Promise.all(stores.map(async store => {
         exportedLeague[store] = await idb.league[store].getAll();
     }));
 
-	//console.log(storesFull);
-
-	  if (storesFull.includes("gameAttributes")) {
-			//console.log("got here");
-		//	console.log(exportedLeague);
-
-			for (let i = 0; i < exportedLeague.gameAttributes.length; i++) {
-			//	console.log(exportedLeague.gameAttributes[i]);
-			}
-	  }
-
-	//console.log("got here");
-    if (stores.includes('schedule')) {
-		for (let i = 0; i < exportedLeague.schedule.length; i++) {
-		//	console.log(exportedLeague.schedule[i]);
-		}
-	}
-		//console.log("got here");
-    // Move playerStats to players object, similar to old DB structure. Makes editing JSON output nicer.
-    if (stores.includes('playerStats')) {
-        for (let i = 0; i < exportedLeague.playerStats.length; i++) {
-            const pid = exportedLeague.playerStats[i].pid;
-            for (let j = 0; j < exportedLeague.players.length; j++) {
-                if (exportedLeague.players[j].pid === pid) {
-                    if (!exportedLeague.players[j].hasOwnProperty("stats")) {
-                        exportedLeague.players[j].stats = [];
-                    }
-                    exportedLeague.players[j].stats.push(exportedLeague.playerStats[i]);
-                    break;
-                }
-            }
+    // Preserve the exported legacy JSON shape, but group rows in linear time.
+    // Only attach rows with an existing owner, as in the original exporter.
+    const attach = (owners, records, key, field) => {
+        const byId = new Map(owners.map(owner => [owner[key], owner]));
+        for (const record of records) {
+            const owner = byId.get(record[key]);
+            if (!owner) continue;
+            if (!Object.prototype.hasOwnProperty.call(owner, field)) owner[field] = [];
+            owner[field].push(record);
         }
-
+    };
+    if (stores.includes('playerStats')) {
+        attach(exportedLeague.players, exportedLeague.playerStats, 'pid', 'stats');
         delete exportedLeague.playerStats;
     }
-
-	//playerChampData
-	//if (g.gameType == 7) {
-	if (storesFull.includes('playerChampData')) {
-		if (stores.includes('players')) {
-			console.log(exportedLeague.players.length);
-
-			for (let j = 0; j < exportedLeague.players.length; j++) {
-				delete exportedLeague.players[j].championsRnk;
-				delete exportedLeague.players[j].champions;
-				/*if (j<10) {
-					console.log(exportedLeague.players[j]);
-				}*/
-			}
-		}
-	} else {
-		if (stores.includes('players')) {
-		//	console.log(exportedLeague.players[0].championsRnk);
-		//	console.log(exportedLeague.players[0].champions);
-		}
-	}
-
-	console.log(exportedLeague);
+    if (storesFull.includes('playerChampData') && stores.includes('players')) {
+        for (const player of exportedLeague.players) {
+            delete player.championsRnk;
+            delete player.champions;
+        }
+    }
     if (stores.includes('teams')) {
-        for (let i = 0; i < exportedLeague.teamSeasons.length; i++) {
-            const tid = exportedLeague.teamSeasons[i].tid;
-            for (let j = 0; j < exportedLeague.teams.length; j++) {
-                if (exportedLeague.teams[j].tid === tid) {
-                    if (!exportedLeague.teams[j].hasOwnProperty("seasons")) {
-                        exportedLeague.teams[j].seasons = [];
-                    }
-                    exportedLeague.teams[j].seasons.push(exportedLeague.teamSeasons[i]);
-                    break;
-                }
-            }
-        }
-
-        for (let i = 0; i < exportedLeague.teamStats.length; i++) {
-            const tid = exportedLeague.teamStats[i].tid;
-            for (let j = 0; j < exportedLeague.teams.length; j++) {
-                if (exportedLeague.teams[j].tid === tid) {
-                    if (!exportedLeague.teams[j].hasOwnProperty("stats")) {
-                        exportedLeague.teams[j].stats = [];
-                    }
-                    exportedLeague.teams[j].stats.push(exportedLeague.teamStats[i]);
-                    break;
-                }
-            }
-        }
-
+        attach(exportedLeague.teams, exportedLeague.teamSeasons, 'tid', 'seasons');
+        attach(exportedLeague.teams, exportedLeague.teamStats, 'tid', 'stats');
         delete exportedLeague.teamSeasons;
         delete exportedLeague.teamStats;
     }
-console.log(exportedLeague);
     return exportedLeague;
 }
 
@@ -2286,25 +2276,16 @@ async function updateMetaNameRegion(name: string, region: string) {
 async function loadGameAttributes() {
     const gameAttributes = await idb.cache.gameAttributes.getAll();
 
-    for (let i = 0; i < gameAttributes.length; i++) {
-        g[gameAttributes[i].key] = gameAttributes[i].value;
+    // Reset defaults on every league switch, not just the first worker session.
+    // Missing mutable attributes must never inherit another career's data.
+    const keys=new Set(gameAttributes.map(a=>a.key));
+    for(const key of helpers.keys(defaultGameAttributes)){
+        if(!keys.has(key))g[key]=helpers.deepCopy(defaultGameAttributes[key]);
     }
-
-    // Shouldn't be necessary, but some upgrades fail http://www.reddit.com/r/BasketballGM/comments/2zwg24/cant_see_any_rosters_on_any_teams_in_any_of_my/cpn0j6w
-    if (g.userTids === undefined) { g.userTids = [g.userTid]; }
-
-    // League-specific config must not leak from a previously opened league.
-    if(!gameAttributes.some(a=>a.key==='studioProject'))g.studioProject=null;
-    if(!gameAttributes.some(a=>a.key==='studioEngineStatus'))g.studioEngineStatus=null;
+    for(const a of gameAttributes)g[a.key]=a.value;
+    if(!keys.has('userTids')||!Array.isArray(g.userTids)||!g.userTids.length)g.userTids=[g.userTid];
+    if(!keys.has('studioEngineStatus'))g.studioEngineStatus=null;
     requestedEngineVersion(g.studioProject);
-    // Set defaults to avoid IndexedDB upgrade
-    helpers.keys(defaultGameAttributes).forEach(key => {
-        if (g[key] === undefined) {
-            g[key] = defaultGameAttributes[key];
-        }
-    });
-
-    if(!gameAttributes.some(a=>a.key==='studioRegionalPolicyEras'))g.studioRegionalPolicyEras=[];
     g.clubPresentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
     // Rebuild presentation cache from authoritative club records, including older careers.
     g.teamImgURLsCache=Logo.cache(await idb.cache.teams.getAll());

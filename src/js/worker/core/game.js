@@ -1,10 +1,18 @@
+import {sampleFinance} from './sustainableFinance.mjs';
+import Health from '../../common/playerHealth.cjs';
+import {applyMatchdayHealth} from './playerHealth.mjs';
+import {nextRegularPhase} from './modularLifecycle.mjs';
 // @flow
 
 import {reputationScore,commercialRevenue,attendanceWithReputation} from '../../common/competitiveEconomy.mjs';
 import * as studioCup from './studioCup.mjs';
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
+import {advanceModularWorldCup} from './representativeMatches.mjs';
 import Studio from '../../../editor/engine.js';
 import Abilities from '../../common/esportsAttributes.cjs';
+import Playstyle from '../../common/playerPlaystyle.cjs';
 import Development from '../../common/developmentSlots.cjs';
+import Provenance from '../../common/developmentProvenance.cjs';
 import {createTarget,targetReached} from './simulationTarget.mjs';
 import {createFastPool} from './fastSim.mjs';
 import {makeJob, runSimulationBatch} from './simBatch.mjs';
@@ -221,6 +229,9 @@ async function writeTeamStats(results: GameResults) {
 			}
         }
 
+        // Annual V3 plans are booked once, independent of split/map count. Existing midseason saves keep legacy accounting.
+        if(teamSeason.studioFinance?.version===1){salaryPaid=0;scoutingPaid=0;coachingPaid=0;healthPaid=0;facilitiesPaid=0;merchRevenue=0;sponsorRevenue=0;localTvRevenue=0;nationalTvRevenue=0;}
+        else if(g.studioProject?.matchEngineVersion===3&&g.phase!==g.PHASE.PLAYOFFS&&g.phase!==g.PHASE.MSI)healthPaid=(t.budget.health?.amount||0)/numGames;
         // Reputation boosts each club's own existing commercial revenue, within existing caps.
         const commercial = commercialRevenue(sponsorRevenue,merchRevenue,reputation);
         sponsorRevenue = commercial.sponsor;
@@ -305,9 +316,9 @@ async function writeTeamStats(results: GameResults) {
             }
         }
 
-        const revenue = merchRevenue + sponsorRevenue ;
+        const revenue = merchRevenue + sponsorRevenue + nationalTvRevenue + localTvRevenue + ticketRevenue;
 //        const expenses = salaryPaid + scoutingPaid + coachingPaid + healthPaid + facilitiesPaid;
-        const expenses = salaryPaid + scoutingPaid + coachingPaid + facilitiesPaid;
+        const expenses = salaryPaid + scoutingPaid + coachingPaid + healthPaid + facilitiesPaid;
         teamSeason.cash += revenue - expenses;
         if (t1 === 0) {
             // Only home team gets attendance...
@@ -421,7 +432,7 @@ async function writeTeamStats(results: GameResults) {
 
         if (won && g.phase !== g.PHASE.PLAYOFFS  && g.phase !== g.PHASE.MSI) {
             teamSeason.won += 1;
-			if (g.seasonSplit == "Spring") {
+			if(g.seasonSplit==="Winter"){teamSeason.wonWinter=(teamSeason.wonWinter||0)+1;} else if (g.seasonSplit == "Spring") {
 				teamSeason.wonSpring += 1;
 			} else {
 				teamSeason.wonSummer += 1;
@@ -449,7 +460,7 @@ async function writeTeamStats(results: GameResults) {
             }
         } else if (g.phase !== g.PHASE.PLAYOFFS  && g.phase !== g.PHASE.MSI) {
             teamSeason.lost += 1;
-			if (g.seasonSplit == "Spring") {
+			if(g.seasonSplit==="Winter"){teamSeason.lostWinter=(teamSeason.lostWinter||0)+1;} else if (g.seasonSplit == "Spring") {
 				teamSeason.lostSpring += 1;
 			} else {
 				teamSeason.lostSummer += 1;
@@ -682,7 +693,7 @@ async function writePlayerStats(results: GameResults, conditions: Conditions) {
                 // Some chance of a loss of athleticism from serious injuries
                 // 100 game injury: 67% chance of losing between 0 and 10 of spd, jmp, endu
                 // 50 game injury: 33% chance of losing between 0 and 5 of spd, jmp, endu
-                if (p2.injury.gamesRemaining > 25 && Math.random() < p2.injury.gamesRemaining / 150) {
+                if (g.studioProject?.matchEngineVersion!==3&&p2.injury.gamesRemaining > 25 && Math.random() < p2.injury.gamesRemaining / 150) {
                     biggestRatingsLoss = Math.round(p2.injury.gamesRemaining / 10);
                     if (biggestRatingsLoss > 10) {
                         biggestRatingsLoss = 10;
@@ -1190,8 +1201,9 @@ async function loadTeams(schedule) {
             if (!rating) throw Error(`Missing ratings for player ${source.pid}`);
             t.player.push({id: source.pid, name: `${source.firstName} '${source.userID}' ${source.lastName}`, userID: source.userID,
                 pos: rating.pos || source.pos, posPlayed: source.posPlayed, ovr: rating.ovr,
-                ...(g.studioProject?.matchEngineVersion===3?{gameplayAttributes:Abilities.read(rating,rating.pos||source.pos)}:rating.gameplayAttributes?{gameplayAttributes:rating.gameplayAttributes}:{}),
+                ...(g.studioProject?.matchEngineVersion===3?{gameplayAttributes:Abilities.read(rating,rating.pos||source.pos),...Playstyle.initialize(rating,rating.pos||source.pos)}:rating.gameplayAttributes?{gameplayAttributes:rating.gameplayAttributes}:{}),
                 champions: source.championAverage != null && source.championAverage !== '' && Number.isFinite(Number(source.championAverage)) && source.championAverage >= 0 ? [] : (source.champions || []).filter(Boolean).map(({name,skill})=>({name,skill})), championAverage: source.championAverage, skills: rating.skills || [],
+                studioHealth:g.studioProject?.matchEngineVersion===3?source.studioHealth:undefined,
                 injury: source.injury || {type: 'Healthy', gamesRemaining: 0}, injured: !!source.injury && source.injury.type !== 'Healthy',
                 stat: {gs: 0, min: 0, fg: 0, fga: 0,fgp:0, fgAtRim: 0, fgaAtRim: 0, fgpAtRim: 0, fgLowPost: 0, fgaLowPost: 0, fgMidRange: 0, fgaMidRange: 0, tp: 0, tpa: 0, ft: 0, fta: 0, orb: 0, drb: 0,trb: 0, ast: 0, tov: 0, stl: 0, blk: 0, pf: 0, pts: 0, courtTime: 0, benchTime: 0, energy: 1,oppJM:0,oppInh:0,oppTw:0,champPicked:"",cpid:"",scTwr:0,scKills:0,
 				grExpTwr:0,
@@ -1258,9 +1270,11 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 				//	console.log(g.phase+" "+g.seasonSplit);
 			//	console.log(g.phase);
 		const twoSplits=g.studioProject?.yearDriven?g.bothSplits:g.gameType>=6;
-        if ((g.phase < g.PHASE.PLAYOFFS && !twoSplits) ||
+        const modularNext=nextRegularPhase(g);
+        if(modularNext!==null){if(!(await season.getSchedule()).length)await phase.newPhase(modularNext,conditions,gidPlayByPlay!==undefined);}
+        else if (!g.studioProject?.modularOnly&&((g.phase < g.PHASE.PLAYOFFS && !twoSplits) ||
 		(g.phase < g.PHASE.MSI && twoSplits && g.seasonSplit == "Spring") ||
-		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && twoSplits && g.seasonSplit == "Summer")) {
+		(g.phase > g.PHASE.MIDSEASON && g.phase < g.PHASE.PLAYOFFS && twoSplits && g.seasonSplit == "Summer"))) {
             const schedule = await season.getSchedule();
 			//console.log(schedule.length);
 			//console.log(schedule);
@@ -1299,11 +1313,23 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 //console.log("got here");
     // Saves a vector of results objects for a day, as is output from cbSimGames
     const cbSaveResults = async results => {
+        const updateHealth=()=>applyMatchdayHealth(g,idb.cache,results,{sort:tid=>team.rosterAutoSort(tid),notice:c=>logEvent({type:c.event,text:'<a href="'+helpers.leagueUrl(['player',c.pid])+'">'+String(c.name).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]))+'</a> '+(c.event==='injured'?'is managing '+c.injury.type+' ('+c.injury.gamesRemaining+' club games).':'has recovered.'),showNotification:g.userTids.includes(c.tid),pids:[c.pid],tids:[c.tid]},conditions)});
+        const savedSeason=g.season;
+        const verifySaved=async()=>{
+            if(!results.length)return;
+            const engineVersion=results[0].matchFlow?.engineVersion??1;
+            const old=g.studioEngineStatus;
+            if(old?.buildId!==BUILD_ID||old?.engineVersion!==engineVersion||old?.season!==savedSeason){
+                await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:savedSeason,verifiedGid:results[0].gid}});
+            }
+        };
         const startingPhase = g.phase;
         const playoffs = g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI;
         if (playoffs && g.studioTournament && studioCup.active(g)) {
             const notices = studioCup.managedResultNotices(g,results,parts=>helpers.leagueUrl(parts));
-            const over = await studioCup.saveDay(g,idb,season,league,results,true);
+            if(g.studioProject?.matchEngineVersion===3)await sampleFinance(g,idb,team,results);
+            const over = await studioCup.saveDay(g,idb,season,league,results,true,updateHealth);
+            await verifySaved();
             for (const notice of notices) logEvent(notice, conditions);
             if (over) await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
             else { await updatePhase(); await toUI(['realtimeUpdate', ['gameSim']]); }
@@ -1348,6 +1374,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
             return result.gid;
         }));
 
+        if(g.studioProject?.matchEngineVersion===3)await sampleFinance(g,idb,team,results);
         // Count training only after regular games have been written. No fabricated player stats.
         if(!playoffs&&g.studioProject?.matchEngineVersion===3){
             const sides=new Map();
@@ -1359,10 +1386,15 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 const club=await idb.cache.teams.get(tid);
                 const roster=Development.order(await idb.cache.players.indexGetAll('playersByTid',tid));
                 const slots=Development.capacity(club?.budget?.coaching?.amount,g.maxRosterSize);
+                const trainingPlan=Health.choosePlan(club,roster,(g.userTids||[g.userTid]).includes(tid));
                 for(const [index,p] of roster.entries()){
                     for(const starters of appearances){
                         const assigned=Development.slot(index,slots);
-                        Development.record(p,g.season,starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve');
+                        const kind=starters.has(p.pid)?'starter':assigned==='development'?'development':'reserve';
+                        const credit=Health.plans[trainingPlan].credit;
+                        Development.record(p,g.season,kind,credit);
+                        const tier=(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1;
+                        Provenance.record(p,g.season,kind,credit,club,tier);
                     }
                     await idb.cache.players.put(p);
                 }
@@ -1388,16 +1420,18 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         promises.push(finances.updateRanks(["expenses", "revenues"]));
 
         // Injury countdown - This must be after games are saved, of there is a race condition involving new injury assignment in writeStats
+        await updateHealth();
         const players = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
         for (const p of players) {
             let changed = false;
             if (!p.injury) continue;
-            if (p.injury.gamesRemaining > 0) {
+            const legacyHealth=g.studioProject?.matchEngineVersion!==3||p.tid===PLAYER.FREE_AGENT;
+            if (legacyHealth&&p.injury.gamesRemaining > 0) {
                 p.injury.gamesRemaining -= 1;
                 changed = true;
             }
             // Is it already over?
-            if (p.injury.type !== "Healthy" && p.injury.gamesRemaining <= 0) {
+            if (legacyHealth&&p.injury.type !== "Healthy" && p.injury.gamesRemaining <= 0) {
                 p.injury = {type: "Healthy", gamesRemaining: 0};
                 changed = true;
 
@@ -1425,6 +1459,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         }
 
         await Promise.all(promises);
+        await verifySaved();
 
         // Legacy basketball PER/EWA calculator has its calculation disabled and
         // never writes any stats in MOBA. Avoid scanning every player and team.
@@ -1491,9 +1526,6 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         const saveStart = performance.now();
         await updateStatus(`Saving ${results.length} matches...`);
         await cbSaveResults(results);
-        if(results.length&&(g.studioEngineStatus?.buildId!==BUILD_ID||g.studioEngineStatus?.engineVersion!==engineVersion||g.studioEngineStatus?.season!==g.season)){
-            await league.setGameAttributes({studioEngineStatus:{buildId:BUILD_ID,engineVersion,season:g.season,verifiedGid:results[0].gid}});
-        }
         // Both native and Studio matches are persisted before opening the broadcast.
         if(gidPlayByPlay!==undefined&&g.lid===lidAtStart){
             const watched=results.find(r=>r.gid===gidPlayByPlay);
@@ -1506,6 +1538,16 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
         }
         recordBatch({matches:results.length,mode:batch.mode,preflight:preflightMs,setup:setupMs,engine:simMs,save:performance.now()-saveStart});
         console.info(`[Reborn performance] ${results.length} matches | roster/AI ${Math.round(preflightMs)} ms | setup ${Math.round(setupMs)} ms | matches ${Math.round(simMs)} ms (${batch.mode}, ${batch.workers} workers) | results/UI ${Math.round(performance.now() - saveStart)} ms`);
+    };
+    const playWorldCupDay=async()=>{
+        if(gidPlayByPlay!==undefined){logEvent({type:'error',text:'Representative match results are available in the competition workspace; live club match view is unavailable.',saveToDb:false},conditions);return cbNoGames();}
+        if((await season.getSchedule()).length)throw Error('Club fixtures overlap the representative competition');
+        await updateStatus('Playing Nations World Cup...');
+        const next=await advanceModularWorldCup(g,idb,league,draft);
+        if(next.state.finished)await phase.newPhase(g.PHASE.MIDSEASON,conditions,false);
+        else {await updatePhase();await toUI(['realtimeUpdate',['gameSim']]);}
+        if(numDays-1<=0||g.phase!==phaseAtStart||(target&&await targetReached(g,idb,target)))return cbNoGames();
+        return play(numDays-1,conditions,false,undefined,target);
     };
     const cbPlayGames = async (preflightMs) => {
         if (target && await targetReached(g,idb,target)) return cbNoGames();
@@ -1529,6 +1571,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 			}
         }
 		//	console.log("got here");
+        if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
         let schedule = await season.getSchedule(true);
         if ((g.phase === g.PHASE.PLAYOFFS || g.phase === g.PHASE.MSI) && g.studioTournament && studioCup.active(g)) {
             const cup = studioCup.active(g);
@@ -1536,6 +1579,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 if (schedule.length) throw Error('Completed Studio cup has unexpected scheduled games');
                 const over = await studioCup.scheduleDay(g,idb,season,league);
                 if (over) { await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, false); return cbNoGames(); }
+                if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
                 schedule = await season.getSchedule(true);
             }
             if (schedule.length && studioCup.active(g)) studioCup.Live.verifySchedule(studioCup.active(g),schedule,g.studioTournamentPeers);
@@ -1570,6 +1614,7 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
                 await phase.newPhase(g.phase === g.PHASE.MSI ? g.PHASE.MIDSEASON : g.PHASE.BEFORE_DRAFT, conditions, gidPlayByPlay !== undefined);
                 return cbNoGames();
             }
+            if(RepresentativeEvents.activeModular(g))return playWorldCupDay();
             schedule = await season.getSchedule(true);
             if (g.studioTournament && studioCup.active(g)) await updatePhase();
             if (schedule.length === 0) throw Error('Playoff scheduler returned no games without completing the tournament');
@@ -1619,8 +1664,8 @@ async function play(numDays: number, conditions: Conditions, start?: boolean = t
 								//console.log("got here");
                         await freeAgents.autoSign();
 							//	console.log("got here");
-                        // Fast mode: at most one AI trade pass, roughly every four batches.
-                        if (g.aiTrades && Math.random() < .25) {
+                        // V3 preserves lineup continuity during active competition; older engines retain their cadence.
+                        if (g.aiTrades && Math.random() < (g.studioProject?.matchEngineVersion===3?.015:.25)) {
                             await trade.betweenAiTeams();
                             await team.checkRosterSizes();
                         }

@@ -1,9 +1,17 @@
+import RepresentativeHonors from '../../common/representativeHonors.cjs';
+import RepresentativeEvents from '../../common/representativeEvents.cjs';
+import {startRepresentative,advanceRepresentative} from '../core/representativeMatches.mjs';
+import {startCoachSeason} from '../core/headCoachCareer.mjs';
 // @flow
 import Abilities from '../../common/esportsAttributes.cjs';
+import {moveAssignment} from '../core/academy.mjs';
+import Academy from '../../common/academyAffiliations.cjs';
+import {logEvent} from '../util';
 import ClubPresentation from '../../common/clubPresentation.cjs';
 import OrganizationEdits from '../../common/organizationEdits.cjs';
 import Logo from '../../common/clubLogoUrl.cjs';
 import Identity from '../../../editor/identity.js';
+import Health from '../../common/playerHealth.cjs';
 import Coaching from '../../common/coachingPlan.cjs';
 
 import _ from 'underscore';
@@ -18,6 +26,16 @@ import type {Conditions, Env, GameAttributes, GetOutput, Local, LockName, Player
 
 const acceptContractNegotiation = async (pid: number, amount: number, exp: number): Promise<?string> => {
     return contractNegotiation.accept(pid, amount, exp);
+};
+
+const submitContractOffer = async (pid, approach, years) => contractNegotiation.submitOffer(pid,approach,years);
+
+let academyBusy=false;
+const assignAcademyPlayer = async (fromTid,toTid,pid,swapPid) => {
+    if(academyBusy)throw Error('An academy assignment is already in progress');
+    academyBusy=true;
+    try{return await moveAssignment({g,idb,team,player,helpers,lock,logEvent},fromTid,toTid,pid,swapPid);}
+    finally{academyBusy=false;}
 };
 
 const autoSortRoster = async () => {
@@ -102,6 +120,7 @@ const deleteOldData = async (options: {
     playerStatsUnnotable: boolean,
     playerStats: boolean,
 }) => {
+    const representativeNotable=options.retiredPlayersUnnotable||options.playerStatsUnnotable?RepresentativeHonors.notablePlayerIds(g.studioRepresentativeEvents):new Set();
     await idb.league.tx(["games", "teams", "teamSeasons", "teamStats", "players", "playerStats"], "readwrite", (tx) => {
         if (options.boxScores) {
             tx.games.clear();
@@ -139,7 +158,7 @@ const deleteOldData = async (options: {
             const toDelete = [];
 
             tx.players.index('tid').iterate(PLAYER.RETIRED, (p) => {
-                if (!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
+                if (!representativeNotable.has(p.pid)&&!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
                     toDelete.push(p.pid);
                     tx.players.delete(p.pid);
                 }
@@ -165,7 +184,7 @@ const deleteOldData = async (options: {
             const toDelete = [];
 
             tx.players.iterate((p) => {
-                if (!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
+                if (!representativeNotable.has(p.pid)&&!Live.preservePlayer(p,g.studioCareerLedger,g.userTid,g.userTids||[])) {
                     p.ratings = [p.ratings[p.ratings.length - 1]];
                     toDelete.push(p.pid);
                 }
@@ -697,21 +716,17 @@ const getLocal = async (name: $Keys<Local>): any => {
     return local[name];
 };
 
-const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string) => {
+const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: string, options?: any) => {
     const augmentOffers = async (offers) => {
         if (offers.length === 0) {
             return [];
         }
 
-        const teams = await idb.getCopies.teamsPlus({
-            attrs: ["abbrev", "region", "name", "strategy"],
-            seasonAttrs: ["won", "lost"],
-            season: g.season,
-        });
-
         // Take the pids and dpids in each offer and get the info needed to display the offer
         return Promise.all(offers.map(async (offer, i) => {
             const tid = offers[i].tid;
+            const club=await idb.getCopy.teamsPlus({tid,attrs:['abbrev','region','name','strategy'],seasonAttrs:['won','lost'],season:g.season});
+            if(!club)throw Error('An organization in the offer list is no longer available. Search again.');
 
             let players = await idb.cache.players.indexGetAll('playersByTid', tid);
             players = players.filter(p => offers[i].pids.includes(p.pid));
@@ -736,17 +751,18 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
 
             return {
                 tid,
-                abbrev: teams[tid].abbrev,
-                region: teams[tid].region,
-                name: teams[tid].name,
-                strategy: teams[tid].strategy,
-                won: teams[tid].seasonAttrs.won,
-                lost: teams[tid].seasonAttrs.lost,
+                abbrev: club.abbrev,
+                region: club.region,
+                name: club.name,
+                strategy: club.strategy,
+                won: club.seasonAttrs?.won??0,
+                lost: club.seasonAttrs?.lost??0,
                 pids: offers[i].pids,
                 dpids: offers[i].dpids,
                 warning: offers[i].warning,
                 cash: offers[i].cash,
                 userCash: offers[i].userCash,
+                score: offers[i].score,
                 payroll,
                 picks,
                 players: players.map(p=>({...p,name:p.userID||p.name})),
@@ -754,12 +770,13 @@ const getTradingBlockOffers = async (pids: number[], dpids: number[], role?: str
         }));
     };
 
-    const offers = await trade.marketOffers(pids, dpids, role);
-
-    return augmentOffers(offers);
+    const result = await trade.marketOffers(pids, dpids, role, options);
+    if(Array.isArray(result))return augmentOffers(result);
+    return {...result,offers:await augmentOffers(result.offers)};
 };
 
 const handleUploadedDraftClass = async (uploadedFile: any, seasonOffset: 0 | 1 | 2) => {
+    if(g.studioProject?.matchEngineVersion===3)throw Error('Annual class replacement is unavailable in the open talent pipeline. Use roster imports for custom prospects.');
     // What tid to replace?
     let draftClassTid;
 	
@@ -1106,11 +1123,15 @@ const startFantasyDraft = async (position: number | 'random', conditions: Condit
 };
 
 const switchTeam = async (tid: number) => {
+    const selected=await idb.cache.teams.get(tid);
+    if(!selected)throw Error('Unknown team');
+    if(selected.parentTid!=null)throw Error('Manage the parent organization instead of accepting an academy job');
     await updateStatus('Idle');
     updatePlayMenu();
 
     await league.setGameAttributes({
         gameOver: false,
+        studioBoard: null,
         userTid: tid,
         userTids: [tid],
         ownerMood: {
@@ -1151,7 +1172,43 @@ const updateTeamCoachSelections = async (changes) => {
     if(!t)throw Error('Organization not found.');
     return Coaching.persist({g,lock,teams:idb.cache.teams},tid,{enabled:t.studioCoachEnabled===true,coach:Coaching.legacyCoach(changes)});
 };
+const enableCoachCareers=async()=>{
+    if(g.studioProject?.matchEngineVersion!==3)throw Error('Coach careers require the V3 match engine.');
+    if(g.gameOver||lock.get('gameSim')||lock.get('newPhase'))throw Error('Pause simulation before enabling coach careers.');
+    if(g.studioCoachCareerEnabled===true&&g.studioCoachCareer?.version===1&&g.studioCoachCareer.coaches?.length)return true;
+    const previous=g.studioCoachCareerEnabled;
+    lock.set('newPhase',true);
+    try{
+        await league.setGameAttributes({studioCoachCareerEnabled:true});
+        await startCoachSeason(g,idb,league,PLAYER.RETIRED,{partial:true});
+        return true;
+    }catch(e){await league.setGameAttributes({studioCoachCareerEnabled:previous===true});throw e;}
+    finally{lock.set('newPhase',false);}
+};
+const representativeAction=async({action,mode,count,id,regions}={})=>{
+    if(g.studioProject?.matchEngineVersion!==3)throw Error('Representative exhibitions require the V3 match engine.');
+    if(g.gameOver||lock.get('gameSim')||lock.get('newPhase')||local.autoPlaySeasons>0)throw Error('Pause simulation and autoplay first.');
+    const lid=g.lid,cache=idb.cache;
+    lock.set('newPhase',true);
+    try{
+        const entries=Array.isArray(g.studioRepresentativeEvents)?g.studioRepresentativeEvents:[];
+        let next,event;
+        if(action==='start'){
+            if(!['national','regional','relay','relay2017','allstar2013'].includes(mode))throw Error('Invalid representative mode.');
+            if(entries.some(e=>!e.state.finished))throw Error('Finish the current representative exhibition first.');
+            if(entries.some(e=>e.id===mode+'-'+g.season))throw Error('This edition already exists.');
+            event=await startRepresentative(g,idb,mode,count,regions);next=entries.concat(event);
+        }else if(action==='advance'){
+            const current=entries.find(e=>e.id===id);if(!current||current.state.finished||current.scheduled)throw Error('Use normal season advancement for scheduled representative competitions.');
+            event=await advanceRepresentative(current,draft);next=entries.map(e=>e.id===id?event:e);
+        }else throw Error('Invalid representative action.');
+        if(g.lid!==lid||idb.cache!==cache)throw Error('League changed during representative simulation.');
+        await league.setGameAttributes({studioRepresentativeEvents:next});await cache.flush();
+        return RepresentativeEvents.publicView(event);
+    }finally{if(g.lid===lid&&idb.cache===cache)lock.set('newPhase',false);}
+};
 const saveTeamCoachPlan = async ({tid,plan}) => Coaching.persist({g,lock,teams:idb.cache.teams},tid,plan);
+const saveTeamTrainingPlan=async ({tid,plan})=>{Coaching.checkAccess(g,lock,tid);if(g.studioProject?.matchEngineVersion!==3||!Object.hasOwn(Health.plans,plan))throw Error('Invalid training plan.');const club=await idb.cache.teams.get(tid);Coaching.checkAccess(g,lock,tid);if(!club||club.tid!==tid)throw Error('Organization not found.');await idb.cache.teams.put({...club,studioTrainingPlan:plan});return plan;};
 
 const updateGameAttributes = async (gameAttributes: GameAttributes) => {
     if(Object.hasOwn(gameAttributes,'studioRegionalPolicyEras')){
@@ -1164,11 +1221,13 @@ const updateGameAttributes = async (gameAttributes: GameAttributes) => {
         const max=key==='importRestriction'?5:50;
         if(!Number.isInteger(gameAttributes[key])||gameAttributes[key]<0||gameAttributes[key]>max)throw Error('Use a whole number from 0 to '+max+' for '+key+'.');
     }
-    if (Object.prototype.hasOwnProperty.call(gameAttributes,'clubPresentation')) gameAttributes.clubPresentation=ClubPresentation.normalize(gameAttributes.clubPresentation,g.numTeams);
+    if (Object.prototype.hasOwnProperty.call(gameAttributes,'clubPresentation')) gameAttributes.clubPresentation=Academy.inheritColors(ClubPresentation.normalize(gameAttributes.clubPresentation,g.numTeams),await idb.cache.teams.getAll());
     await league.setGameAttributes(gameAttributes);
 };
 
 const updateMultiTeamMode = async (gameAttributes: {userTids: number[], userTid?: number}) => {
+    const clubs=await idb.cache.teams.getAll(),byTid=Academy.index(clubs);
+    if(gameAttributes.userTids.some(tid=>byTid.get(tid)?.parentTid!=null)||byTid.get(gameAttributes.userTid)?.parentTid!=null)throw Error('Select parent organizations, not academy squads.');
     await league.setGameAttributes(gameAttributes);
 
     if (gameAttributes.userTids.length === 1) {
@@ -1200,10 +1259,15 @@ const updatePlayingTime = async (pid: number, ptModifier: number) => {
 const saveOrganizationEdits = async (edits) => {
     const teams=await idb.cache.teams.getAll();
     const changes=OrganizationEdits.validate(edits,teams,g.godMode);
-    const presentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
+    let presentation=ClubPresentation.normalize(g.clubPresentation,g.numTeams);
     const pending=[];
+    const linked=teams.some(t=>t.parentTid!=null);
+    if(linked&&(lock.get('gameSim')||lock.get('newPhase')))throw Error('Stop simulation before changing organization identity.');
     for(const change of changes){
         const t=teams.find(row=>row.tid===change.tid);
+        const affiliated=t.parentTid!=null||teams.some(q=>q.parentTid===t.tid);
+        if(t.parentTid!=null&&(Object.hasOwn(change,'color')||Academy.identityFields.some(k=>Object.hasOwn(change.identity||{},k))))throw Error('Edit the parent organization to change shared branding or identity.');
+        if(affiliated&&Object.hasOwn(change.identity||{},'country')&&change.identity.country!==t.country)throw Error('Cannot change the competitive region of an affiliated organization.');
         let season=null;
         if(change.identity&&Object.hasOwn(change.identity,'pop')){
             const original=await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',`${t.tid},${g.season}`);
@@ -1213,8 +1277,11 @@ const saveOrganizationEdits = async (edits) => {
         if(Object.hasOwn(change,'color')){if(change.color===null)delete presentation.colors[t.tid];else presentation.colors[t.tid]=change.color;}
         if(change.identity){const {pop,...identity}=change.identity;pending.push({t:{...t,...identity},season});}
     }
-    for(const item of pending){await idb.cache.teams.put(item.t);if(item.season)await idb.cache.teamSeasons.put(item.season);}
-    const updated=teams.map(t=>pending.find(x=>x.t.tid===t.tid)?.t||t).sort((a,b)=>a.tid-b.tid);
+    const proposed=teams.map(t=>pending.find(x=>x.t.tid===t.tid)?.t||t).sort((a,b)=>a.tid-b.tid);
+    const updated=linked?Academy.inherit(proposed):proposed;
+    presentation=Academy.inheritColors(presentation,updated);
+    for(const item of pending){await idb.cache.teams.put(updated.find(t=>t.tid===item.t.tid));if(item.season)await idb.cache.teamSeasons.put(item.season);}
+    for(const t of updated.filter(t=>t.parentTid!=null&&!pending.some(x=>x.t.tid===t.tid))){const original=teams.find(q=>q.tid===t.tid);if(Academy.identityFields.some(k=>t[k]!==original[k])||t.strategy!==original.strategy)await idb.cache.teams.put(t);}
     if(pending.some(x=>x.t.tid===g.userTid)){const t=updated.find(x=>x.tid===g.userTid);await league.updateMetaNameRegion(t.name,t.region);}
     await league.setGameAttributes({clubPresentation:presentation,...(pending.length?{teamCountryCache:updated.map(t=>t.country),teamAbbrevsCache:updated.map(t=>t.abbrev),teamRegionsCache:updated.map(t=>t.region),teamNamesCache:updated.map(t=>t.name),teamImgURLsCache:Logo.cache(updated)}:{})});
 };
@@ -1508,6 +1575,9 @@ const upsertCustomizedTeam = async (
 ): Promise<number> => {
 
 
+    const existing=await idb.cache.teams.getAll();
+    if(teamCreate.parentTid!=null||existing.some(t=>t.tid===originalTid&&t.parentTid!=null||t.parentTid===originalTid&&originalTid!=null))throw Error('Use the organization editor for linked clubs; structural affiliation edits require a validated imported calendar.');
+
     // Save to database, adding pid if it doesn't already exist
 	//console.log(teamCreate);	
 	//console.log(teamCreate.tid);	
@@ -1663,7 +1733,7 @@ const upsertCustomizedPlayer = async (
 		let ovrDifference =  p.ratings[r].ovr - oldOVR;
 
 		for (let rating in p.ratings[r]) {
-			if (rating === "gameplayAttributes" || rating === "gameplayAttributeVersion" || rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
+			if (rating === "playerTendencies" || rating === "roleProficiency" || rating === "playerIdentityVersion" || rating === "gameplayAttributes" || rating === "gameplayAttributeVersion" || rating == "ovr" || rating == "pot" || rating == "pos" || rating == "pot"  || rating == "languages" || rating == "seasonSplit"  || rating == "region"  || rating == "season"  || rating == "skills"  || rating == "MMR"   || rating == "fuzz"   || rating == "rank" ) {
 			} else {
 				p.ratings[r][rating] +=  ovrDifference ;
 				p.ratings[r][rating] = helpers.bound(parseInt(p.ratings[r][rating], 10), 0, 100);
@@ -1951,6 +2021,8 @@ const updateTrade = async (teams: [{
 export default {
     actions,
     acceptContractNegotiation,
+    submitContractOffer,
+    assignAcademyPlayer,
     autoSortRoster,
     beforeViewLeague,
     beforeViewNonLeague,
@@ -1990,7 +2062,10 @@ export default {
     tradeCounterOffer,
     updateBudget,
 	updateTeamCoachSelections,
+    enableCoachCareers,
+    representativeAction,
     saveTeamCoachPlan,
+    saveTeamTrainingPlan,
     updateGameAttributes,
     updateMultiTeamMode,
     updatePlayerWatch,

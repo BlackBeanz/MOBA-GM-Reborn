@@ -1,6 +1,7 @@
 // @flow
 
 import _ from 'underscore';
+import EsportsAwards from '../../common/esportsAwards.cjs';
 import Studio from '../../../editor/engine.js';
 import Live from '../../../editor/live-tournament.js';
 import {drawGroups, pickEligible, uniqueRegionalSeeds, validateUniqueRound} from './tournamentDraw.mjs';
@@ -177,10 +178,11 @@ async function saveAwardsByPlayer(awardsByPlayer: any) {
 
     await Promise.all(pids.map(async (pid) => {
         const p = await idb.cache.players.get(pid);
-
+        if(!p)return;
+        p.awards=p.awards||[];
         for (let i = 0; i < awardsByPlayer.length; i++) {
             if (p.pid === awardsByPlayer[i].pid) {
-                p.awards.push({season: g.season, type: awardsByPlayer[i].type});
+                if(!p.awards.some(a=>a.season===g.season&&a.type===awardsByPlayer[i].type))p.awards.push({season: g.season, type: awardsByPlayer[i].type});
             }
         }
 
@@ -563,13 +565,14 @@ async function doAwards(conditions: Conditions) {
     // Get teams for won/loss record for awards, as well as finding the teams with the best records
     const teams = helpers.orderByWinp(await idb.getCopies.teamsPlus({
         attrs: ["tid", "abbrev", "region", "name", "cid"],
-        seasonAttrs: ["won", "lost", "winp", "playoffRoundsWon", "playoffRoundsWonWorlds"],
+        seasonAttrs: ["won", "lost", "winp", "playoffRoundsWon", "playoffRoundsWonWorlds","wonWinter","lostWinter","wonSpring","lostSpring","wonSummer","lostSummer"],
         stats: ["kda","fg","fga","fgp","pf","oppTw"],
         season: g.season,
     }));
 
 	//console.log(teams);
 
+    if(!teams.length)throw Error('Annual awards require at least one club season record');
     awards.bestRecord = {tid: teams[0].tid, abbrev: teams[0].abbrev, region: teams[0].region, name: teams[0].name, won: teams[0].seasonAttrs.won, lost: teams[0].seasonAttrs.lost};
     awards.bestRecordConfs = g.confs.map(c => {
         const t = teams.find(t2 => t2.cid === c.cid);
@@ -597,13 +600,20 @@ async function doAwards(conditions: Conditions) {
     let players: any = await idb.cache.players.indexGetAll('playersByTid', [PLAYER.FREE_AGENT, Infinity]);
 	//console.log(players);
 	//console.log(JSON.parse(JSON.stringify(players)));
+    const v3=g.studioProject?.matchEngineVersion===3;
+    const rawPlayers=players;
     players = await idb.getCopies.playersPlus(players, {
         attrs: ["pid", "name", "tid", "abbrev", "draft"],
         //stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa"],
-		ratings: ["ovr"],
-		stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa","fga","fg","fgp","kda"],
-        season: g.season,
+		ratings: ["ovr","pos"],
+		stats: ["gp", "gs", "min", "pts", "trb", "ast", "blk", "stl", "ewa","fga","fg","fgp","kda","tp"],
+        season: g.season,showNoStats:v3,showRookies:v3,
     });
+    if(v3){
+        const existing=new Map(players.map(p=>[p.pid,p]));
+        const combined=await Promise.all(rawPlayers.map(async p=>{const visible=existing.get(p.pid);if(!visible)return null;const rows=await idb.cache.playerStats.indexGetAll('playerStatsAllByPid',p.pid),total=EsportsAwards.seasonTotals(rows,g.season);if(!total||!Number.isInteger(total.tid))return null;return {...visible,tid:total.tid,abbrev:g.teamAbbrevsCache[total.tid]||visible.abbrev,stats:total.stats};}));
+        players=combined.filter(Boolean);
+    }
 	//console.log(JSON.parse(JSON.stringify(players)));
 	var numGames,inLCS;
 
@@ -615,16 +625,26 @@ async function doAwards(conditions: Conditions) {
 	}
 
     // League leaders - points, rebounds, assists, steals, blocks
+    // Division schedules can have different lengths. Use actual club season games,
+    // rather than the inherited ten-game minimum or league-wide schedule length.
+    const modular=Studio.replacesNative(g.studioProject,g.season,g.gameType,'Summer');
+    const byTid=new Map(teams.map(t=>[t.tid,t]));
+    players=players.filter(p=>Number.isFinite(p.stats?.gp)&&p.stats.gp>0);
+    const eligible=(p,fraction)=>{
+        if(!modular&&g.studioProject?.matchEngineVersion!==3)return p.stats.gp>=Math.ceil(numGames*fraction);
+        const club=byTid.get(p.tid),games=v3?EsportsAwards.clubGames(club):(club?.seasonAttrs?.won||0)+(club?.seasonAttrs?.lost||0);
+        return p.stats.gp>=Math.max(1,Math.ceil(games*fraction));
+    };
     const factor = (numGames*.8); // To handle changes in number of games and playing time
     const categories = [
         {name: "League Kills Leader", stat: "fg"},
-        {name: "League Assists Leader", stat: "fga"},
-        {name: "League CS Leader", stat: "stl"},
+        {name: "League Assists Leader", stat: "fgp"},
+        {name: "League CS Leader", stat: "tp"},
         //{name: "League CS Leader", stat: "stl", minValue: 125},
         {name: "League KDA Leader", stat: "kda"},
     ];
     for (const cat of categories) {
-        players.sort((a, b) => b.stats[cat.stat]/b.stats.gp - a.stats[cat.stat]/a.stats.gp);  // double check division
+        players.sort((a,b)=>{const value=p=>cat.stat==='kda'?EsportsAwards.kda(p):Number.isFinite(p.stats[cat.stat])?p.stats[cat.stat]:-Infinity;const x=value(a),y=value(b);return (y===x?0:y>x?1:-1)||b.stats.gp-a.stats.gp||a.pid-b.pid;}); // already per-game rates
         for (const p of players) {
 
 			if (g.gameType == 1) {
@@ -663,7 +683,7 @@ async function doAwards(conditions: Conditions) {
 				inLCS = true;
 			}
 
-            if (p.stats.gp >= factor && inLCS) {
+            if ((modular||g.studioProject?.matchEngineVersion===3?eligible(p,.8):p.stats.gp>=factor) && inLCS && EsportsAwards.valid(p) && (cat.stat==='kda'||Number.isFinite(p.stats[cat.stat]))) {
                 awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: cat.name});
                 break;
             }
@@ -673,7 +693,7 @@ async function doAwards(conditions: Conditions) {
     // Add team games won to players
     for (let i = 0; i < players.length; i++) {
         // Special handling for players who were cut mid-season
-        if (players[i].tid > 0) {
+        if (players[i].tid >= 0 && teams[players[i].tid]) {
             players[i].won = teams[players[i].tid].seasonAttrs.won;
         } else {
             players[i].won = 5;
@@ -683,7 +703,7 @@ async function doAwards(conditions: Conditions) {
     // Rookie of the Year
 
 	// not even in the game yet
-    const rookies = players.filter(p => {
+    const rookies = (v3?[]:players).filter(p => {
 		if (g.gameType == 1) {
 			if (p.tid >= 0) {
 				if (teams[p.tid].cid == 0) {
@@ -709,7 +729,7 @@ async function doAwards(conditions: Conditions) {
 
 
         // This doesn't factor in players who didn't start playing right after being drafted, because currently that doesn't really happen in the game.
-        return p.draft.year === g.season - 1;
+        return p.draft?.year === g.season - 1;
     }).sort((a, b) => b.stats.kda*b.stats.gp - a.stats.kda*a.stats.gp); // Same formula as MVP, but no wins because some years with bad rookie classes can have the wins term dominate EWA
     {
         const p = rookies[0];
@@ -735,7 +755,7 @@ async function doAwards(conditions: Conditions) {
 //	console.log(players);
 //	console.log(teams);
   // just make Korea MVP the league MVP? or not even have league MVP?
-     const mvp = players.filter(p => {
+     let mvp = players.filter(p => {
 		if (g.gameType == 1) {
 			if (p.tid >= 0) {
 				if (teams[p.tid].cid == 0) {
@@ -772,17 +792,35 @@ async function doAwards(conditions: Conditions) {
         // This doesn't factor in players who didn't start playing right after being drafted, because currently that doesn't really happen in the game.
         return true;
     }).filter(p => {
-      if (p.stats.gp > 10) {
+      if (g.studioProject?.matchEngineVersion===3?eligible(p,.6):modular?eligible(p,.6):p.stats.gp > 10) {
         return true;
       } else {
         return false;
       }
     }).sort((a, b) => (b.stats.kda) - (a.stats.kda)  );
+    const roleAware=g.studioProject?.matchEngineVersion===3&&mvp.some(p=>EsportsAwards.roles.includes(EsportsAwards.role(p)));
+    if(roleAware)mvp=EsportsAwards.rank(mvp.filter(p=>EsportsAwards.roles.includes(EsportsAwards.role(p))),teams);
+    if(roleAware){
+        awards.performanceVersion=2;
+        awards.performance=EsportsAwards.performanceSnapshot(mvp);
+        const previous=await idb.getCopy.awards({season:g.season-1});
+        const improved=previous?.performanceVersion===2?EsportsAwards.mostImproved(mvp,previous.performance):null;
+        const display=p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,pos:p.awardRole,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,awardScore:p.awardScore});
+        if(improved){awards.mip={...display(improved),gain:improved.gain,previousScore:improved.previousScore};awardsByPlayer.push({pid:improved.pid,tid:improved.tid,name:improved.name,type:'Most Improved Player'});}
+        const priorCompetition=new Set();
+        for(const e of g.studioCareerLedger||[])if(e.year<g.season)for(const p of e.players||[])if(p.games>0)priorCompetition.add(p.pid);
+        const candidates=mvp.filter(p=>!priorCompetition.has(p.pid)&&(!Number.isInteger(g.startingSeason)||p.draft?.year>=g.startingSeason));
+        const debut=await Promise.all(candidates.map(async p=>EsportsAwards.rookieEligible({history:await idb.getCopies.playerStats({pid:p.pid}),earlierCompetition:priorCompetition.has(p.pid),year:g.season,startingSeason:g.startingSeason,draftYear:p.draft?.year})?p:null));
+        const rookieRank=debut.filter(Boolean),winner=rookieRank[0];
+        if(winner){awards.roy=display(winner);awardsByPlayer.push({pid:winner.pid,tid:winner.tid,name:winner.name,type:'Rookie of the Year'});}
+        awards.allRookie=(EsportsAwards.roleTeams(rookieRank,1)[0]||[]).map(display);
+        for(const p of awards.allRookie)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:'All Rookie Team'});
+    }
     {
         let  p = mvp[0];
-        console.log(mvp);
+
         if (p) {
-            awards.mvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga};
+            awards.mvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga,...(roleAware?{pos:p.awardRole,awardScore:p.awardScore}:{})};
             awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Most Valuable Player"});
         }
 
@@ -791,7 +829,7 @@ async function doAwards(conditions: Conditions) {
 		//	console.log(i);
 			for (let j = 0; j < mvp.length; j++) {
 			//	console.log(j+" "+mvp[j].tid);
-				if (teams[mvp[j].tid].cid == i) {
+				if (byTid.get(mvp[j].tid)?.cid === g.confs[i].cid) {
 					p = mvp[j];
 					awards.regionMVP.push({pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga});
 					awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Regional - Most Valuable Player"});
@@ -817,7 +855,10 @@ async function doAwards(conditions: Conditions) {
     awards.allLeague = [{title: "First Team", players: []}];
     let type = "First Team All-League";
 	let p;
-    for (let i = 0; i < 15; i++) {
+    if(roleAware){
+        awards.allLeague=EsportsAwards.roleTeams(mvp).map((players,i)=>({title:['First Team','Second Team','Third Team'][i],players:players.map(p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,pos:p.awardRole,awardScore:p.awardScore}))}));
+        for(const group of awards.allLeague)for(const p of group.players)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:group.title+' All-League'});
+    }else for (let i = 0; i < Math.min(15,mvp.length); i++) {
 
         p = mvp[i];
         if (i === 5) {
@@ -833,7 +874,7 @@ async function doAwards(conditions: Conditions) {
     }
 
 	//if (g.gameType >= 5) {
-		awards.regionAllLeague = [{title: g.confs[0].name, players: []}];
+		awards.regionAllLeague = g.confs.length?[{title: g.confs[0].name, players: []}]:[];
 		type = "Regional - All-League";
 		for (let i = 0; i < g.confs.length; i++) {
 		//	console.log(i);
@@ -844,7 +885,7 @@ async function doAwards(conditions: Conditions) {
 			let count = 0;
 			for (let j = 0; j < mvp.length; j++) {
 				//console.log(mvp[j].tid);
-				if (teams[mvp[j].tid].cid == i) {
+				if (byTid.get(mvp[j].tid)?.cid === g.confs[i].cid) {
 					p = mvp[j];
 					_.last(awards.regionAllLeague).players.push({pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga});
 					awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: type});
@@ -859,12 +900,18 @@ async function doAwards(conditions: Conditions) {
 	//console.log(awards);
 	//console.log(awardsByPlayer);
 
+    if(roleAware){
+      awards.regionAllLeague=g.confs.map(c=>({title:c.name,players:(EsportsAwards.roleTeams(mvp.filter(p=>byTid.get(p.tid)?.cid===c.cid),1)[0]||[]).map(p=>({pid:p.pid,name:p.name,tid:p.tid,abbrev:p.abbrev,fg:p.stats.fg,fgp:p.stats.fgp,fga:p.stats.fga,pos:p.awardRole,awardScore:p.awardScore}))}));
+      for(let i=awardsByPlayer.length-1;i>=0;i--)if(awardsByPlayer[i].type==='Regional - All-League')awardsByPlayer.splice(i,1);
+      for(const group of awards.regionAllLeague)for(const p of group.players)awardsByPlayer.push({pid:p.pid,tid:p.tid,name:p.name,type:'Regional - All-League'});
+    }
     // Defensive Player of the Year
+    if(!roleAware){
     players.sort((a, b) => b.stats.gp * (b.stats.trb + 5 * b.stats.blk + 5 * b.stats.stl) - a.stats.gp * (a.stats.trb + 5 * a.stats.blk + 5 * a.stats.stl));
     {
         const p = players[0];
 	//	if (!ignoreAwards) {
-			awards.dpoy = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, trb: p.stats.trb, blk: p.stats.blk, stl: p.stats.stl};
+			if(p)awards.dpoy = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, trb: p.stats.trb, blk: p.stats.blk, stl: p.stats.stl};
 		//}
        // awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Defensive Player of the Year"});
     }
@@ -885,7 +932,8 @@ async function doAwards(conditions: Conditions) {
        // awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type});
     }
 
-    // Finals MVP - most WS in playoffs
+    }
+    // Legacy native playoff MVP (modular finals use separate competition records)
             // Finals MVP - most WS in playoffs
 	var champTid, champRound;
 
@@ -944,7 +992,7 @@ async function doAwards(conditions: Conditions) {
 	//		console.log(champTeam);
 			//console.log(champTid);
 			//console.log(champRound);
-    if (champTeam && !Studio.replacesNative(g.studioProject,g.season,g.gameType,'Summer')) {
+    if (champTeam && Number.isInteger(champTid) && !Studio.replacesNative(g.studioProject,g.season,g.gameType,'Summer')) {
 //const champTid = champTeam.tid;
 
         let champPlayers = await idb.cache.players.indexGetAll('playersByTid', champTid); // Alternatively, could filter players array by tid
@@ -961,8 +1009,8 @@ async function doAwards(conditions: Conditions) {
 	//	console.log(champPlayers);
         {
             const p = champPlayers[0];
-            awards.finalsMvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga};
-            awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Finals MVP"});
+            if(p){awards.finalsMvp = {pid: p.pid, name: p.name, tid: p.tid, abbrev: p.abbrev, fg: p.stats.fg, fgp: p.stats.fgp, fga: p.stats.fga};
+            awardsByPlayer.push({pid: p.pid, tid: p.tid, name: p.name, type: "Finals MVP"});}
 		//	console.log(p);
         }
     }

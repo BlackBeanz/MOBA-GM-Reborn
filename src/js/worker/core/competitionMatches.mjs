@@ -39,7 +39,7 @@ export function buildMatchRecords(cup,results){
   const record={gid:r.gid,season:cup.year,seasonSplit:cup.split,playoffs:true,playoffType:cup.name,competition,coverage:{starterKda:complete},teams,won:summary(teams[winner]),lost:summary(teams[1-winner]),...fields(r,['overtimes'])};
   const drafted=a.draft?.champions?.drafted;
   if(Array.isArray(drafted)&&drafted.every(d=>d&&d.draft&&typeof d.draft==='object'))record.draft=compactDraft(drafted);
-  if(r.matchFlow&&typeof r.matchFlow==='object')record.matchFlow=fields(r.matchFlow,['early','mid','late','minutes','engineVersion','buildId','goldDiff10','goldDiff15','goldDiffEnd','statScale','killRate','farmRate','durationScale','volatility','objectiveRate']);
+  if(r.matchFlow&&typeof r.matchFlow==='object')record.matchFlow=fields(r.matchFlow,['early','mid','late','minutes','engineVersion','playerIdentityVersion','buildId','goldDiff10','goldDiff15','goldDiffEnd','statScale','killRate','farmRate','durationScale','volatility','objectiveRate']);
   return clone(record);
  });
 }

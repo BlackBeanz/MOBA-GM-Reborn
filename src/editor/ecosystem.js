@@ -18,10 +18,81 @@ function validateGeneration(rows){check(Array.isArray(rows)&&rows.length<=64,'Ex
 function generationEra(project,year){return project?.generation?.find(r=>r.from<=year&&year<=r.to)||null;}
 function generationFor(project,year){return generationEra(project,year)?.weights||null;}
 function validateDesign(d){S.validateTopology(d);check(d.divisions.every(x=>x.did<=999&&d.teams.filter(t=>t.did===x.did).length>=2),'Live divisions need IDs 0–999 and at least two clubs');check(d.conferences.every(c=>d.divisions.some(x=>x.cid===c.cid)),'Live conferences need a division');check(new Set(d.movement.map(r=>r.upper)).size===d.movement.length&&new Set(d.movement.map(r=>r.lower)).size===d.movement.length,'Live movement supports one lower and one upper partner per division');return d;}
-function projectTeams(d,teams){if(!d)return teams;validateDesign(d);const desired=new Map(S.previewTeams(d).map(t=>[t.tid,t]));check(teams.length===desired.size&&new Set(teams.map(t=>t.tid)).size===teams.length&&teams.every(t=>desired.has(t.tid)&&desired.get(t.tid).cid===t.cid),'Live structure requires the exact base roster IDs and unchanged conferences');return teams.map(t=>({...t,did:desired.get(t.tid).did}));}
+function projectTeams(d,teams){if(!d)return teams;validateDesign(d);const desired=new Map(S.previewTeams(d).map(t=>[t.tid,t]));check(teams.length===desired.size&&new Set(teams.map(t=>t.tid)).size===teams.length&&teams.every(t=>desired.has(t.tid)&&desired.get(t.tid).cid===t.cid),'Live structure requires the exact base roster IDs and unchanged conferences');const explicitAffiliations=d.teams.some(t=>t.parentTid!=null);if(explicitAffiliations)check(teams.every(t=>(t.parentTid??null)===(desired.get(t.tid).parentTid??null)),'Roster affiliations must match the calendar parent IDs');return teams.map(t=>({...t,did:desired.get(t.tid).did}));}
 function definitions(d){return {confs:d.conferences.map(c=>({cid:c.cid,name:c.name,abbrev:c.code})),divs:d.divisions.map(x=>({did:x.did,cid:x.cid,name:x.name,studioTier:x.tier}))};}
-function exchange(d,teams,standings){validateDesign(d);projectTeams(d,teams);const byDid=new Map(d.divisions.map(x=>[x.did,[]]));const rank=new Map(standings.map(r=>[r.tid,r]));check(rank.size===standings.length,'Duplicate standings');for(const t of teams){const div=d.divisions.find(x=>x.did===t.did);check(div&&div.cid===t.cid,'Current club division does not match live structure');byDid.get(t.did).push(t);}for(const [did,rows] of byDid)check(rows.length===d.teams.filter(t=>t.did===did).length,'Current division size changed unexpectedly');const moves=[],used=new Set();function compare(a,b){return rank.get(b.tid).winp-rank.get(a.tid).winp||a.tid-b.tid;}for(const r of d.movement.slice().sort((a,b)=>a.upper-b.upper||a.lower-b.lower)){for(const id of [r.upper,r.lower])for(const t of byDid.get(id)){const row=rank.get(t.tid);check(row&&Number.isFinite(row.winp)&&row.winp>=0&&row.winp<=1,'Missing completed standings for club '+t.tid);}const up=byDid.get(r.upper).slice().sort(compare).slice(-r.slots),down=byDid.get(r.lower).slice().sort(compare).slice(0,r.slots);for(const [rows,to] of [[up,r.lower],[down,r.upper]])for(const t of rows){check(!used.has(t.tid),'A club cannot move twice in one offseason; use disjoint top/bottom slots');used.add(t.tid);moves.push({tid:t.tid,from:t.did,to,winp:rank.get(t.tid).winp});}}const dest=new Map(moves.map(m=>[m.tid,m.to]));return {teams:teams.map(t=>dest.has(t.tid)?{...t,did:dest.get(t.tid)}:{...t}),moves};}
+// Validate live membership without resetting clubs to the initial seed roster.
+function assertMembership(d,teams){
+ projectTeams(d,teams);
+ const divisions=new Map(d.divisions.map(x=>[x.did,x])),counts=new Map();
+ for(const t of teams){const div=divisions.get(t.did);check(div&&div.cid===t.cid,'Current club division does not match live structure');counts.set(t.did,(counts.get(t.did)||0)+1);}
+ for(const div of d.divisions)check(counts.get(div.did)===d.teams.filter(t=>t.did===div.did).length,'Current division size changed unexpectedly');
+ return teams;
+}
+// The recorded membership snapshot is authoritative for the effective season.
+// Older careers with no snapshot are accepted only after ordinary topology checks.
+function recordedMembership(history,year){
+ const rows=Array.isArray(history)?history:[];
+ const entry=rows.find(r=>r.effectiveSeason===year&&Array.isArray(r.membership));
+ if(entry)return entry.membership;
+ const leaving=rows.find(r=>r.year===year&&Array.isArray(r.previousMembership));
+ return leaving?.previousMembership||null;
+}
+function assertRestoredMembership(d,teams,history,year){
+ assertMembership(d,teams);
+ const recorded=recordedMembership(history,year);
+ if(recorded){
+  const actual=teams.map(t=>[t.tid,t.did]).sort((a,b)=>a[0]-b[0]);
+  const expected=recorded.map(t=>[t.tid,t.did]).sort((a,b)=>a[0]-b[0]);
+  check(JSON.stringify(actual)===JSON.stringify(expected),'Restored club membership conflicts with recorded promotion history');
+ }
+ return teams;
+}
+// Ignore presentation and rules when deciding whether a new calendar era
+// deliberately resets membership. Seed assignments and division IDs define topology.
+function sameMembershipStructure(a,b){
+ if(!a||!b)return false;
+ const key=d=>JSON.stringify([d.divisions.map(x=>[x.did,x.cid]).sort((a,b)=>a[0]-b[0]),d.teams.map(t=>[t.tid,t.did]).sort((a,b)=>a[0]-b[0])]);
+ return key(a)===key(b);
+}
+function exchange(d,teams,standings,editions=[],year=null){
+ assertMembership(d,teams);
+ const byDid=new Map(d.divisions.map(x=>[x.did,[]])),rank=new Map(standings.map(r=>[r.tid,r]));
+ check(rank.size===standings.length,'Duplicate standings');
+ for(const t of teams)byDid.get(t.did).push(t);
+ const moves=[],outcomes=[],used=new Set();
+ const compare=(a,b)=>rank.get(b.tid).winp-rank.get(a.tid).winp||a.tid-b.tid;
+ for(const r of d.movement.slice().sort((a,b)=>a.upper-b.upper||a.lower-b.lower)){
+  for(const id of [r.upper,r.lower])for(const t of byDid.get(id)){const row=rank.get(t.tid);check(row&&Number.isFinite(row.winp)&&row.winp>=0&&row.winp<=1,'Missing completed standings for club '+t.tid);}
+  let upper,lower,safe,placements=[];
+  if(r.competitionId){
+   const matches=editions.filter(e=>e.competitionId===r.competitionId&&e.year===year&&e.split==='Summer');
+   check(matches.length===1,'Missing or duplicate completed promotion edition '+r.competitionId+' for '+year);
+   const edition=matches[0];placements=edition.placements;
+   check(Array.isArray(placements)&&placements.length===2*r.slots&&new Set(placements).size===placements.length,'Promotion edition must rank exactly '+(2*r.slots)+' clubs');
+   upper=byDid.get(r.upper).filter(t=>placements.includes(t.tid));lower=byDid.get(r.lower).filter(t=>placements.includes(t.tid));
+   check(upper.length===r.slots&&lower.length===r.slots,'Promotion edition must include equal upper and lower entrants');
+   if(edition.qualification?.length){
+    const ids=edition.qualification.flatMap(q=>q.tids||[]);
+    check(ids.length===placements.length&&new Set(ids).size===ids.length&&ids.every(id=>placements.includes(id)),'Promotion edition qualification does not reconcile with placements');
+   }
+   safe=new Set(placements.slice(0,r.slots));
+  }else{
+   upper=byDid.get(r.upper).slice().sort(compare).slice(-r.slots);
+   lower=byDid.get(r.lower).slice().sort(compare).slice(0,r.slots);
+   safe=new Set(lower.map(t=>t.tid));
+  }
+  // All entrants must be disjoint, even when an incumbent survives and does not move.
+  for(const t of [...upper,...lower]){check(!used.has(t.tid),'A club cannot participate in two movement rules in one offseason; use disjoint top/bottom slots');used.add(t.tid);}
+  const relegated=upper.filter(t=>!safe.has(t.tid)),promoted=lower.filter(t=>safe.has(t.tid));
+  check(relegated.length===promoted.length,'Unbalanced promotion results');
+  for(const [rows,to] of [[relegated,r.lower],[promoted,r.upper]])for(const t of rows)moves.push({tid:t.tid,from:t.did,to,winp:rank.get(t.tid).winp,...(r.competitionId?{competitionId:r.competitionId}:{})});
+  outcomes.push({upper:r.upper,lower:r.lower,slots:r.slots,mode:r.competitionId?'tournament':'automatic',...(r.competitionId?{competitionId:r.competitionId}:{}),upperEntrants:upper.map(t=>t.tid),lowerEntrants:lower.map(t=>t.tid),placements:placements.slice(),promoted:promoted.map(t=>t.tid),relegated:relegated.map(t=>t.tid),retained:upper.filter(t=>safe.has(t.tid)).map(t=>t.tid),lowerRetained:lower.filter(t=>!safe.has(t.tid)).map(t=>t.tid)});
+ }
+ const dest=new Map(moves.map(m=>[m.tid,m.to])),next=teams.map(t=>dest.has(t.tid)?{...t,did:dest.get(t.tid)}:{...t});
+ assertMembership(d,next);
+ return {teams:next,moves,outcomes};
+}
 // Snapshot eras are design data. All edits must preserve non-overlapping ranges.
 function validateEras(rows){check(Array.isArray(rows)&&rows.length<=64,'Expected up to 64 structure eras');const sorted=rows.slice().sort((a,b)=>a.from-b.from);for(let i=0;i<sorted.length;i++){const r=sorted[i];check(r&&int(r.from,1900,9999)&&int(r.to,r.from,9999),'Invalid structure era');S.validateTopology(r.topology);if(i)check(sorted[i-1].to<r.from,'Structure eras overlap');}return rows;}
 function eraFor(rows,year){return rows.find(r=>r.from<=year&&year<=r.to)||null;}
-return {regions,countries,legacyCountries,extraLanguages,countryWeights,validateCountryWeights,pickCountry,generationEra,weights,validateWeights,shares,pick,validateGeneration,generationFor,validateDesign,projectTeams,definitions,exchange,validateEras,eraFor};});
+return {regions,countries,legacyCountries,extraLanguages,countryWeights,validateCountryWeights,pickCountry,generationEra,weights,validateWeights,shares,pick,validateGeneration,generationFor,validateDesign,projectTeams,assertMembership,recordedMembership,assertRestoredMembership,sameMembershipStructure,definitions,exchange,validateEras,eraFor};});

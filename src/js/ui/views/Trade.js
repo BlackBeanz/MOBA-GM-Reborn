@@ -109,7 +109,7 @@ class Trade extends React.Component {
     componentWillReceiveProps(next){if(next.userCash!==this.props.userCash||next.otherCash!==this.props.otherCash||next.otherTid!==this.props.otherTid)this.setState({feeDraft:String(next.userCash||next.otherCash||0),payer:next.otherCash?1:0});}
     async applyFee(){
         if(this.state.busy||this.state.asking)return;
-        const fee=Number(this.state.feeDraft);if(!Number.isSafeInteger(fee)||fee<0||fee>100000){this.setState({message:'Enter a whole fee between 0 and 100,000 ($K).'});return;}
+        const fee=Number(this.state.feeDraft);if(!Number.isSafeInteger(fee)||fee<0||fee>250000){this.setState({message:'Enter a whole dollar fee between 0 and 250,000.'});return;}
         this.setState({busy:true,message:null});
         try{await toWorker('updateTrade',[{tid:g.userTid,pids:this.props.userPids,dpids:[],cash:this.state.payer===0?fee:0},{tid:this.props.otherTid,pids:this.props.otherPids,dpids:[],cash:this.state.payer===1?fee:0}]);realtimeUpdate();}catch(e){this.setState({message:e.message});}finally{this.setState({busy:false});}
     }
@@ -176,7 +176,7 @@ class Trade extends React.Component {
         return <div className="rb-management">
             <WorkspaceHeader kicker="RECRUITMENT · TRANSFERS" title="Transfer market" description="Select players and fees to build a transfer offer." tid={g.userTid} abbrev={g.teamAbbrevsCache?.[g.userTid]}/>
             <MarketNav active="trade"/>
-            <div className="rb-metrics"><Metric label="Your outgoing players" value={this.props.userPids.length}/><Metric label="Incoming players" value={this.props.otherPids.length}/><Metric label="Applied fee" value={helpers.formatCurrency(this.props.userCash||this.props.otherCash||0,'K',0)} detail={this.props.otherCash?'Received':this.props.userCash?'Paid':'No fee'}/><Metric label="Counterparty" value={club?.region||club?.name||'—'} detail={won+'–'+lost}/></div>
+            <div className="rb-metrics"><Metric label="Your outgoing players" value={this.props.userPids.length}/><Metric label="Incoming players" value={this.props.otherPids.length}/><Metric label="Applied fee" value={helpers.formatCurrency((this.props.userCash||this.props.otherCash||0)/1000,'K',1)} detail={this.props.otherCash?'Received':this.props.userCash?'Paid':'No fee'}/><Metric label="Counterparty" value={club?.region||club?.name||'—'} detail={won+'–'+lost}/></div>
             <p className="small text-muted">Existing salaries and expiration dates carry over. <a href="#trade-summary">Review current offer ↓</a></p>
 
             {showResigningMsg ? <p>Players with expired contracts cannot be traded.</p> : null}
@@ -214,11 +214,11 @@ class Trade extends React.Component {
                 <div className="col-md-4 rb-transfer-summary" id="trade-summary">
                     <section className="rb-panel rb-transfer-review"><h2>Offer summary</h2>
                     <div className="rb-panel rb-fee-editor">
-                        <h4>Transfer fee ($K)</h4>
+                        <h4>Transfer fee (USD)</h4>
                         <label>Paying organization<select className="form-control" value={this.state.payer} onChange={e=>this.setState({payer:Number(e.target.value)})}><option value={0}>{userTeamName}</option><option value={1}>{teams.find(t=>t.tid===otherTid)?.region||'Other club'}</option></select></label>
-                        <label>Amount in thousands<input className="form-control" type="number" min="0" max="100000" step="1" value={this.state.feeDraft} onChange={e=>this.setState({feeDraft:e.target.value})}/></label>
+                        <label>Amount in dollars<input className="form-control" type="number" min="0" max="250000" step="1" value={this.state.feeDraft} onChange={e=>this.setState({feeDraft:e.target.value})}/></label>
                         <button type="button" className="btn btn-default" disabled={this.state.busy||this.state.asking} onClick={()=>this.applyFee()}>Apply fee</button>
-                        <p className="small text-muted">Applied: {this.props.userCash||this.props.otherCash?`${helpers.formatCurrency(this.props.userCash||this.props.otherCash,'K',0)} from ${this.props.userCash?'your club':'other club'}`:'No fee'}. Apply 0 to remove the fee. Limit: 25% of treasury, up to $100m.</p>
+                        <p className="small text-muted">Applied: {this.props.userCash||this.props.otherCash?`${helpers.formatCurrency((this.props.userCash||this.props.otherCash)/1000,'K',1)} from ${this.props.userCash?'your club':'other club'}`:'No fee'}. Apply 0 to remove the fee. Limit: 25% of treasury, up to $250,000.</p>
                     </div>
                     <div className="row">
                         {summary.teams.map((t, i) => <div key={i} className="col-xs-12">
@@ -230,7 +230,7 @@ class Trade extends React.Component {
                                 </li>)}
                                 {t.picks.map(pick => <li key={pick.dpid}>{pick.desc}</li>)}
                                 <li>{helpers.formatCurrency(t.total, 'K')} total annual salary</li>
-                                {t.cash>0?<li>Transfer fee: {helpers.formatCurrency(t.cash,'K',0)}</li>:null}
+                                {t.cash>0?<li>Transfer fee: {helpers.formatCurrency((t.cash)/1000,'K',1)}</li>:null}
                             </ul>
                             <h5>Incoming</h5>
                             <ul className="list-unstyled">
@@ -239,10 +239,10 @@ class Trade extends React.Component {
                                 </li>)}
                                 {summary.teams[t.other].picks.map(pick => <li key={pick.dpid}>{pick.desc}</li>)}
                                 <li>{helpers.formatCurrency(summary.teams[t.other].total, 'K')} total annual salary</li>
-                                {summary.teams[t.other].cash>0?<li>Transfer fee: {helpers.formatCurrency(summary.teams[t.other].cash,'K',0)}</li>:null}
+                                {summary.teams[t.other].cash>0?<li>Transfer fee: {helpers.formatCurrency((summary.teams[t.other].cash)/1000,'K',1)}</li>:null}
                             </ul>
                             <h5>Payroll after trade: {helpers.formatCurrency(t.payrollAfterTrade, 'K')}</h5>
-                            {Number.isFinite(t.cashAfter)?<p>Treasury after: {helpers.formatCurrency(t.cashAfter,'K',0)}<br/>Fee budget: {helpers.formatCurrency(t.feeBudget,'K',0)}</p>:null}
+                            {Number.isFinite(t.cashAfter)?<p>Treasury after: {helpers.formatCurrency((t.cashAfter)/1000,'K',1)}<br/>Fee budget: {helpers.formatCurrency((t.feeBudget)/1000,'K',1)}</p>:null}
                             {Number.isFinite(summary.utility?.[i])?<p className={summary.utility[i]>0?'text-success':'text-warning'}>Utility change: {summary.utility[i].toFixed(2)}</p>:null}
                         </div>)}
                     </div>

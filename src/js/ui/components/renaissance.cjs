@@ -9,7 +9,7 @@ const groups = [
     ]],
     ['Competition', [
         ['standings','Standings',['standings'],'list'], ['studioCompetitions','Competitions',['competitions'],'globe'],
-        ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
+        ['winterChampionships','Winter championships',['winter_championships'],'flag','winter'], ['playoffs2','Spring championship',['playoffs2'],'flag','spring'], ['playoffs','Summer championship',['playoffs'],'flag'],
         ['eventHistory','Event history',['event_history'],'time'],
         ['powerRankings','Power rankings',['power_rankings'],'signal'], ['leagueFinances','League finances',['league_finances'],'stats'],
         ['transactions','Transactions',['transactions','all'],'transfer'],
@@ -26,7 +26,7 @@ const groups = [
         ['championStats','Champion stats',['champion_stats'],'stats'], ['playerFeats','Statistical feats',['player_feats'],'star'],
     ]],
     ['Commissioner', [
-        ['editor','Season & tournament Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
+        ['editor','Reborn Studio',null,'wrench'], ['options','Settings',['options'],'cog'],
         ['editTeamInfo','Edit teams',['edit_team_info'],'edit'], ['godMode','God mode',['god_mode'],'lock'], ['exportLeague','Export league',['export_league'],'download-alt'], ['exportStats','Export statistics',['export_stats'],'download-alt'],
         ['eventLog','Event log',['event_log'],'list-alt'], ['deleteOldData','Delete old data',['delete_old_data'],'trash'], ['fantasyDraft','Fantasy draft',['fantasy_draft'],'list'], ['customizePlayer','Create player',['customize_player'],'user','god'], ['editChampionInfo','Edit champions',['edit_champion_info'],'edit','god'], ['editChampionPatch','Edit champion patch',['edit_champion_patch'],'edit','god'], ['multiTeamMode','Multi-team mode',['multi_team_mode'],'transfer','god'], ['newTeam','Switch team',['new_team'],'transfer','god'],
     ]],
@@ -38,8 +38,10 @@ function active(id, page) {
         (id==='inbox' && page==='message') || (id==='freeAgents' && ['negotiation','negotiationList'].includes(page)) || (id==='editTeamInfo' && page==='customizeTeam') ||
         (id==='draftScouting' && typeof page==='string' && page.startsWith('draftScouting'));
 }
-function visibleGroups(bothSplits,godMode=false) {return groups.map(([label,entries])=>[label,entries.filter(e=>(e[4]!=='spring'||bothSplits)&&(e[4]!=='god'||godMode))]);}
-function searchGroups(bothSplits,query,godMode=false) {const q=String(query||'').trim().toLowerCase();return visibleGroups(bothSplits,godMode).map(([label,entries])=>[label,entries.filter(e=>!q||`${label} ${e[1]} ${e[0]==='studioCompetitions'?'studio tournaments playoffs':''}`.toLowerCase().includes(q))]).filter(([,entries])=>entries.length);}
+// Live Winter requires an enabled runtime and a Winter draft in the active year-driven era.
+function winterEnabled(project,year){return project?.winterRuntime===true&&project?.yearDriven===true&&project?.modularOnly===true&&Array.isArray(project.profiles)&&project.profiles.some(p=>p.from<=year&&p.to>=year&&p.mode==='double'&&!!p.winterDraft);}
+function visibleGroups(bothSplits,godMode=false,winter=false) {return groups.map(([label,entries])=>[label,entries.filter(e=>(e[4]!=='spring'||bothSplits)&&(e[4]!=='god'||godMode)&&(e[4]!=='winter'||winter))]);}
+function searchGroups(bothSplits,query,godMode=false,winter=false) {const q=String(query||'').trim().toLowerCase();return visibleGroups(bothSplits,godMode,winter).map(([label,entries])=>[label,entries.filter(e=>!q||`${label} ${e[1]} ${e[0]==='studioCompetitions'?'studio tournaments playoffs':''}`.toLowerCase().includes(q))]).filter(([,entries])=>entries.length);}
 function roleCoverage(players) {return ['TOP','JGL','MID','ADC','SUP'].map(role=>({role,covered:players.some(p=>(p.ratings?.pos||p.pos)===role)}));}
 function timeline(project,year,gameType,engine) {
     if(!project)return null;
@@ -50,6 +52,9 @@ function timeline(project,year,gameType,engine) {
         const {chain}=engine.compileProfile(profile);
         const steps=[];
         for(const n of chain){
+            if(n.type==='spring'&&winterEnabled(project,year)&&profile.winterDraft){steps.push({id:'winter-regular-season',label:'Winter regular season',detail:profile.winterDraft.rounds+' meeting(s)'},{id:'winter-regionals',label:'Winter domestic championships',detail:'Regional competitions'},{id:'winter-international',label:profile.winterDraft.nationsCup?'Nations World Cup':profile.winterDraft.international.name,detail:profile.winterDraft.nationsCup?'Scheduled national-team tournament · '+profile.winterDraft.nationsCup.count+' teams requested':'International club competition'});}
+            const boundary=n.type==='midseason'?'Spring':n.type==='awards'?'Summer':null;
+            if(boundary)for(const rule of profile.representativeSchedule||[])if(rule.split===boundary)steps.push({id:'representative-'+rule.mode,label:rule.mode==='allstar2013'?'All-Star Shanghai':'Rift Rivals NA–EU',detail:'Scheduled representative competition'});
             const rule=n.extraTournament;
             if(rule?.parallelGroup){const last=steps.at(-1);if(last?.parallelGroup===rule.parallelGroup){last.label+=' / '+rule.name;last.detail=`Concurrent group · ${++last.count} events`;continue;}steps.push({id:n.id,label:rule.name,detail:'Concurrent group · 1 event',parallelGroup:rule.parallelGroup,count:1});continue;}
             steps.push({id:n.id,label:n.type==='competition'||n.replaceNative?rule.name:engine.titles[n.type],detail:n.type==='roundRobin'?`${n.rounds} meeting(s) · ${n.scope}`:n.type==='freeAgency'?`${n.days} days`:n.replaceNative?'Studio championship · replaces native':n.type==='competition'?'Studio competition':null});
@@ -59,4 +64,4 @@ function timeline(project,year,gameType,engine) {
     }catch(e){return null;}
 }
 function ratingSeries(ratings){return ratings.filter(r=>Number.isFinite(r.ovr)&&Number.isFinite(r.pot)).map(r=>({season:r.season,split:r.seasonSplit,ovr:Math.max(0,Math.min(100,r.ovr)),pot:Math.max(0,Math.min(100,r.pot))}));}
-module.exports={groups,mobile,active,visibleGroups,searchGroups,roleCoverage,timeline,ratingSeries};
+module.exports={groups,mobile,active,winterEnabled,visibleGroups,searchGroups,roleCoverage,timeline,ratingSeries};

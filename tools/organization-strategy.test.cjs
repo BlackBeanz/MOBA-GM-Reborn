@@ -1,0 +1,71 @@
+'use strict';
+const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs');
+const Abilities=require('../src/js/common/esportsAttributes.cjs'),Playstyle=require('../src/js/common/playerPlaystyle.cjs'),Coaching=require('../src/js/common/coachingPlan.cjs'),Tactics=require('../src/js/common/teamTactics.cjs');
+const load=()=>import('../src/js/worker/core/organizationStrategy.mjs'),trade=()=>import('../src/js/worker/core/tradeValuation.mjs'),management=()=>import('../src/js/worker/core/management.mjs');
+const roles=Playstyle.roles,season=2026;
+const player=(pid,pos,ovr=60,pot=ovr,age=24,aggression=50,loc='NA')=>({pid,tid:0,pos,born:{year:season-age,loc},championAverage:50,contract:{amount:40000,exp:2028},ratings:[{pos,ovr,pot,gameplayAttributes:Object.fromEntries(Abilities.keys.map(k=>[k,ovr])),playerTendencies:{...Playstyle.neutral(),aggression},roleProficiency:Playstyle.readRoles({pos})}],injury:{type:'Healthy',gamesRemaining:0}});
+const pressure={enabled:true,coach:Coaching.presets.pressure.coach,tactics:Tactics.presets.pressure.tactics};
+const control={enabled:true,coach:Coaching.presets.cautious.coach,tactics:Tactics.presets.control.tactics};
+const settings={nativeIdentity:true,season,strategy:'contending',minimum:6,maximum:10,minContract:15000,maxContract:999000,cap:1000000,region:'NA',regionalRestrictions:false,hype:.7,numTeams:10,coachingRank:1,developmentSlots:2,coachPlan:pressure};
+const roster=()=>roles.map((r,i)=>player(i,r));
+test('native roster evaluation distinguishes equal-OVR players by coaching fit and role familiarity',async()=>{
+ const M=await load(),a=player(20,'MID',60,60,24,90),b=player(21,'MID',60,60,24,10);
+ A.equal(M.matchReadiness(a),M.matchReadiness(b));
+ A.ok(M.starterScore(a,'MID',settings)>M.starterScore(b,'MID',settings));
+ A.ok(M.tacticalFit(b,'MID',control)>M.tacticalFit(a,'MID',control));
+ A.equal(M.tacticalFit(a,'MID',{enabled:false}),0);
+ const flexible=player(22,'TOP',60);flexible.ratings[0].roleProficiency.MID=90;
+ A.ok(M.matchReadiness(flexible,'MID')>M.matchReadiness(player(23,'TOP',60),'MID'));
+ const r=roster().filter(p=>p.pos!=='MID').concat([player(24,'TOP',64),flexible]);
+ A.equal(M.projectRoster(r,settings).starters[2].pid,22);
+});
+test('trade utility rewards tactical compatibility and real funded development capacity, retaining hard restrictions',async()=>{
+ const [M,V]=await Promise.all([load(),trade()]),r=roster().concat(player(10,'TOP',50,50,29));
+ const a=player(20,'MID',60,60,24,90),b=player(21,'MID',60,60,24,10);
+ const aa=V.evaluateRosterTrade(r,[a],[2],settings),bb=V.evaluateRosterTrade(r,[b],[2],settings);
+ A.ok(aa.valid&&bb.valid);A.ok(aa.delta>bb.delta);A.ok(aa.changes.tacticalFit>bb.changes.tacticalFit);
+ const prospect=player(30,'TOP',45,85,19),old=player(31,'TOP',45,45,28);
+ const d={...settings,strategy:'rebuilding'};
+ const gain=(slots,p)=>V.evaluateRosterTrade(r,[p],[10],{...d,developmentSlots:slots}).delta;
+ A.ok(gain(2,prospect)-gain(2,old)>gain(0,prospect)-gain(0,old));
+ A.match(V.evaluateRosterTrade(r,[],[2],settings).reason,/minimum|natural/);
+ const f=[1,.65,.35].map(rate=>M.forecastDevelopment(prospect,settings,rate).gain);
+ A.ok(f[0]>f[1]&&f[1]>f[2],f);
+});
+test('AI development lineup fills funded slots with prospects, and protects regional quota',async()=>{
+ const M=await load(),r=roster().concat([player(11,'MID',52,88,19),player(12,'TOP',55,55,29),player(13,'ADC',48,83,18)]);
+ const p=M.projectRoster(r,settings);
+ A.equal(p.starters.length,5);A.deepEqual(new Set(p.development.map(q=>q.pid)),new Set([11,13]));
+ A.equal(p.ordered.length,r.length);A.equal(new Set(p.ordered.map(q=>q.pid)).size,r.length);
+ const imports=roster().map(q=>({...q,born:{...q.born,loc:'EU'}})).concat(roles.map((role,i)=>player(100+i,role,55,55,24,50,'NA')));
+ const projected=M.projectRoster(imports,{...settings,regionalRestrictions:true,localStarterOverride:3});
+ A.ok(projected.starters.filter(q=>q.born.loc==='NA').length>=3);
+});
+test('funded AI recruitment considers prospects without exceeding salary or roster limits',async()=>{
+ const [M,R]=await Promise.all([load(),management()]),r=roster().concat(player(10,'TOP',55),player(11,'SUP',55));
+ const fa=[{...player(20,'MID',45,85,19),tid:-1},{...player(21,'MID',40,40,30),tid:-1}];
+ const s={...settings,strategy:'rebuilding',tid:0,budget:500000,developmentSlots:4};
+ A.equal(M.trainingTarget(s,6,10),9);
+ A.equal(R.chooseRecruit(fa,r,280000,{...s,developmentSlots:0}),null);
+ A.equal(R.chooseRecruit(fa,r,280000,s).player.pid,20);
+ A.equal(R.chooseRecruit(fa,r,500000,s),null);
+});
+test('organization direction is division-relative and selects a valid plan without mutating players',async()=>{
+ const M=await load(),r=roles.map((role,i)=>player(i,role,65,70,23,90)),before=JSON.stringify(r);
+ const high=M.decideOrganization(r,settings,{won:16,lost:2},45),low=M.decideOrganization(r,settings,{won:2,lost:16},75);
+ A.equal(high.strategy,'contending');A.equal(low.strategy,'rebuilding');A.ok(high.plan.enabled);
+ A.doesNotThrow(()=>Coaching.validatePlan({enabled:high.plan.enabled,coach:high.plan.coach,tactics:high.plan.tactics}));
+ A.equal(JSON.stringify(r),before);
+});
+test('actual strategy update invokes plan selection and roster sorting only for AI clubs',async()=>{
+ const M=await load(),source=fs.readFileSync('src/js/worker/core/team.js','utf8');
+ const body=source.slice(source.indexOf('async function updateStrategies('),source.indexOf('async function checkRosterSizes'));
+ const clubs=[{tid:0,did:0,strategy:'contending'},{tid:1,did:0,strategy:'contending'}];
+ const rosters=clubs.map(t=>roles.map((r,i)=>({...player(t.tid*10+i,r,t.tid?50:65),tid:t.tid})));
+ const writes=[],sorts=[],g={studioProject:{matchEngineVersion:3},season,numTeams:2,maxRosterSize:10,userTid:0,userTids:[0],teamCountryCache:['NA','NA']};
+ const idb={cache:{teams:{getAll:async()=>clubs,put:async t=>writes.push(t.tid)},players:{indexGetAll:async(_,tid)=>rosters[tid]},teamSeasons:{indexGet:async(_,key)=>({won:key.startsWith('1,')?2:16,lost:key.startsWith('1,')?16:2})}}};
+ const args={...M,g,idb,regionalStarterOverride:()=>null,rosterAutoSort:async tid=>sorts.push(tid)};
+ const run=new Function(...Object.keys(args),body+'\nreturn updateStrategies;')(...Object.values(args));
+ await run();A.deepEqual(writes,[1]);A.deepEqual(sorts,[1]);A.equal(clubs[0].studioCoachEnabled,undefined);A.equal(clubs[1].strategy,'rebuilding');A.equal(clubs[1].studioCoachEnabled,true);
+ writes.length=0;sorts.length=0;await run(true);A.equal(clubs[1].strategy,'rebuilding');A.deepEqual(writes,[1]);A.deepEqual(sorts,[1]);
+});

@@ -45,7 +45,7 @@ test('season updates and editor boosts preserve old rows and enforce ability bou
 });
 test('worker integration uses canonical generation, annual progression and fuzz-safe scouting',()=>{
  const p=fs.readFileSync('src/js/worker/core/player.js','utf8'),game=fs.readFileSync('src/js/worker/core/game.js','utf8'),views=fs.readFileSync('src/js/worker/db/getCopies/playersPlus.js','utf8');
- assert.match(p,/Abilities\.generate\(p\.ratings\[0\],p\.pos\)/);
+ assert.match(p,/Abilities\.generate\(row,p\.pos\)/);
  assert.match(p,/Abilities\.develop\(Abilities\.read\(row,role\)/);
  assert.match(p,/newRatings\.gameplayAttributes=\{\.\.\.newRatings\.gameplayAttributes\}/);
  assert.match(game,/Abilities\.read\(rating,rating\.pos\|\|source\.pos\)/);

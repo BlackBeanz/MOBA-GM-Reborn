@@ -7,10 +7,17 @@ const defaultGameAttributes: GameAttributes = {
     studioProject: null,
     studioWinterCheckpoint: null,
     studioTournament: null,
+    studioRepresentativeEvents: [],
     studioTournamentPeers: [],
     studioTournamentHistory: [],
     studioCompetitionArchive: [],
+    studioTalentPipeline: null,
+    studioBoard: null,
+    studioCoachCareerEnabled: false, // Opt-in experimental feature; preserve explicit saved values
+    studioCoachCareer: null,
     studioCareerLedger: [],
+    studioPowerRankingHistory: [],
+    studioMovementHistory: [],
     studioRegionalPolicyEras: [],
     phase: 0,
     nextPhase: null, // Used only for fantasy draft

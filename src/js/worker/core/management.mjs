@@ -1,3 +1,7 @@
+import FamilyAI from '../../common/organizationAcademyAI.cjs';
+import Market from '../../common/transferCalibration.cjs';
+import Talent from '../../common/playerEcosystem.cjs';
+import {starterScore,forecastDevelopment,developmentPriority,trainingTarget} from './organizationStrategy.mjs';
 import {effectiveMood} from '../../common/competitiveEconomy.mjs';
 import Identity from '../../../editor/identity.js';
 export const regionalStarterOverride=Identity.regionalStarterOverride;
@@ -37,10 +41,19 @@ export function teamBudget(hype,cap,minContract,minRosterSize) {
     const min=Math.max(1,finite(minContract,15000));
     return Math.min(finite(cap,Infinity),Math.max(min*Math.max(5,minRosterSize||5),200000+1500000*clamp(finite(hype,.5),0,1)**3));
 }
-export function recruitmentScore(p,roster,amount,{season,strategy='contending',minContract=15000,region}={}) {
+export function recruitmentScore(p,roster,amount,settings={}) {
+    const {season,strategy='contending',minContract=15000,region}=settings;
     const r=rating(p),age=ageOf(p,season),ovr=finite(r.ovr,0),pot=Math.max(ovr,finite(r.pot,ovr));
     const missing=!roster.some(q=>role(q)===role(p));
     const best=Math.max(0,...roster.filter(q=>role(q)===role(p)).map(q=>finite(rating(q).ovr,0)));
+    if(settings.nativeIdentity){
+        const ready=starterScore(p,role(p),settings),peers=roster.filter(q=>role(q)===role(p));
+        const incumbent=settings.incumbentScores?.[role(p)]??Math.max(0,...peers.map(q=>starterScore(q,role(p),settings)));
+        const starter=missing||ready>=incumbent,rate=starter?1:roster.length<5+(settings.developmentSlots||0)?.65:.35;
+        const f=forecastDevelopment(p,settings,rate);
+        const coach=settings.headCoachPolicy,developmentWeight=coach?1+Math.max(0,coach.development-45)/100:1,costWeight=coach?8+Math.max(0,coach.financial-45)/8:8;
+        return FamilyAI.recruitAdjustment(p,roster,settings,ready)+ready+Math.max(0,ready-incumbent)*.6+(missing?75:0)+(Math.max(0,f.gain)*(strategy==='rebuilding'?2.2:.8)+f.upside*(strategy==='rebuilding'?.48:.18)*rate)*developmentWeight+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-costWeight*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
+    }
     const upside=(pot-ovr)*(strategy==='rebuilding'?.65:.25);
     return ovr+upside+(missing?75:Math.max(0,ovr-best)*.6)+(region&&p.born?.loc===region?3:0)-Math.max(0,age-27)*1.5-8*Math.log2(Math.max(1,amount/Math.max(1,minContract)));
 }
@@ -49,23 +62,41 @@ export function chooseRecruit(pool,roster,payroll,settings) {
     if(roster.length>=maximum)return null;
     const missing=roles.filter(r=>!roster.some(p=>role(p)===r));
     const short=roster.length<minimum;
-    if(!missing.length&&roster.length>=Math.min(maximum,minimum+1))return null;
+    if(settings.vacancyOnly&&!short&&!missing.length)return null;
+    const atTarget=!missing.length&&roster.length>=(settings.nativeIdentity?trainingTarget(settings,minimum,maximum):Math.min(maximum,minimum+1));
+    if(atTarget&&!settings.upgradeWindow)return null;
     const localRequired=clamp(finite(importRestriction,3),0,5);
     const native=roster.filter(p=>p.born?.loc===region).length;
     const imports=roster.length-native;
+    const evaluationSettings=settings.nativeIdentity?{...settings,incumbentScores:Object.fromEntries(roles.map(r=>[r,Math.max(0,...roster.filter(q=>role(q)===r).map(q=>starterScore(q,r,settings)))]))}:settings;
+    const optionalDevelopment=settings.nativeIdentity&&!missing.length&&roster.length>=Math.min(maximum,minimum+1);
     let best=null;
     for(const p of pool){
         if(p.tid!==-1)continue;
         const natural=missing.includes(role(p));
-        if(missing.length&&!natural&&!short)continue;
+        if(missing.length&&!natural&&(!short||settings.nativeIdentity||settings.vacancyOnly))continue;
+        if(settings.nativeIdentity&&maximum-roster.length-1<Market.vacancyCount(roster.concat(p),minimum))continue;
         const imported=regionalRestrictions&&region&&p.born?.loc!==region;
         // Reserve enough starting slots for domestic players. No new import when the quota is already filled.
         if(imported&&imports>=5-localRequired)continue;
-        const amount=marketQuote(p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
-        const ceiling=emergency&&(short||natural)?Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2)):budget;
-        if(payroll+amount>ceiling)continue;
-        const score=recruitmentScore(p,roster,amount,{season,strategy,minContract,region});
-        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural};
+        let amount=marketQuote(settings.nativeIdentity?Market.currentAsk(p,settings):p.contract?.amount,p.freeAgentMood?.[tid],p.born?.loc,region,{minContract,maxContract,reputation});
+        if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
+        const readinessGain=settings.nativeIdentity?starterScore(p,role(p),evaluationSettings)-(evaluationSettings.incumbentScores[role(p)]??0):0;
+        const transformational=!!settings.titlePush&&Market.ovr(p)>=80&&readinessGain>=6;
+        const ceiling=emergency&&(short||natural)?(settings.nativeIdentity?(settings.repairCeiling??Market.repairCeiling(roster,payroll,{minimum,minContract,budget,cap:finite(cap,Infinity)})):Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2))):budget;
+        const minimumReserve=settings.nativeIdentity?Market.vacancyReserve(p,roster,minimum,minContract):0;
+        const spendingLimit=settings.titlePush&&!transformational&&!short&&!natural?Math.min(ceiling,settings.normalBudget??budget):ceiling;
+        const room=Math.min(spendingLimit,finite(cap,Infinity))-payroll-minimumReserve;
+        if(amount>room){
+            const offer=settings.nativeIdentity?Market.affordableOffer(p,amount,room,{...settings,protectedOffer:settings.protectedPids?.has(p.pid)}):null;
+            if(offer===null)continue;
+            amount=offer;
+        }
+        const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
+        if(atTarget&&!developmentSigning&&!transformational&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
+        const score=recruitmentScore(p,roster,amount,evaluationSettings)+(transformational?20+readinessGain*.5:0);
+        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural,transformational};
     }
     return best;
 }
@@ -81,7 +112,7 @@ export function masteryAfterSeason(previous,ovr,change,games,noise=0){
 }
 export function retainScore(p,roster,amount,settings){
     // Evaluate the player against teammates other than himself, so scarce starters are retained first.
-    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,settings);
+    return recruitmentScore(p,roster.filter(q=>q.pid!==p.pid),amount,{...settings,family:undefined})+FamilyAI.retainAdjustment(p,settings);
 }
 // Highest-ranked patch choices, indexed once per offseason; support both legacy role spellings.
 export function trainingChampionIds(champions,patch){

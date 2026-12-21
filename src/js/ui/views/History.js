@@ -33,47 +33,21 @@ const History = ({awards, champ, confs, confs2, invalidSeason, retiredPlayers, s
                                 <span className={champ.tid === userTid ? 'bg-info' : null}><b><a href={helpers.leagueUrl(['roster', champ.abbrev, season])}> {champ.name}</a></b></span><br />
                                 <a href={helpers.leagueUrl(['playoffs', season])}>Playoffs Bracket</a>
                             </p>
-                            <p>Finals MVP: <b><a className={champ.tid === userTid ? 'bg-info' : null} href={helpers.leagueUrl(['player', awards.finalsMvp.pid])}>{awards.finalsMvp.name}</a></b><br />
+                            {awards.finalsMvp?<p>Finals MVP: <b><a className={champ.tid === userTid ? 'bg-info' : null} href={helpers.leagueUrl(['player', awards.finalsMvp.pid])}>{awards.finalsMvp.name}</a></b><br />
                                 {awards.finalsMvp.fg.toFixed(1)} kills, {awards.finalsMvp.fga.toFixed(1)} deaths, {awards.finalsMvp.fgp.toFixed(1)} assists
-							</p>
+							</p>:null}
 								
                         </div> : <p>???</p>}						
                         <h4>Best Record</h4>
-							{awards.bestRecordConfs.map((t, i) => <p key={t.tid}>
-								{confs[i].name}:<br />
+							{(awards.bestRecordConfs||[]).map((t, i) => <p key={t.tid}>
+								{confs[i]?.name||'Conference'}:<br />
 								<span className={t.tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['roster', t.abbrev, season])}> {t.name}</a> ({t.won}-{t.lost})</span><br />
 							</p>)}						
                         <h4>Most Valuable Player</h4>
-                        <p>
-                            <span className={awards.mvp.tid === userTid ? 'bg-info' : null}><b><a href={helpers.leagueUrl(['player', awards.mvp.pid])}>{awards.mvp.name}</a></b> (<a href={helpers.leagueUrl(['roster', awards.mvp.abbrev, season])}>{awards.mvp.abbrev}</a>)</span><br />
-                            {awards.mvp.fg.toFixed(1)} kills, {awards.mvp.fga.toFixed(1)} deaths, {awards.mvp.fgp.toFixed(1)} assists						
-                        </p>
-                      <h4>Regional MVPs</h4>
-                        <p>
-							{confs2[0].name}<br />                            
-                            <span className={awards.regionMVP[0].tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['player', awards.regionMVP[0].pid])}>{awards.regionMVP[0].name}</a> (<a href={helpers.leagueUrl(['roster', awards.regionMVP[0].abbrev, season])}>{awards.regionMVP[0].abbrev}</a>)</span><br />                            
-                        </p>							
-                        <p>						
-							{worlds? confs2[1].name : null}<br /> 
-                            <span className={worlds? awards.regionMVP[1].tid : null  === userTid ? 'bg-info' : null}><a href={worlds?  helpers.leagueUrl(['player', awards.regionMVP[1].pid]) : null}>{worlds ? awards.regionMVP[1].name : null}</a>{worlds ? <a href={worlds ? helpers.leagueUrl(['roster', awards.regionMVP[1].abbrev, season]) : null}>{worlds ? " ("+awards.regionMVP[1].abbrev+")" : null}</a> : null}</span><br />                            						 
-                        </p>													
-                        <p>						
-							{worlds? confs2[2].name : null}<br /> 
-                            <span className={worlds? awards.regionMVP[2].tid : null  === userTid ? 'bg-info' : null}><a href={worlds?  helpers.leagueUrl(['player', awards.regionMVP[2].pid]) : null}>{worlds ? awards.regionMVP[2].name : null}</a>{worlds ? <a href={worlds ? helpers.leagueUrl(['roster', awards.regionMVP[2].abbrev, season]) : null}>{worlds ? " ("+awards.regionMVP[2].abbrev+")"  : null}</a> : null}</span><br />                            						 
-                        </p>													
-                        <p>						
-							{worlds? confs2[3].name : null}<br /> 
-                            <span className={worlds? awards.regionMVP[3].tid : null  === userTid ? 'bg-info' : null}><a href={worlds?  helpers.leagueUrl(['player', awards.regionMVP[3].pid]) : null}>{worlds ? awards.regionMVP[3].name : null}</a>{worlds ? <a href={worlds ? helpers.leagueUrl(['roster', awards.regionMVP[3].abbrev, season]) : null}>{worlds ? " ("+awards.regionMVP[3].abbrev+")"  : null}</a> : null}</span><br />                            						 
-                        </p>													
-                        <p>						
-							{worlds? confs2[4].name : null}<br /> 
-                            <span className={worlds? awards.regionMVP[4].tid : null  === userTid ? 'bg-info' : null}><a href={worlds?  helpers.leagueUrl(['player', awards.regionMVP[4].pid]) : null}>{worlds ? awards.regionMVP[4].name : null}</a>{worlds ? <a href={worlds ? helpers.leagueUrl(['roster', awards.regionMVP[4].abbrev, season]) : null}>{worlds ? " ("+awards.regionMVP[4].abbrev+")"  : null}</a> : null}</span><br />                            						 
-                        </p>													
-                        <p>						
-							{worlds? confs2[5].name : null}<br /> 
-                            <span className={worlds? awards.regionMVP[5].tid : null  === userTid ? 'bg-info' : null}><a href={worlds?  helpers.leagueUrl(['player', awards.regionMVP[5].pid]) : null}>{worlds ? awards.regionMVP[5].name : null}</a>{worlds ? <a href={worlds ? helpers.leagueUrl(['roster', awards.regionMVP[5].abbrev, season]) : null}>{worlds ?" ("+ awards.regionMVP[5].abbrev+")"  : null}</a> : null}</span><br />                            						 
-                        </p>													
-						
+                        {awards.mvp?<p><span className={awards.mvp.tid===userTid?'bg-info':null}><b><a href={helpers.leagueUrl(['player',awards.mvp.pid])}>{awards.mvp.name}</a></b> ({awards.mvp.abbrev})</span><br />{Number(awards.mvp.fg||0).toFixed(1)} kills, {Number(awards.mvp.fga||0).toFixed(1)} deaths, {Number(awards.mvp.fgp||0).toFixed(1)} assists</p>:<p>No eligible player</p>}
+                        <h4>Regional MVPs</h4>
+                        {(awards.regionMVP||[]).map(p=><p key={p.pid}><span className={p.tid===userTid?'bg-info':null}><a href={helpers.leagueUrl(['player',p.pid])}>{p.name}</a> (<a href={helpers.leagueUrl(['roster',p.abbrev,season])}>{p.abbrev}</a>)</span></p>)}
+                        {!(awards.regionMVP||[]).length?<p>No eligible player</p>:null}
                     </div>
                     <div className="col-sm-12 col-xs-6">
                     </div>
@@ -81,14 +55,14 @@ const History = ({awards, champ, confs, confs2, invalidSeason, retiredPlayers, s
             </div>
             <div className="col-md-3 col-sm-4 col-xs-6">
                 <h4>All-League Teams</h4>
-					{awards.allLeague.map(t => <div key={t.title}>
+					{(awards.allLeague||[]).map(t => <div key={t.title}>
 						<h5>{t.title}</h5>
 						{t.players.map(p => <div key={p.pid}>
 							<span className={p.tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['player', p.pid])}>{p.name}</a> (<a href={helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a>)</span><br />
 						</div>)}
 					</div>)}
               <h4>Regional - All-League Teams</h4>
-					{awards.regionAllLeague.map(t => <div key={t.title}>
+					{(awards.regionAllLeague||[]).map(t => <div key={t.title}>
 						<h5>{t.title}</h5>
 						{t.players.map(p => <div key={p.pid}>
 							<span className={p.tid === userTid ? 'bg-info' : null}><a href={helpers.leagueUrl(['player', p.pid]) }>{p.name}</a> (<a href={ helpers.leagueUrl(['roster', p.abbrev, season])}>{p.abbrev}</a>)</span><br /> 

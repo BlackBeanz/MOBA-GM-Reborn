@@ -3,7 +3,7 @@
 import React from 'react';
 
 type Props = {
-    data?: string,
+    data?: string | Blob,
     downloadText: string,
     filename?: string,
     mimeType: string,
@@ -34,7 +34,7 @@ class DownloadDataLink extends React.Component {
 
             if (nextProps.data) {
                 // Magic number from http://stackoverflow.com/a/18925211/786644 to force UTF-8 encoding
-                const blob = new Blob(["\ufeff", nextProps.data], {type: nextProps.mimeType});
+                const blob = nextProps.data instanceof Blob ? nextProps.data : new Blob(["\ufeff", nextProps.data], {type: nextProps.mimeType});
                 const url = window.URL.createObjectURL(blob);
 
                 this.setState({
@@ -72,7 +72,7 @@ class DownloadDataLink extends React.Component {
 }
 
 DownloadDataLink.propTypes = {
-    data: React.PropTypes.string,
+    data: React.PropTypes.oneOfType([React.PropTypes.string, React.PropTypes.instanceOf(Blob)]),
     downloadText: React.PropTypes.string.isRequired,
     filename: React.PropTypes.string,
     mimeType: React.PropTypes.string.isRequired,

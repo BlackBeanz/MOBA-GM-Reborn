@@ -1,6 +1,11 @@
+import Academy from '../../common/academyAffiliations.cjs';
+import {assignmentWindow} from '../core/academy.mjs';
+import {clubCoach} from '../core/headCoachCareer.mjs';
 // @flow
 
 import {PHASE, g} from '../../common';
+import Health from '../../common/playerHealth.cjs';
+import {lock} from '../util';
 import Development from '../../common/developmentSlots.cjs';
 import {season, team, trade} from '../core';
 import {idb} from '../db';
@@ -11,7 +16,7 @@ async function updateRoster(
     updateEvents: UpdateEvents,
     state: any,
 ): void | {[key: string]: any} {
-    if (updateEvents.includes('watchList') || updateEvents.includes('teamFinances') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
+    if (updateEvents.includes('firstRun') || updateEvents.includes('newPhase') || updateEvents.includes('lock.gameSim') || updateEvents.includes('watchList') || updateEvents.includes('teamFinances') || (inputs.season === g.season && (updateEvents.includes('gameSim') || updateEvents.includes('playerMovement'))) || inputs.abbrev !== state.abbrev || inputs.tid !== state.t?.tid || inputs.season !== state.season) {
         const vars: any = {
             abbrev: inputs.abbrev,
             season: inputs.season,
@@ -26,7 +31,7 @@ async function updateRoster(
             season: inputs.season,
             tid: inputs.tid,
             attrs: ["tid", "region", "name", "strategy", "imgURL", "imgURLCountry","country","countrySpecific","studioHomeCountry","studioLanguage"],
-            seasonAttrs: ["profit", "wonSummer", "lostSummer", "wonSpring", "lostSpring", "won", "lost", "playoffRoundsWonWorlds","playoffRoundsWonWorldsGr", "playoffRoundsWon", "imgURLCountry","countrySpecific", "cidStart","cidMid"],
+            seasonAttrs: ["profit", "wonWinter", "lostWinter", "wonSummer", "lostSummer", "wonSpring", "lostSpring", "won", "lost", "playoffRoundsWonWorlds","playoffRoundsWonWorldsGr", "playoffRoundsWon", "imgURLCountry","countrySpecific", "cidStart","cidMid"],
         });
 
 		if (g.gameType == 6) {
@@ -76,7 +81,7 @@ async function updateRoster(
 		vars.t.imgURLCountry = vars.t.imgURLCountry.replace(/ +/g, "");
 //.split(" ").join();
 
-        const attrs = ["imgURL", "pid", "tid", "draft", "name", "userID", "age", "born", "contract", "cashOwed", "rosterOrder", "injury", "ptModifier", "watch", "gamesUntilTradable", "ban", "pick","languages","languagesGrouped"];  // tid and draft are used for checking if a player can be released without paying his salary
+        const attrs = ["imgURL", "pid", "tid", "draft", "name", "userID", "age", "born", "contract", "cashOwed", "rosterOrder", "injury", "studioHealth", "ptModifier", "watch", "gamesUntilTradable", "ban", "pick","languages","languagesGrouped"];  // tid and draft are used for checking if a player can be released without paying his salary
         const ratings = ["MMR","ovr", "pot", "dovr", "dpot", "skills", "pos","languages","languagesGrouped"];
         const stats = ["gp", "min", "pts", "ast", "per", "yearsWithTeam","fg","fga","fgp", "tp","trb","fgMidRange", "kda"];
 
@@ -88,7 +93,21 @@ async function updateRoster(
             ]);
             const payroll = (await team.getPayroll(inputs.tid))[0];
             const club=await idb.cache.teams.get(inputs.tid);
+            const clubs=await idb.cache.teams.getAll();
+            const family=Academy.family(clubs,inputs.tid);
+            vars.academy=null;
+            if(family.length>1){
+                const managed=Academy.controlled(club,g.userTids||[g.userTid]);
+                const rows=await Promise.all(family.map(async t=>({tid:t.tid,abbrev:t.abbrev,name:t.name||t.region,
+                    parent:t.parentTid==null,players:(await idb.cache.players.indexGetAll('playersByTid',t.tid)).map(p=>({pid:p.pid,name:p.userID||[p.firstName,p.lastName].filter(Boolean).join(' '),role:Academy.role(p),amount:p.contract?.amount}))})));
+                vars.academy={parentTid:family[0].tid,managed,window:assignmentWindow(g)&&!g.gameOver,clubs:rows};
+                vars.showTradeFor=club.parentTid==null&&vars.showTradeFor;
+            }
             vars.developmentEnabled=g.studioProject?.matchEngineVersion===3;
+            vars.trainingPlan=Health.choosePlan(club,players,(g.userTids||[g.userTid]).includes(inputs.tid));
+            vars.gamesInProgress=lock.get('gameSim')||lock.get('newPhase');
+            vars.headCoach=clubCoach(g,inputs.tid);
+            vars.organizationPlan=vars.developmentEnabled?{strategy:club?.strategy,enabled:club?.studioCoachEnabled===true,planId:club?.studioOrganizationStrategy?.planId??null,tactics:club?.studioTeamTactics}:null;
             vars.coachingBudget=club?.budget?.coaching?.amount??0;
             vars.developmentSlots=vars.developmentEnabled?Development.capacity(vars.coachingBudget,vars.maxRosterSize):0;
 
@@ -155,6 +174,7 @@ async function updateRoster(
             }
 
             vars.players = players;
+            vars.trainingPlan=null;vars.gamesInProgress=false;vars.headCoach=null;vars.academy=null;vars.organizationPlan=null;vars.developmentEnabled=false;vars.developmentSlots=0;vars.coachingBudget=0;
             vars.payroll = undefined;
         }
 console.log(vars);

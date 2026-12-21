@@ -2,7 +2,7 @@
 // Read-only presentation of native per-game rows and independent modular totals.
 const Live=require('../../../editor/live-tournament.js');
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
-const splitOrder=s=>s==='Spring'?0:s==='Summer'?1:-1;
+const splitOrder=s=>s==='Winter'?0:s==='Spring'?1:s==='Summer'?2:3;
 const compare=(a,b)=>b.year-a.year||splitOrder(b.split)-splitOrder(a.split)||(b.order??0)-(a.order??0)||String(a.key).localeCompare(String(b.key));
 const fields=[['gp','GP'],['wins','W'],['min','Min'],['fg','K'],['fga','D'],['fgp','A'],['kda','KDA'],['scKills','Tower K'],['pf','Tower Dst'],['orb','Tower A'],['gs','Starts'],['fgaLowPost','Inhib D'],['fgLowPost','Inhib A'],['tp','CS'],['tpa','Opp CS'],['ft','CS20'],['fta','Opp CS20'],['fgMidRange','Jungle'],['oppJM','River'],['riftKills','Herald K'],['riftAssists','Herald A'],['drb','Dragon K'],['blk','Dragon A'],['tov','Baron K'],['ast','Baron A'],['firstBlood','FB'],['trb','Gold (k)']];
 const kda=(k,d,a)=>[k,d,a].every(finite)?d>0?(k+a)/d:k+a>0?Infinity:0:undefined;
@@ -39,13 +39,13 @@ function nativeEvents(teams,awards,gameType,yearType){
  }
  return rows.sort(compare);
 }
-function eventRows(native,entries,catalog){
+function eventRows(native,entries,catalog,representative=[]){
  const replacements=new Set(entries.filter(e=>e.replacesNative).map(e=>`${e.year}:${e.split}`));
  for(const c of catalog)if(c.replacesNative)replacements.add(`${c.year}:${c.split}`);
  const rows=native.filter(r=>r.kind!=='native'||!replacements.has(`${r.year}:${r.split}`));const archived=new Map(catalog.map(c=>[Live.editionKey(c),c]));
  const known=new Set();for(const e of entries){const key=Live.editionKey(e),c=archived.get(key);known.add(key);rows.push({key,year:e.year,split:e.split,kind:'modular',event:e.name,order:e.order,edition:e,champion:e.champion,runner:e.placements?.length>1?e.teams.find(t=>t.tid===e.placements[1])||{tid:e.placements[1]}:undefined,games:e.games,clubs:e.detail?e.teams.length:undefined,prizes:Array.isArray(e.payments)?e.payments.reduce((n,p)=>n+p.amount,0):undefined,archive:!!c?.state,status:'Completed',available:!!c});}
  for(const c of catalog){const key=Live.editionKey(c);if(known.has(key))continue;const finished=c.state?.finished||c.summaryOnly;rows.push({key,year:c.year,split:c.split,kind:'modular',event:c.name,order:c.order,edition:c,champion:finished?(c.state?c.state.teams.find(t=>t.tid===c.state.qualified[0]):c.champion):undefined,games:c.state?.games??c.games,clubs:c.state?.teams.length,prizes:Array.isArray(c.prizePayments)?c.prizePayments.reduce((n,p)=>n+p.amount,0):undefined,archive:!!c.state,status:finished?'Completed':'In progress',available:true});}
- return rows.sort(compare);
+ return rows.concat(representative.filter(r=>r.kind==='representative')).sort(compare);
 }
 // Original competition-entry order within each conference; never stage reseed or guessed historical ranking.
 function regionalSeeds(teams){const counts=new Map(),map=new Map();if(!Array.isArray(teams)||!teams.every(t=>Number.isInteger(t.cid)))return map;if(new Set(teams.map(t=>t.cid)).size<2)return map;for(const t of teams){const n=(counts.get(t.cid)||0)+1;counts.set(t.cid,n);map.set(t.tid,n);}return map;}

@@ -1,6 +1,7 @@
 // @flow
 
 import Backboard from 'backboard';
+import CompactRecords from './compactRecords';
 
 /**
  * Create a new league database with the latest structure.
@@ -140,7 +141,7 @@ const migrateLeague = (upgradeDB, lid) => {
 
 const connectLeague = async (lid: number) => {
     // Would like to await on migrateLeague and inside there, but Firefox
-    const db = await Backboard.open(`league${lid}`, 22, (upgradeDB) => {
+    const db = await Backboard.open(`league${lid}`, 23, (upgradeDB) => {
         if (upgradeDB.oldVersion === 0) {
             createLeague(upgradeDB, lid);
         } else {
@@ -150,7 +151,9 @@ const connectLeague = async (lid: number) => {
 
     db.on('versionchange', () => db.close());
 
-    return db;
+    // Version 23 prevents older clients from silently reading compact physical records.
+    // Existing records remain readable and are packed lazily on subsequent writes.
+    return CompactRecords.wrapDatabase(db);
 };
 
 export default connectLeague;
