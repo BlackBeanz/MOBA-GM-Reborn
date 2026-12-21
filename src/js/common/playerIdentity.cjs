@@ -11,6 +11,7 @@ function label(p,{full=false}={}){
  if(t){if(!full)return t;if(real)return [first,"'"+t+"'",last].filter(Boolean).join(' ');if(name&&name!==t&&!name.includes(t))return name+" '"+t+"'";return name||t;}
  // A legacy archive may contain a handle without a separate field. Never infer a handle from a known real name.
  if(!real&&name&&!/\s/.test(name)&&!/^unknown$/i.test(name))return name;
+ if(name.endsWith(' (gamertag unavailable)'))return name;
  const id=p.pid??p.id;const fallback=Number.isInteger(id)&&id>=0?'Player #'+id:'Unknown player';
  return (name||real||fallback)+' (gamertag unavailable)';
 }
