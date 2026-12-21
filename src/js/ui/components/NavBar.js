@@ -143,7 +143,9 @@ class DropdownLinks extends React.Component {
                 <MenuItem href={helpers.leagueUrl(['playoffs'])}>Summer Championship</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['competitions'])}>Competitions</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['league_finances'])}>Finances</MenuItem>
-				<MenuItem href={helpers.leagueUrl(['event_history'])}>Event History</MenuItem>
+				<MenuItem href={helpers.leagueUrl(['season_preview'])}>Season Preview</MenuItem>
+                <MenuItem href={helpers.leagueUrl(['history'])}>Season Recap</MenuItem>
+                <MenuItem href={helpers.leagueUrl(['event_history'])}>Event History</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['power_rankings'])}>Power Rankings</MenuItem>
                 <MenuItem href={helpers.leagueUrl(['transactions', 'all'])}>Transactions</MenuItem>
             </TopMenuDropdown> : null}
