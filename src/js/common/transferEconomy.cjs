@@ -11,16 +11,19 @@ function reserveFee(p,season,pressure=0){
  return Math.max(5000,Math.round(wage*(.10+.06*(years-1))*(1-.4*pressure)/500)*500);
 }
 function listings(seller,season,untradable=()=>false){
- if(seller.tier<=1||seller.affiliate||seller.controlled)return [];
+ if(seller.affiliate||seller.controlled)return [];
+ const pressure=recoveryPressure(seller.cash,seller.budget),premier=seller.tier<=1;
+ // Healthy premier clubs do not list their stars merely because they have surplus depth.
+ if(premier&&!pressure)return [];
  const roster=seller.roster||[],minimum=Math.max(5,seller.minimum||6);
  if(roster.length<=minimum)return [];
- const pressure=recoveryPressure(seller.cash,seller.budget);
  return roster.filter(p=>{
   if(!Number.isInteger(p.pid)||!roles.includes(Market.role(p))||untradable(p)||!Number.isFinite(p.contract?.amount)||p.contract.amount<=0||!Number.isInteger(p.contract.exp)||p.contract.exp<=season||Market.ovr(p)<65)return false;
   const others=roster.filter(q=>q.pid!==p.pid&&Market.role(q)===Market.role(p));
-  return others.length>0&&Market.ovr(p)-Math.max(...others.map(Market.ovr))<=(pressure>0?18:10);
+  const replacement=Math.max(0,...others.map(Market.ovr));
+  return others.length>0&&(!premier||replacement>=50)&&Market.ovr(p)-replacement<=(premier&&pressure>=.75?25:pressure>0?18:10);
  }).map(p=>({pid:p.pid,tid:seller.tid,role:Market.role(p),ovr:Market.ovr(p),amount:p.contract.amount,exp:p.contract.exp,reserve:reserveFee(p,season,pressure),pressure,
-  priority:Market.ovr(p)+pressure*Math.min(30,p.contract.amount/5000)})).sort((a,b)=>b.priority-a.priority||a.pid-b.pid).slice(0,3);
+  priority:Market.ovr(p)+pressure*Math.min(premier?80:30,p.contract.amount/5000*(premier?Math.max(1,Math.min(3,p.contract.exp-season)):1))})).sort((a,b)=>b.priority-a.priority||a.pid-b.pid).slice(0,3);
 }
 function buyerGap(p,roster){return Market.ovr(p)-Math.max(0,...roster.filter(q=>Market.role(q)===Market.role(p)).map(Market.ovr));}
 function playerAppeal(p,buyer,seller,season){
