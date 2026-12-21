@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 // @flow
 
 import {PHASE, PLAYER, g, helpers} from '../../common';
@@ -116,7 +117,7 @@ async function updateLeaders(
 
                 if (pass) {
 					console.log(players[j]);
-					players[j].name = `${players[j].userID}`;
+					players[j].name = Identity.label(players[j]);
                     const leader = helpers.deepCopy(players[j]);
                     leader.stat = leader.stats[stats[i]];
                     leader.abbrev = leader.stats.abbrev;
