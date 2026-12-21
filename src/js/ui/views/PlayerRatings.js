@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {WorkspaceHeader} from '../components/ManagementWorkspace';
 import {AnalyticsNav} from '../components/AnalyticsWorkspace';
@@ -22,7 +23,7 @@ const PlayerRatings = ({abbrev, players, season}) => {
                     injury={p.injury}
                     skills={p.ratings.skills}
                     watch={p.watch}
-                >{p.name}</PlayerNameLabels>,
+                >{Identity.label(p)}</PlayerNameLabels>,
                 p.ratings.pos,
                 <a href={helpers.leagueUrl(["roster", p.stats?.abbrev, season])}>{p.stats?.abbrev}</a>,
                 p.age - (g.season - season),
