@@ -14,9 +14,9 @@ async function updateHistory(inputs,events,state){
  const catalog=Live.catalog(g.studioCompetitionArchive,g.studioTournament,g.studioTournamentHistory,g.studioTournamentPeers).filter(e=>e.year===season);
  const completed=H.eventRows(native,ledger,catalog,Honors.eventRows(g.studioRepresentativeEvents)).filter(e=>e.year===season&&e.kind!=='regular'&&e.champion&&e.status!=='In progress').map(e=>({key:e.key,event:e.event,split:e.split,champion:e.champion,runner:e.runner,games:e.games,prizes:e.prizes}));
  const saved=(g.studioSeasonRecaps||[]).find(r=>r.year===season);
- const byPid=new Map((saved?.retired||[]).map(p=>[p.pid,p]));
+ const byPid=new Map((saved?.retired||[]).map(p=>[p.pid,{...p,archived:true}]));
  for(const p of (retired||[]).filter(p=>p.retiredYear===season||(p.awards||[]).some(a=>a.season===season&&a.type==='Inducted into the Hall of Fame'))){
-  const entry=Pages.retiredPlayer(p,season,p.statsTids?.at(-1));const old=byPid.get(p.pid);byPid.set(p.pid,{...entry,...old,inducted:entry.inducted||old?.inducted,retired:p.retiredYear===season});
+  const entry=Pages.retiredPlayer(p,season,p.statsTids?.at(-1));const old=byPid.get(p.pid);byPid.set(p.pid,{...entry,...old,inducted:entry.inducted||old?.inducted,retired:p.retiredYear===season,archived:false});
  }
  const rows=[...byPid.values()].sort((a,b)=>Number(b.hof)-Number(a.hof)||(b.age||0)-(a.age||0)||a.pid-b.pid);
  return {season,invalidSeason:false,awards:awards||null,events:completed,retiredPlayers:rows.filter(p=>p.retired!==false),inductees:rows.filter(p=>p.inducted),feats:(feats||[]).filter(f=>f.season===season).sort((a,b)=>(b.stats?.fg||0)-(a.stats?.fg||0)).slice(0,10),completed:!!awards||!!saved};
