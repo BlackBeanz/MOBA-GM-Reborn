@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g, helpers} from '../../common';
 import {getCols, setTitle} from '../util';
@@ -59,7 +60,7 @@ const PlayerFeats = ({abbrev, feats, playoffs, season}) => {
                     injury={p.injury}
                     pid={p.pid}
                     watch={p.watch}
-                >{p.name}</PlayerNameLabels>,
+                >{Identity.label(p)}</PlayerNameLabels>,
                 p.pos,
                 <a href={helpers.leagueUrl(["roster", rowAbbrev, p.season])}>{rowAbbrev}</a>,
                 p.stats.min.toFixed(1),
