@@ -6,7 +6,14 @@ Single-player esports management simulator. Recruit talent, manage a starting fi
 
 ## Playing the test
 
-Use the browser link or portable package supplied by the test organizer. A current Chrome, Edge or Firefox browser is recommended. No account is required. Careers are stored on the browser and origin you play on; use **Commissioner → Export league** to back up your progress. See the in-game Test guide.
+Use an approved release or browser link supplied by the test organizer. A current Chrome, Edge or Firefox browser is recommended. No account is required. Careers are stored on the browser and origin you play on; use **Commissioner → Export league** to back up your progress. See the in-game Test guide.
+
+## Documentation and community
+
+- [Documentation home](docs/wiki/Home.md) — installation, player handbook, competitions, Studio and developer guides.
+- [Wiki](https://github.com/BlackBeanz/MOBA-GM-Reborn/wiki) — community-facing documentation.
+- [Releases](https://github.com/BlackBeanz/MOBA-GM-Reborn/releases) — approved versioned packages, when available.
+- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) — reporting guidance.
 
 ## Source development
 
