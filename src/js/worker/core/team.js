@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import FamilyAI from '../../common/organizationAcademyAI.cjs';
 import {clubBudget} from './sustainableFinance.mjs';
 // @flow
@@ -570,6 +571,7 @@ async function getContracts(tid: number): Promise<ContractInfo[]> {
     const contracts = players.map(p => {
         return {
             pid: p.pid,
+            userID: Identity.tag(p),
             firstName: p.firstName,
             lastName: p.lastName,
             skills: p.ratings[p.ratings.length - 1].skills,
@@ -589,7 +591,8 @@ async function getContracts(tid: number): Promise<ContractInfo[]> {
         if (p !== undefined) { // If a player is deleted, such as if the user deletes retired players, this will be undefined
             contracts.push({
                 pid: releasedPlayer.pid,
-                firstName: p.firstName,
+                userID: Identity.tag(p),
+            firstName: p.firstName,
                 lastName: p.lastName,
                 skills: p.ratings[p.ratings.length - 1].skills,
                 injury: p.injury,
@@ -1163,8 +1166,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 							//	console.log(p);
 								logEvent({
 									type: "freeAgent",
-									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + p.firstName+" "+p.lastName + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
-//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + Identity.html(p) + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
+//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 									//showNotification: p.watch && typeof p.watch !== "function",
 									showNotification: false,
 									pids: [p.pid],
@@ -1220,8 +1223,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 							//	console.log(p);
 								logEvent({
 									type: "freeAgent",
-									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  p.firstName+" "+p.lastName + '</a> ('+p.pos+')  for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
-//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  Identity.html(p) + '</a> ('+p.pos+')  for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
+//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 									showNotification: p.watch && typeof p.watch !== "function",
 									pids: [p.pid],
 									tids: [p.tid],
@@ -1273,8 +1276,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								//console.log(p);
 								logEvent({
 									type: "freeAgent",
-									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + p.firstName+" "+p.lastName  + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
-//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + Identity.html(p)  + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
+//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 									showNotification: p.watch && typeof p.watch !== "function",
 									pids: [p.pid],
 									tids: [p.tid],
@@ -1320,8 +1323,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 								//console.log(p);
 								logEvent({
 									type: "freeAgent",
-									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  p.firstName+" "+p.lastName + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
-//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  Identity.html(p) + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
+//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 									showNotification: p.watch && typeof p.watch !== "function",
 									pids: [p.pid],
 									tids: [p.tid],
@@ -1373,8 +1376,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 							//	console.log(p);
 								logEvent({
 									type: "freeAgent",
-									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  p.firstName+" "+p.lastName  + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
-//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+									text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' +  Identity.html(p)  + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount/1000, "K") + '/year through ' + p.contract.exp + '.',
+//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 									showNotification: p.watch && typeof p.watch !== "function",
 									pids: [p.pid],
 									tids: [p.tid],
@@ -1486,8 +1489,8 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
 
 									logEvent({
 										type: "freeAgent",
-										text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + p.name + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount, "K") + '/year through ' + p.contract.exp + '.',
-	//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${p.firstName} ${p.lastName}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
+										text: '<a href="' + helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season]) + '">' + g.teamRegionsCache[p.tid] + '</a> signed <a href="' + helpers.leagueUrl(["player", p.pid]) + '">' + Identity.html(p) + '</a> ('+p.pos+') for ' + helpers.formatCurrency(p.contract.amount, "K") + '/year through ' + p.contract.exp + '.',
+	//									text: `The <a href="${helpers.leagueUrl(["roster", g.teamAbbrevsCache[p.tid], g.season])}">${g.teamNamesCache[p.tid]}</a> signed <a href="${helpers.leagueUrl(["player", p.pid])}">${Identity.html(p)}</a> for ${helpers.formatCurrency(p.contract.amount / 1000, "M")}/year through ${p.contract.exp}.`,
 										showNotification: p.watch && typeof p.watch !== "function",
 										pids: [p.pid],
 										tids: [p.tid],
@@ -1737,7 +1740,7 @@ async function checkRosterSizes(conditions: Conditions): Promise<string | void> 
                         if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
                         player.setContract(p,p.contract,true);p.gamesUntilTradable=4;
                         await idb.cache.players.put(p);roster.push(p);changed=true;
-                        logEvent({type:'freeAgent',text:`${g.teamNamesCache[tid]} signed ${p.firstName} ${p.lastName} to fill its roster.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
+                        logEvent({type:'freeAgent',text:`${g.teamNamesCache[tid]} signed ${Identity.html(p)} to fill its roster.`,showNotification:false,pids:[p.pid],tids:[tid]},conditions);
                     }
                     if(changed)await rosterAutoSort(tid);
                 }
