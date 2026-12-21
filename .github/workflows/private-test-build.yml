@@ -31,12 +31,12 @@ jobs:
           node tools/check-setup.cjs build
           test -f build/studio/index.html
           REBORN_STUDIO_RUNTIME="$PWD/build/studio/runtime" node experiments/reborn-studio/tests/compatibility.cjs .
-          (cd build && zip -q -r ../MOBA-GM-Reborn-Phase7B-SeasonPages-web.zip .)
-          unzip -tq MOBA-GM-Reborn-Phase7B-SeasonPages-web.zip
+          (cd build && zip -q -r ../MOBA-GM-Reborn-Phase7B-Gamertags-web.zip .)
+          unzip -tq MOBA-GM-Reborn-Phase7B-Gamertags-web.zip
       - name: Save private unpublished package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="private-test-${GITHUB_SHA:0:12}"
-          gh release create "$tag" MOBA-GM-Reborn-Phase7B-SeasonPages-web.zip --draft --prerelease --target "$GITHUB_SHA" --title "Private test build - ${GITHUB_SHA:0:12}" --notes "Unpublished web package for branch testing. Not a main release."
+          gh release create "$tag" MOBA-GM-Reborn-Phase7B-Gamertags-web.zip --draft --prerelease --target "$GITHUB_SHA" --title "Private test build - ${GITHUB_SHA:0:12}" --notes "Unpublished web package for branch testing. Not a main release."
           gh release view "$tag" --json url,assets,isDraft
