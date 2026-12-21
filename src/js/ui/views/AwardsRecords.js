@@ -1,3 +1,4 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import _ from 'underscore';
 import {helpers} from '../../common';
@@ -31,7 +32,7 @@ const AwardsRecords = ({awardType, awardTypeVal, awardsRecords, playerCount}) =>
         return {
             key: a.pid,
             data: [
-                a.archived ? <span>{a.name} <small className="text-muted">(archived profile)</small></span> : <a href={helpers.leagueUrl(["player", a.pid])}>{a.name}</a>,
+                a.archived ? <span>{Identity.label(a)} <small className="text-muted">(archived profile)</small></span> : <a href={helpers.leagueUrl(["player", a.pid])}>{Identity.label(a)}</a>,
                 a.count,
                 <span>{a.competitionCount?<div className="small text-muted">{a.nativeCount} native / {a.competitionCount} competition</div>:null}{formatYear(_.groupBy(a.years.filter(y=>!y.competition), 'team'))}{a.years.filter(y=>y.competition).map(y=><div key={y.edition}>{y.season} {y.split} · {y.competition} ({y.team})</div>)}</span>,
                 a.lastYear,
