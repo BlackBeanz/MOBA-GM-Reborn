@@ -1,10 +1,11 @@
+import Identity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g,helpers} from '../../common';
 import {setTitle} from '../util';
 import {Dropdown,JumpTo} from '../components';
 const delta=n=>Number.isFinite(n)?<span className={n>0?'text-success':n<0?'text-danger':'text-muted'}> ({n>0?'+':''}{n})</span>:null;
 const club=tid=>g.teamAbbrevsCache?.[tid]||'—';
-const playerLink=p=><a href={helpers.leagueUrl(['player',p.pid])}>{p.name}</a>;
+const playerLink=p=><a href={helpers.leagueUrl(['player',p.pid])}>{Identity.label(p)}</a>;
 const PlayerRows=({rows,moves})=>rows.length?<ol className="list-unstyled">{rows.map((p,i)=><li key={p.pid} style={{padding:'7px 0',borderBottom:'1px solid rgba(128,128,128,.15)'}}><div><small className="text-muted">{i+1}. {p.pos} </small>{playerLink(p)} <small>{moves?club(p.from)+' → ':''}<a href={helpers.leagueUrl(['roster_by_id',p.tid])}>{club(p.tid)}</a></small></div><small>{p.ovr} OVR{delta(p.change)} · {p.pot??'—'} POT{p.age!=null?' · Age '+p.age:''}</small></li>)}</ol>:<p className="text-muted">No recorded players.</p>;
 const TeamRows=({rows,season})=>rows.length?<ol className="list-unstyled">{rows.map((t,i)=><li key={t.tid} style={{padding:'7px 0',borderBottom:'1px solid rgba(128,128,128,.15)'}}><div>{i+1}. <a href={helpers.leagueUrl(['roster_by_id',t.tid,season])}>{t.name||t.abbrev}</a> · {t.ovr} OVR{delta(t.change)}</div><small>{t.players.map((p,j)=><span key={p.pid}>{j?' · ':''}{playerLink(p)} ({p.ovr})</span>)}</small></li>)}</ol>:<p className="text-muted">No recorded teams.</p>;
 const Panel=({title,children})=><section className="rb-panel"><div className="rb-section-head"><h2>{title}</h2></div>{children}</section>;
