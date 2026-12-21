@@ -1,4 +1,4 @@
-import Identity from '../../common/playerIdentity.cjs';
+import PlayerIdentity from '../../common/playerIdentity.cjs';
 import React from 'react';
 import {g,helpers} from '../../common';
 import {RepresentativeMark} from './RepresentativeTeam';
@@ -8,7 +8,7 @@ import Model from '../../common/representativePresentation.cjs';
 import Identity from '../../common/representativeIdentity.cjs';
 const teamMark=(e,t)=>e.mode==='relay'?{...e.regions[t.regionIndex],name:t.name}:t;
 const modeOf=e=>e.mode==='national'?'national':'regional';
-const playerLink=p=><a href={helpers.leagueUrl(['player',p.pid])}>{Identity.label(p)}</a>;
+const playerLink=p=><a href={helpers.leagueUrl(['player',p.pid])}>{PlayerIdentity.label(p)}</a>;
 const clubLink=p=><a href={helpers.leagueUrl(['roster_by_id',p.clubTid])}>{p.club}</a>;
 function adapter(e){
  const teams=new Map(e.squads.map(t=>[t.tid,t]));
