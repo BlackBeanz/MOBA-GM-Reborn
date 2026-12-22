@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import json
 import zipfile
+import stat
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
@@ -26,15 +27,22 @@ files = [p for p in files if not (p.name.endswith(".map") or p.name.endswith("-b
 web = DIST / ("MOBA-GM-Reborn-" + VERSION + "-web.zip")
 portable = DIST / ("MOBA-GM-Reborn-" + VERSION + "-portable.zip")
 # Remove sourceMappingURL comments from deployed JS to avoid missing map requests.
+def write_readable(z, name, data):
+    entry = zipfile.ZipInfo(name)
+    entry.create_system = 3
+    entry.external_attr = (stat.S_IFREG | 0o644) << 16
+    z.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
+
+
 def add_build(z, prefix=""):
     for p in files:
         arc = prefix + p.relative_to(BUILD).as_posix()
         if p.parent.name == "gen" and p.suffix == ".js":
             text = p.read_text(encoding="utf-8")
             text = "\n".join(line for line in text.split("\n") if not line.startswith("//# sourceMappingURL="))
-            z.writestr(arc, text)
+            write_readable(z, arc, text)
         else:
-            z.write(p, arc)
+            write_readable(z, arc, p.read_bytes())
 
 with zipfile.ZipFile(web, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     add_build(z)
@@ -49,6 +57,10 @@ for archive, prefix in [(web,""),(portable,"build/")]:
         assert z.testzip() is None
         names = set(z.namelist())
         assert all(prefix+p in names for p in REQUIRED)
+        web_names = [prefix + p.relative_to(BUILD).as_posix() for p in files]
+        bad_modes = [n for n in web_names if ((z.getinfo(n).external_attr >> 16) & 0o444) != 0o444]
+        if bad_modes:
+            raise SystemExit('Unreadable web ZIP entries: ' + ', '.join(sorted(bad_modes)))
         assert not any(x.endswith(".map") or x.endswith("-build.json") or x.endswith("/roadmap.js") for x in names)
         assert z.read(prefix+"gen/reborn-version.txt").decode().strip() == VERSION
         print(archive.name, len(names), "files", archive.stat().st_size, "bytes")

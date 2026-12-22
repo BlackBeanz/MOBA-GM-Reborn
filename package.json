@@ -6,7 +6,7 @@
   },
   "private": true,
   "name": "moba-gm-reborn",
-  "version": "0.24.0-alpha.1",
+  "version": "0.24.0-alpha.3",
   "description": "MOBA GM Reborn — single-player esports management simulator",
   "license": "Apache-2.0",
   "engines": {
@@ -21,6 +21,7 @@
     "audit:matches": "node tools/audit-competition-matches.cjs",
     "audit:trades": "node tools/audit-trades.mjs",
     "audit:market": "node tools/audit-market.mjs",
+    "audit:employment": "node tools/audit-elite-employment.cjs",
     "audit:identities": "node tools/audit-identities.cjs",
     "export:templates": "node tools/export-starting-templates.cjs",
     "calibrate:matches": "node tools/calibrate-matches.mjs",
