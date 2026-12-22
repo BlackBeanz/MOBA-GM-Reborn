@@ -8,7 +8,7 @@ function screen(deps={}){
  const imports={'../../common':{g,helpers},'../util':{notify:noop,realtimeUpdate:noop,setTitle:noop,toWorker:noop,...deps},'../components/ManagementWorkspace':workspace};
  const mod={exports:{}};new Function('require','module','exports',code)(id=>Object.hasOwn(imports,id)?imports[id]:load(id),mod,mod.exports);return mod.exports.default;
 }
-const props={player:{pid:12,name:'Player',userID:'Mid',ratings:{pos:'MID',ovr:70,pot:80},age:21,born:{loc:'NA'}},weekly:{status:'draft',quote:100000,quoteYears:2,preferredYears:2,season:2029},daysLeft:30,preferredYears:2,contractOptions:[1,2,3].flatMap(y=>W.options(100000,y,2030,15000,999000,2)).map(o=>({...o,amount:o.amount/1000})),payroll:100,salaryCap:900,minContract:15,gamesInProgress:false,userTid:0};
+const props={player:{pid:12,name:'Player',userID:'Mid',ratings:{pos:'MID',ovr:70,pot:80},age:21,born:{loc:'NA'}},weekly:{status:'draft',quote:100000,quoteYears:2,preferredYears:2,season:2029},daysLeft:30,preferredYears:2,contractOptions:[1,2,3].flatMap(y=>W.options(100000,y,2030,15000,999000,2)).map(o=>({...o,amount:o.amount/1000})),payroll:100,salaryCap:900,minContract:15,maxContract:999,gamesInProgress:false,userTid:0};
 test('contract duration buttons and three approaches are actually rendered; waiting displays actionable countdown',()=>{
  const C=screen(),render=p=>renderToStaticMarkup(element(C,p)),draft=render(props);
  A.match(draft,/Select contract length/);A.match(draft,/1 year/);A.match(draft,/2 years/);A.match(draft,/3 years/);A.equal((draft.match(/Send offer/g)||[]).length,3);
@@ -30,3 +30,7 @@ test('actual worker view resolves exact player result when another negotiation i
  A.equal(data.player,null);A.equal(data.result.pid,12);A.equal(data.result.outcome,'rejected');A.equal(data.errorMessage,'');
  const absent=await update({pid:77});A.equal(absent.player,null);A.equal(absent.result,null);A.match(absent.errorMessage,/No negotiation/);
 });
+
+test('custom offer control is visible and submits exact dollars without changing preset API calls',async()=>{const calls=[],C=screen({toWorker:async(...a)=>{calls.push(a);}}),c=new C(props);A.match(renderToStaticMarkup(element(C,props)),/Send custom offer/);A.doesNotMatch(renderToStaticMarkup(element(C,{...props,weekly:{...props.weekly,status:'pending',due:23}})),/Send custom offer/);c.setState=x=>{c.state={...c.state,...x};};await c.finish({approach:'custom',years:2,amount:183.123,exp:2031});A.deepEqual(calls[0],['submitContractOffer',12,'custom',2,183123]);});
+
+test('immediate extension supports custom term and salary without bypassing worker negotiation',async()=>{const calls=[],C=screen({toWorker:async(...a)=>{calls.push(a);}}),p={...props,weekly:null,resigning:true,startSeason:2030},c=new C(p);A.match(renderToStaticMarkup(element(C,p)),/Immediate contract talks require/);c.setState=x=>{c.state={...c.state,...x};};await c.finish({approach:'custom',years:2,amount:183.123,exp:2031});A.deepEqual(calls[0],['submitContractOffer',12,'custom',2,183123]);});

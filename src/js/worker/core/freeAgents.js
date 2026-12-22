@@ -30,7 +30,7 @@ import type {Conditions} from '../../common/types';
  * @memberOf core.freeAgents
  * @return {Promise}
  */
-async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
+async function autoSign({rosterRepair=false,vacancyOnly=false,marketRecovery=false}={}) {
     const [teams, players] = await Promise.all([
         idb.getCopies.teamsPlus({attrs: ['tid','strategy'],seasonAttrs:['hype'],season:g.season}),
         idb.cache.players.indexGetAll('playersByTid', PLAYER.FREE_AGENT),
@@ -87,6 +87,10 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
     const cap=Number.isFinite(g.salaryCap)?g.salaryCap:Infinity;
     const offseason=g.phase===g.PHASE.FREE_AGENCY;
     const emergency=rosterRepair||offseason&&g.daysLeft<=4;
+    // Only a small elite shortlist gets extra in-season review, at seven-day market intervals.
+    const inSeasonRecovery=Market.active(g)&&!offseason&&!rosterRepair&&!vacancyOnly&&g.phase<g.PHASE.AFTER_TRADE_DEADLINE&&available.some(p=>Market.bridgeCandidate(p)&&(marketRecovery||(p.studioMarketWait||0)%7===0));
+    if(marketRecovery&&!inSeasonRecovery)return;
+    const lateMarket=Market.active(g)&&offseason&&g.daysLeft<=9&&!rosterRepair;
     // Three-day auction: offers survive calendar advancement and league reloads.
     const auction=Market.active(g)&&offseason&&!rosterRepair&&!vacancyOnly&&g.daysLeft>4;
     const eliteBids=new Map();
@@ -98,7 +102,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         // A split-opening repair is not a new general recruitment window.
         if(rosterRepair&&(!(clubByTid.get(tid)?.parentTid!=null||clubs.some(t=>t.parentTid===tid))||Academy.coverage(roster,minimum)))continue;
         if(roster.length>=maximum||vacancyOnly&&!Market.vacancyCount(roster,minimum))continue;
-        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g,clubByTid.get(clubByTid.get(tid)?.parentTid)):{};
         const clubRecord=identity.nativeIdentity?await idb.cache.teamSeasons.indexGet('teamSeasonsByTidSeason',tid+','+g.season):null;
         const projection=identity.nativeIdentity?budgetProjection(g,clubByTid.get(tid),clubRecord):null;
         const recovery=projection?.investmentRisk?.mode==='recovery';
@@ -106,7 +110,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         const atTarget=roster.length>=minimum&&new Set(roster.map(p=>p.ratings?.at(-1)?.pos||p.pos)).size>=5&&roster.length>=target;
         const rivalPressure=raceActive?Race.response(raceRows,tid):null;
         const titlePush=!!((projection?.championshipWindow||rivalPressure||['allIn','dynasty'].includes(projection?.investmentRisk?.mode))&&projection?.investmentAllowance>0);
-        const upgradeWindow=identity.nativeIdentity&&offseason&&!recovery&&(titlePush||[21,14,7,1,0].includes(g.daysLeft));
+        const upgradeWindow=identity.nativeIdentity&&!recovery&&(offseason&&(titlePush||lateMarket||[21,14,7,1,0].includes(g.daysLeft))||inSeasonRecovery);
         if(atTarget&&!upgradeWindow)continue;
         if(offseason&&!emergency&&!upgradeWindow&&!vacancyOnly&&roster.length>=minimum&&(!Market.active(g)||!Market.vacancyCount(roster,minimum))&&Math.random()<.8*g.daysLeft/30)continue;
         const t=byTid.get(tid),club=clubByTid.get(tid);
@@ -123,6 +127,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
         const settings={...identity,clubAppeal:identity.nativeIdentity?{tid,tier:(g.divs||[]).find(d=>d.did===club?.did)?.studioTier||1,hype:clubRecord?.hype,pop:clubRecord?.pop}:null,upgradeWindow,season:g.season,tid,region:g.teamCountryCache?.[tid],regionalRestrictions:g.regionalRestrictions,importRestriction:regionalStarterOverride(g.studioRegionalPolicyEras,g.teamCountryCache?.[tid],g.season)??g.importRestriction,minimum,maximum,budget,cap,minContract,maxContract,emergency,strategy:parent?.strategy??t.strategy,reputation:reputationScore(g,tid)};
         settings.vacancyOnly=vacancyOnly;
         settings.flexibleOffers=identity.nativeIdentity&&offseason&&!rosterRepair;
+        settings.bridgeMarket=identity.nativeIdentity&&!recovery&&!vacancyOnly&&(lateMarket||inSeasonRecovery);
+        settings.marketRecoveryOnly=identity.nativeIdentity&&inSeasonRecovery&&atTarget;
         settings.protectedPids=held;
         settings.titlePush=titlePush&&!rosterRepair&&!vacancyOnly;
         settings.normalBudget=projection?budget-projection.investmentAllowance:budget;
@@ -137,6 +143,7 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             const pool=eligible.filter(p=>{
                 const w=pending.get(p.pid);
                 if(w&&(!canBid||eliteBid||w.bids.length>=Elite.MAX_BIDS||w.bids.some(b=>b.tid===tid)))return false;
+                if(settings.marketRecoveryOnly&&(!Market.bridgeCandidate(p)||!marketRecovery&&(p.studioMarketWait||0)%7!==0))return false;
                 if(vacancyOnly)return !held.has(p.pid);
                 return !eliteBid||held.has(p.pid)||Market.ovr(p)<75;
             });
@@ -147,8 +154,11 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             const p=choice.player;
             if(held.has(p.pid)){
                 const n=rivals.get(p.pid),start=g.season+1,years=n.weekly.preferredYears??n.player.years;
-                const rawBid=Weekly.rivalBid(choice,settings,payroll,years,start);
-                const term=rawBid&&Market.active(g)?termFor(p,rawBid.amount,Market.marketTerm(p,rawBid.amount,years,g),start):years;
+                const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
+                const bidBudget=settings.titlePush&&!choice.transformational&&!choice.natural&&roster.length>=minimum?Math.min(budget,settings.normalBudget):budget;
+                const competingSalary=Math.max(0,...(n.weekly.rivals||[]).map(b=>b.amount));
+                const rawBid=Weekly.rivalBid(choice,{...settings,budget:bidBudget-reserve,cap:cap-reserve,competingSalary},payroll,years,start);
+                const term=rawBid&&Market.active(g)?termFor(p,rawBid.amount,Market.marketTerm(p,rawBid.amount,rawBid.years,g),start):rawBid?.years??years;
                 const bid=rawBid?{...rawBid,years:term,exp:start+term-1,...(Market.active(g)&&Market.ovr(p)>=75?{reference:Market.referenceFor(p,g)}:{})}:null;
                 hasBid=true;
                 if(bid&&await contractNegotiation.addRival(n,bid)){eliteBid=true;roster.push({...p,contract:{amount:bid.amount,exp:bid.exp}});payroll+=bid.amount;}
@@ -158,9 +168,10 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
                 const start=g.season+1,preferred=Talent.preferredEliteTerm(p,start);
                 const reserve=Market.vacancyReserve(p,roster,minimum,minContract);
                 const bidBudget=settings.titlePush&&!choice.transformational&&!choice.natural&&roster.length>=minimum?Math.min(budget,settings.normalBudget):budget;
-                const raw=Weekly.rivalBid(choice,{...settings,budget:bidBudget-reserve,cap:cap-reserve},payroll,preferred,start);
+                const competingSalary=Math.max(0,...(pending.get(p.pid)?.bids||[]).map(b=>b.amount));
+                const raw=Weekly.rivalBid(choice,{...settings,budget:bidBudget-reserve,cap:cap-reserve,competingSalary},payroll,preferred,start);
                 const baseAmount=raw?.amount??choice.amount;
-                const amount=settings.titlePush&&choice.transformational?Math.max(baseAmount,Math.min(maxContract,Math.floor((Math.min(budget,cap)-payroll-reserve)/50)*50,Math.round(choice.amount*1.20/50)*50)):baseAmount,years=termFor(p,amount,Market.marketTerm(p,amount,preferred,g),start);
+                const amount=settings.titlePush&&choice.transformational?Math.max(baseAmount,Math.min(maxContract,Math.floor((Math.min(budget,cap)-payroll-reserve)/50)*50,Math.round(choice.amount*1.20/50)*50)):baseAmount,years=choice.bridge?1:termFor(p,amount,Market.marketTerm(p,amount,raw?.years??preferred,g),start);
                 const bid={tid,amount,years,exp:start+years-1,reference:Market.referenceFor(p,g)};
                 const ambition=Talent.ambition(p),reference=Market.referenceFor(p,g);
                 const context={preferredYears:preferred,market:reference,mood:p.freeAgentMood?.[tid],reputation:settings.reputation,clubAppeal:Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},ambition).score,preference:Talent.preference(p,{reputation:settings.reputation,region:settings.region,age:Talent.age(p,g.season)}),salaryWeight:ambition==='earnings'?1.3:1};
@@ -174,7 +185,8 @@ async function autoSign({rosterRepair=false,vacancyOnly=false}={}) {
             if(g.phase<=g.PHASE.PLAYOFFS)await player.addStatsRow(p,g.phase===g.PHASE.PLAYOFFS||g.phase===g.PHASE.MSI);
             const start=g.season+(g.phase>g.PHASE.AFTER_TRADE_DEADLINE?1:0);
             const years=Market.active(g)&&Market.ovr(p)>=75?Talent.preferredEliteTerm(p,start):Math.max(1,Math.min(3,(p.contract.exp||start)-start+1));
-            const preferredExp=Market.active(g)&&Market.ovr(p)>=75?start+Market.marketTerm(p,choice.amount,years,g)-1:Math.max(start,p.contract.exp);
+            const desired=identity.mindset&&offseason&&!rosterRepair?Math.max(1,Math.min(3,Math.round((identity.mindset.years*2+years)/3))):years;
+            const preferredExp=choice.bridge?start:Market.active(g)&&Market.ovr(p)>=75?start+Market.marketTerm(p,choice.amount,desired,g)-1:identity.mindset&&offseason&&!rosterRepair?start+desired-1:Math.max(start,p.contract.exp);
             const exp=risk?start+termFor(p,choice.amount,Math.max(1,preferredExp-start+1),start)-1:preferredExp;
             player.setContract(p,{amount:choice.amount,exp},true);
             p.gamesUntilTradable=5;

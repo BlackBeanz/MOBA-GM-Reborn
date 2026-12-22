@@ -232,6 +232,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    if(Market.active(g))await freeAgents.autoSign({marketRecovery:true});
     await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);
@@ -1329,7 +1330,7 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         const projection=Talent.active(g)?budgetProjection(g,clubByTid.get(tid),record):null;
         const budget=projection?.budget??(Talent.active(g)?clubBudget(g,clubByTid.get(tid),record):teamBudget(hype[tid],g.salaryCap,g.minContract,g.minRosterSize));
         const released=contracts.filter(c=>c.released);
-        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g):{};
+        const identity=g.studioProject?.matchEngineVersion===3?organizationSettings(await idb.cache.teams.get(tid),g,clubByTid.get(clubByTid.get(tid)?.parentTid)):{};
         const club=clubByTid.get(tid),parent=club?.parentTid!=null?clubByTid.get(club.parentTid):club;
         const settings={...identity,season:g.season,strategy:parent?.strategy??strategies[tid],region:g.teamCountryCache?.[tid],minContract:g.minContract,
             family:hasAffiliates?FamilyAI.snapshot(clubs,byTeam,tid,g.season,matchReadiness):null};
@@ -1344,11 +1345,12 @@ async function newPhaseFreeAgency(conditions: Conditions) {
         candidates.sort((a,b)=>b.score-a.score||a.p.pid-b.p.pid);
         for(const {p,contract:ask} of candidates){
             const contract=identity.nativeIdentity&&!g.alwaysKeep?Market.retentionOffer(p,retained,ask,payroll,budget,g.minContract||15000,Math.max(5,g.minRosterSize||5)):ask;
+            if(contract&&identity.mindset&&Market.ovr(p)>=75&&!g.alwaysKeep&&!recovery){const room=budget-payroll-Market.vacancyReserve(p,retained,Math.max(5,g.minRosterSize||5),g.minContract||15000);const premium=1+Math.max(0,identity.mindset.retention-1)*.12;contract.amount=Math.max(contract.amount,Math.min(g.maxContract||999000,Math.floor(room/50)*50,Math.round(contract.amount*premium/50)*50));}
             const pos=p.ratings.at(-1).pos;
             const needsRole=!retained.some(q=>q.ratings.at(-1).pos===pos);
             const prospect=identity.nativeIdentity&&retained.length<target&&(FamilyAI.priorityProspect(p,settings)||identity.developmentSlots>0&&developmentPriority(p,settings)>=12);
             const worthKeeping=needsRole||retained.length<(g.minRosterSize||5)||!recovery&&(p.value>=45||prospect);
-            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));const preferred=Market.marketTerm(p,contract.amount,years,g);const term=projection?.investmentRisk?Risk.affordableTerm({start:g.season+1,roster:retained,released,candidate:p,amount:contract.amount,years:preferred,risk:projection.investmentRisk}):preferred;contract.exp=g.season+term-1;}
+            if(contract&&identity.nativeIdentity&&!g.alwaysKeep){const years=Market.ovr(p)>=75?Talent.preferredEliteTerm(p,g.season+1):Math.max(1,Math.min(3,contract.exp-g.season+1));const desired=identity.mindset?Math.max(1,Math.min(3,Math.round((identity.mindset.years*2+years)/3))):years;const preferred=Market.marketTerm(p,contract.amount,desired,g);const term=projection?.investmentRisk?Risk.affordableTerm({start:g.season+1,roster:retained,released,candidate:p,amount:contract.amount,years:preferred,risk:projection.investmentRisk}):preferred;contract.exp=g.season+term-1;}
             // Reserve optional renewal vacancies only after minimum role coverage and target size.
             // Each candidate can be reserved once across clubs; no guaranteed contracts are terminated.
             const independent=club&&club.parentTid==null&&!clubs.some(c=>c.parentTid===tid)&&!g.userTids.includes(tid)&&!recovery;

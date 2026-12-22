@@ -1,6 +1,6 @@
 # Public Test 1 — organizer checklist
 
-Candidate: 0.24.0-alpha.1, Studio 0.17.3. Do not describe this as a stable release.
+Candidate: 0.24.0-alpha.3, Studio 0.17.3. Do not describe this as a stable release.
 
 ## Before inviting testers
 - Verify CI tests, compilation, package integrity and version display on the candidate commit.

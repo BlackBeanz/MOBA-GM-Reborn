@@ -2,7 +2,7 @@
 const {test}=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),pkg=require('../package.json'),N=require('./release-notices.cjs');
 const read=p=>fs.readFileSync(p,'utf8');
 test('public test release identity is consistent and upstream license included',()=>{
- A.equal(pkg.version,'0.24.0-alpha.1');
+ A.match(pkg.version,/^0\.24\.0-alpha\.\d+$/); A.ok(read('PUBLIC-TEST.md').includes(pkg.version)); A.ok(read('README.md').includes(pkg.version));
  A.ok(read('src/boot.js').includes('__VERSION_PLACEHOLDER__'));A.ok(read('tools/build-reborn.cjs').includes("replace('__VERSION_PLACEHOLDER__',manifest.version)"));A.ok(read('src/test-guide.html').includes(pkg.version));
  A.ok(read('ROADMAP.md').includes('Reborn '+pkg.version));A.ok(read('src/js/ui/views/Dashboard.js').includes('PUBLIC TEST 1'));
  A.equal(JSON.parse(read('src/manifest.webapp')).name,'MOBA GM Reborn');

@@ -1,6 +1,6 @@
 # MOBA GM Reborn — Public Test 1
 
-Version **0.24.0-alpha.1** · Studio 0.17.3
+Version **0.24.0-alpha.3** · Studio 0.17.3
 
 Single-player esports management simulator. Recruit talent, manage a starting five, build coaching plans, compete across seasons and design competitions in Studio.
 
