@@ -84,20 +84,23 @@ export function chooseRecruit(pool,roster,payroll,settings) {
         if(settings.clubAppeal)amount=Market.clubAsk(amount,Market.clubAppeal(p,{...settings.clubAppeal,starter:Market.projectedStarter(p,roster)},Talent.ambition(p)).score,minContract,maxContract);
         const readinessGain=settings.nativeIdentity?starterScore(p,role(p),evaluationSettings)-(evaluationSettings.incumbentScores[role(p)]??0):0;
         const transformational=!!settings.titlePush&&Market.ovr(p)>=80&&readinessGain>=6;
+        const bridgeStarter=!!settings.bridgeMarket&&Market.bridgeCandidate(p)&&(natural||readinessGain>=3&&Market.projectedStarter(p,roster));
+        if(settings.marketRecoveryOnly&&!bridgeStarter)continue;
+        const quote=amount;
         const ceiling=emergency&&(short||natural)?(settings.nativeIdentity?(settings.repairCeiling??Market.repairCeiling(roster,payroll,{minimum,minContract,budget,cap:finite(cap,Infinity)})):Math.min(finite(cap,Infinity),Math.max(budget,payroll+minContract*2))):budget;
         const minimumReserve=settings.nativeIdentity?Market.vacancyReserve(p,roster,minimum,minContract):0;
         const spendingLimit=settings.titlePush&&!transformational&&!short&&!natural?Math.min(ceiling,settings.normalBudget??budget):ceiling;
         const room=Math.min(spendingLimit,finite(cap,Infinity))-payroll-minimumReserve;
         if(amount>room){
-            const offer=settings.nativeIdentity?Market.affordableOffer(p,amount,room,{...settings,protectedOffer:settings.protectedPids?.has(p.pid)}):null;
+            const offer=settings.nativeIdentity?Market.affordableOffer(p,amount,room,{...settings,bridgeStarter,protectedOffer:settings.protectedPids?.has(p.pid)}):null;
             if(offer===null)continue;
             amount=offer;
         }
         const developmentSigning=settings.family?.isAcademy&&FamilyAI.prospect(p,season)>=10&&FamilyAI.recruitAdjustment(p,roster,settings,starterScore(p,role(p),settings))>=10&&roster.filter(q=>role(q)===role(p)).length<2;
-        if(atTarget&&!developmentSigning&&!transformational&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
+        if(atTarget&&!bridgeStarter&&!developmentSigning&&!transformational&&starterScore(p,role(p),settings)<(evaluationSettings.incumbentScores?.[role(p)]??0)+7)continue;
         if(optionalDevelopment){const upgrade=starterScore(p,role(p),settings)>(evaluationSettings.incumbentScores[role(p)]??0)+2;if(!upgrade&&!developmentSigning&&developmentPriority(p,settings)<12)continue;}
-        const score=recruitmentScore(p,roster,amount,evaluationSettings)+(transformational?20+readinessGain*.5:0);
-        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural,transformational};
+        const score=recruitmentScore(p,roster,amount,evaluationSettings)+(transformational?20+readinessGain*.5:0)+(bridgeStarter?Math.min(8,Math.max(0,readinessGain)):0);
+        if(!best||(natural&&!best.natural)||(natural===best.natural&&(score>best.score||(score===best.score&&p.pid<best.player.pid))))best={player:p,amount,score,natural,transformational,bridge:bridgeStarter&&(amount<quote||settings.marketRecoveryOnly===true)};
     }
     return best;
 }
