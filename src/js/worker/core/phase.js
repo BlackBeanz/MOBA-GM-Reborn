@@ -232,6 +232,7 @@ async function newPhasePreseason(conditions: Conditions) {
 }
 
 async function newPhaseRegularSeason() {
+    if(Market.active(g))await freeAgents.autoSign({marketRecovery:true});
     await reviewAcademies({g,idb,team,player,helpers,lock,logEvent},{autoplay:local.autoPlaySeasons>0});
     if((await idb.cache.teams.getAll()).some(t=>t.parentTid!=null))await freeAgents.autoSign({rosterRepair:true});
     if(g.studioCoachCareerEnabled===true&&g.studioProject?.matchEngineVersion===3)await startCoachSeason(g,idb,league,PLAYER.RETIRED);

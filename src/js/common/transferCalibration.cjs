@@ -23,13 +23,25 @@ function askFloor(p,settings={}){
  return Math.max(settings.minContract||15000,Math.round(ref*factor/50)*50);
 }
 function currentAsk(p,settings={}){return Math.max(finite(p.contract?.amount,settings.minContract||15000),askFloor(p,settings));}
+// A proven unemployed starter can take a one-season bridge deal instead of losing a full year.
+function bridgeCandidate(p){return p?.tid===-1&&ovr(p)>=75&&(finite(p.studioMarketWait)>=21||finite(p.yearsFreeAgent)>=1);}
+function bridgeFloor(p,settings={}){
+ const wait=finite(p.studioMarketWait),idle=finite(p.yearsFreeAgent),ref=referenceWage(p,{min:settings.minContract,max:settings.maxContract,season:settings.season});
+ const factor=idle>=1?.18:wait>=35?.22:wait>=28?.25:wait>=25?.35:.45;
+ return Math.max(settings.minContract||15000,Math.ceil(ref*factor/50)*50);
+}
 // Late-market reservation wage is distinct from the public asking wage.
  // No early lowballing; concessions require observed time without employment.
 function affordableOffer(p,quote,room,settings={}){
  const min=settings.minContract||15000;
  if(!Number.isFinite(quote)||quote<min||!Number.isFinite(room)||room<min)return null;
  if(room>=quote)return quote;
- if(!settings.flexibleOffers||p.tid!==-1||settings.protectedOffer)return null;
+ if(p.tid!==-1||settings.protectedOffer)return null;
+ if(settings.bridgeMarket&&settings.bridgeStarter&&bridgeCandidate(p)){
+  const amount=Math.floor(room/50)*50;
+  if(amount>=bridgeFloor(p,settings))return amount;
+ }
+ if(!settings.flexibleOffers)return null;
  const wait=Math.max(0,finite(p.studioMarketWait)),idle=Math.max(0,finite(p.yearsFreeAgent));
  if(wait<14&&idle<1)return null;
  const factor=idle>=1?.60:wait>=35?.70:wait>=21?.82:.92;
@@ -133,4 +145,4 @@ function tierTargets(buyer,sellers,untradable=()=>false){
  const best=Object.fromEntries(['TOP','JGL','MID','ADC','SUP'].map(r=>[r,Math.max(0,...buyer.roster.filter(p=>role(p)===r).map(ovr))]));
  return sellers.filter(s=>s.tier>buyer.tier&&s.tid!==buyer.tid&&!s.affiliate).flatMap(s=>s.roster.filter(p=>!untradable(p)&&Object.hasOwn(best,role(p))&&ovr(p)>=best[role(p)]+4).map(p=>({tid:s.tid,pid:p.pid,role:role(p),gain:ovr(p)-best[role(p)]}))).sort((a,b)=>b.gain-a.gain||a.tid-b.tid||a.pid-b.pid);
 }
-module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,affordableOffer,termAllowed,marketTerm,finalizeContract,vacancyCount,vacancyReserve,repairCeiling,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
+module.exports={active,role,ovr,referenceWage,referenceFor,askFloor,currentAsk,affordableOffer,bridgeCandidate,bridgeFloor,termAllowed,marketTerm,finalizeContract,vacancyCount,vacancyReserve,repairCeiling,marketSize,clubAppeal,projectedStarter,clubAsk,tierTargets,tradePasses,demand,freshDemand,opening,retentionOffer,exitChance};
