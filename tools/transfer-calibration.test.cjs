@@ -33,3 +33,17 @@ test('native recruiter can offer a one-year starter bridge with room and declini
  A.equal(chooseRecruit([{...p,studioMarketWait:7}],roster,90000,s),null);
  A.equal(chooseRecruit([p],roster,90000,{...s,upgradeWindow:false}),null);
 });
+test('actual autoSign recovers an unsigned star for the current season without forcing a roster cut',async()=>{
+ const fs=require('node:fs'),m=await import('../src/js/worker/core/management.mjs');
+ const source=fs.readFileSync('src/js/worker/core/freeAgents.js','utf8'),body=source.slice(source.indexOf('async function autoSign('),source.indexOf('\n/**',source.indexOf('async function autoSign(')));
+ const make=(pid,pos,ovr,amount,tid)=>({pid,tid,pos,ratings:[{ovr,pot:ovr,pos}],born:{year:2000,loc:'KR'},value:ovr,contract:{amount,exp:2022},freeAgentMood:[0,0]});
+ const roster=['TOP','JGL','MID','ADC','SUP','SUP'].map((pos,i)=>make(i,pos,40,15000,1));
+ const star={...make(170,'MID',82,120000,-1),studioMarketWait:30,yearsFreeAgent:0},players=roster.concat(star);
+ const g={studioProject:{matchEngineVersion:3},phase:0,season:2021,PHASE:{PRESEASON:0,AFTER_TRADE_DEADLINE:5,PLAYOFFS:6,MSI:2,FREE_AGENCY:9},daysLeft:0,userTids:[0],teamCountryCache:['KR','KR'],teamNamesCache:['User','Team'],teamAbbrevsCache:['U','T'],minRosterSize:5,maxRosterSize:10,minContract:15000,maxContract:999000,salaryCap:200000,divs:[]};
+ let stats=0;
+ const idb={getCopies:{teamsPlus:async()=>[{tid:1,strategy:'contending'}]},cache:{teams:{getAll:async()=>[{tid:1}],get:async tid=>({tid})},teamSeasons:{indexGet:async()=>({hype:.5})},players:{indexGetAll:async(_,tid)=>players.filter(p=>p.tid===tid),put:async()=>{}},markDirtyIndexes:()=>{}}};
+ const team={getPayroll:async tid=>[players.filter(p=>p.tid===tid).reduce((n,p)=>n+p.contract.amount,0)],rosterAutoSort:async()=>{}};
+ const deps={...m,Identity:require('../src/js/common/playerIdentity.cjs'),Market:M,Academy:require('../src/js/common/academyAffiliations.cjs'),FamilyAI:require('../src/js/common/organizationAcademyAI.cjs'),Talent:require('../src/js/common/playerEcosystem.cjs'),organizationSettings:()=>({nativeIdentity:true,developmentSlots:0}),trainingTarget:()=>6,budgetProjection:()=>({budget:135700,investmentAllowance:0,investmentRisk:{mode:'conservative'}}),idb,g,team,player:{setContract:(p,c)=>{p.contract=c;},addStatsRow:async()=>{stats++;}},contractNegotiation:{protectedPids:async()=>new Set()},PLAYER:{FREE_AGENT:-1},local:{autoPlaySeasons:0},random:{shuffle:()=>{}},helpers:{leagueUrl:()=>'',formatCurrency:String},logEvent:()=>{}};
+ const run=new Function(...Object.keys(deps),body+'\nreturn autoSign;')(...Object.values(deps));await run({marketRecovery:true});
+ A.equal(star.tid,1);A.deepEqual(star.contract,{amount:45700,exp:2021});A.equal(stats,1);A.equal(roster.every(p=>p.tid===1),true);A.equal(star.studioMarketWait,0);
+});
