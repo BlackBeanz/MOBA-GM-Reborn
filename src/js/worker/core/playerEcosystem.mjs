@@ -27,9 +27,17 @@ export async function refreshTalent(g,idb,player,league,PLAYER,window,{release=t
  const supply=Talent.intakeCount(g.numTeams,(g.prospectSupply??1)*scale,window),ceiling=Math.max(0,Math.round(g.numTeams*3.5*Math.max(0,g.prospectSupply??1)));
  const count=Math.min(supply,Math.max(0,ceiling-pool.length));
  const profiles=['Point','Wing','Big','Big',''];
+ const roles=['TOP','JGL','MID','ADC','SUP'];
+ const roleCounts=Object.fromEntries(roles.map(role=>[role,0]));
+ for(const p of [...pool,...freeAgents]){if(roles.includes(p.pos))roleCounts[p.pos]++;}
+ stats.roleSupplyBefore={...roleCounts};stats.intakeByRole=Object.fromEntries(roles.map(role=>[role,0]));
  for(let i=0;i<count;i++){
   const d=Talent.generated(marketYear),age=d.age-(marketYear-year);
-  const p=player.generate(PLAYER.UNDRAFTED,age,profiles[i%profiles.length],d.base,d.pot,year,false,rank,champions,ADC,MID,JGL,TOP,SUP);
+  const min=Math.min(...Object.values(roleCounts));
+  const candidates=roles.filter(role=>roleCounts[role]===min);
+  const role=candidates[Math.floor(Math.random()*candidates.length)];
+  const p=player.generate(PLAYER.UNDRAFTED,age,profiles[i%profiles.length],d.base,d.pot,year,false,rank,champions,ADC,MID,JGL,TOP,SUP,undefined,role);
+  roleCounts[role]++;stats.intakeByRole[role]++;
   const row=p.ratings.at(-1);row.pot=d.pot;
   Abilities.apply(row,Abilities.centerOnOverall(Abilities.read(row,p.pos),p.pos,d.entryOverall),p.pos,{mirrorDelta:true});
   player.develop(p,0,true,null,ADC,MID,JGL,TOP,SUP);
