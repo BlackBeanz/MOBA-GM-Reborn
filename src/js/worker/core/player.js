@@ -2155,6 +2155,7 @@ function generate(
 	topSUP: array,
 
     identityOverride?: Object,
+    primaryRole?: string,
 ): PlayerWithoutPid {
         var maxHgt, maxWeight, minHgt, minWeight, nationality, country, p,i;
 		var maxRegions, countryTid, randomCountry;
@@ -2965,7 +2966,7 @@ function generate(
         maxWeight = 170;
 
 
-		p.ratings[0].pos = pos(p.ratings[0]);// Position (TOP,MID,JGL,ADC,SUP)
+		p.ratings[0].pos = nativeAbilities() ? (['TOP','JGL','MID','ADC','SUP'].includes(primaryRole) ? primaryRole : ['TOP','JGL','MID','ADC','SUP'][Math.floor(Math.random()*5)]) : pos(p.ratings[0]);
         p.pos = p.ratings[0].pos;
         if(nativeAbilities()){
             const row=p.ratings[0],initial=Abilities.generate(row,p.pos);
